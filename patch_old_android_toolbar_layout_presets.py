@@ -262,14 +262,14 @@ TOOLBAR_METHODS_NEW = """    // Helium: address-bar button layout presets for ol
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT);
             params.gravity =
-                    Gravity.TOP | (isLayoutRtl() ? Gravity.END : Gravity.START);
+                    Gravity.TOP | (LocalizationUtils.isLayoutRtl() ? Gravity.END : Gravity.START);
             container.setLayoutParams(params);
             container.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             mToolbarButtonsContainer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             FrameLayout.LayoutParams toolbarParams =
                     (FrameLayout.LayoutParams) mToolbarButtonsContainer.getLayoutParams();
             toolbarParams.gravity =
-                    Gravity.TOP | (isLayoutRtl() ? Gravity.START : Gravity.END);
+                    Gravity.TOP | (LocalizationUtils.isLayoutRtl() ? Gravity.START : Gravity.END);
             mToolbarButtonsContainer.setLayoutParams(toolbarParams);
             addView(container);
             mHeliumStartButtons = container;
