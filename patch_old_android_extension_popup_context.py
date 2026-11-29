@@ -9,6 +9,10 @@ import sys
 TABS_API = Path("chrome/browser/extensions/api/tabs/tabs_api.cc")
 TAB_UTIL = Path("chrome/browser/extensions/extension_tab_util.cc")
 TAB_UTIL_MARKER = "Helium: skip restored tabs that have no WebContents yet."
+TAB_UTIL_EXISTING_MARKERS = (
+    TAB_UTIL_MARKER,
+    "HeliumAndroidGetTabByIdNullContentsGuard",
+)
 TAB_UTIL_ANCHOR = """    for (int i = 0; i < window->GetTabCount(); ++i) {
       WebContents* target_contents = window->GetWebContentsAt(i);
       int target_tab_id = sessions::SessionTabHelper::IdForTab(target_contents).id();
@@ -271,7 +275,7 @@ def patch_tab_util(path: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"ExtensionTabUtil not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if TAB_UTIL_MARKER in text:
+    if any(marker in text for marker in TAB_UTIL_EXISTING_MARKERS):
         return False
     if text.count(TAB_UTIL_ANCHOR) != 1:
         raise SystemExit(f"ExtensionTabUtil anchor not found exactly once: {path}")

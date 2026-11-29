@@ -38,6 +38,17 @@ class ExtensionsMenuMediator implements Destroyable {
 
 
 class OldAndroidExtensionPopupContextPatchTest(unittest.TestCase):
+    def test_accepts_existing_android_null_contents_guard(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            tab_util = root / patch.TAB_UTIL
+            tab_util.parent.mkdir(parents=True, exist_ok=True)
+            tab_util.write_text(
+                "// HeliumAndroidGetTabByIdNullContentsGuard\n" + patch.TAB_UTIL_ANCHOR,
+                encoding="utf-8",
+            )
+            self.assertFalse(patch.patch_tab_util(tab_util))
+
     def test_patches_popup_context_and_options_path_idempotently(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
