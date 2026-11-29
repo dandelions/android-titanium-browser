@@ -747,7 +747,7 @@ if ! grep -q 'Helium: follow the toolbar preference on the NTP and while editing
             newControlsPosition = ControlsPosition.BOTTOM;
         }~' "$TOOLBAR_POSITION_CONTROLLER"
 fi
-if ! grep -q 'Helium: follow the toolbar preference on the NTP and while editing' "$TOOLBAR_POSITION_CONTROLLER"; then
+if ! grep -q -E 'Helium: follow the toolbar preference on the NTP and while editing|Helium: preserve the configured toolbar position during Picture-in-Picture' "$TOOLBAR_POSITION_CONTROLLER"; then
     echo "NTP and omnibox toolbar position patch did not apply: $SRC_DIR/$TOOLBAR_POSITION_CONTROLLER" >&2
     exit 1
 fi
