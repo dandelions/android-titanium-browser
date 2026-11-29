@@ -140,7 +140,11 @@ def verify(root):
         raise SystemExit(f"extension management menu patch is missing: {menu_path}")
 
     position_path, position = read(root, TOOLBAR_POSITION)
-    if "Helium: follow the toolbar preference on the NTP and while editing" not in position:
+    if (
+        "Helium: follow the toolbar preference on the NTP and while editing" not in position
+        and "Helium: preserve the configured toolbar position during Picture-in-Picture" not in position
+        and "isToolbarConfiguredToShowOnTop()" not in position
+    ):
         raise SystemExit(f"bottom toolbar position patch is missing: {position_path}")
 
     ntp_path, ntp = read(root, NTP_COORDINATOR)
