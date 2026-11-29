@@ -51,8 +51,24 @@ TABLET_BOTTOM_MEASURE_NEW = """        // Helium: remeasure tablet bottom toolba
             setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight());
         }
         updateToolbarContainerTopMargin();
-
-        // Run the measure pass once with the correct params already in place.
+"""
+TABLET_BOTTOM_CONTAINER_MARKER = "Helium: keep tablet bottom toolbar container single-row."
+TABLET_BOTTOM_CONTAINER_OLD = """        int tabStripHeight =
+                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
+                        ? mToolbar.getTabStripHeight()
+                        : 0;
+"""
+TABLET_BOTTOM_CONTAINER_NEW = """        // Helium: keep tablet bottom toolbar container single-row.
+        boolean bottomTabletToolbar =
+                mToolbar instanceof ToolbarTablet
+                        && mToolbarHairline != null
+                        && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                                == Gravity.TOP;
+        int tabStripHeight =
+                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
+                                && !bottomTabletToolbar
+                        ? mToolbar.getTabStripHeight()
+                        : 0;
 """
 # An earlier build forced the toolbar omnibox onto the native NTP. The home page is supposed to
 # keep it hidden and spread the buttons instead, so restore the original delegate lookup.
@@ -197,6 +213,15 @@ def patch_source(root: Path) -> bool:
             )
         container_text = container_text.replace(
             TABLET_BOTTOM_MEASURE_OLD, TABLET_BOTTOM_MEASURE_NEW, 1
+        )
+        changed = True
+    if TABLET_BOTTOM_CONTAINER_MARKER not in container_text:
+        if TABLET_BOTTOM_CONTAINER_OLD not in container_text:
+            raise SystemExit(
+                f"Expected tablet bottom-toolbar container anchor in {toolbar_control_container_path}"
+            )
+        container_text = container_text.replace(
+            TABLET_BOTTOM_CONTAINER_OLD, TABLET_BOTTOM_CONTAINER_NEW, 1
         )
         changed = True
     if changed:

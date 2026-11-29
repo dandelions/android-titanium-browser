@@ -16,7 +16,9 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
         path = root / patch.TOOLBAR_CONTROL_CONTAINER
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            patch.TABLET_BOTTOM_STRIP_OLD + patch.TABLET_BOTTOM_MEASURE_OLD,
+            patch.TABLET_BOTTOM_STRIP_OLD
+            + patch.TABLET_BOTTOM_MEASURE_OLD
+            + patch.TABLET_BOTTOM_CONTAINER_OLD,
             encoding="utf-8",
         )
         return path
@@ -150,6 +152,8 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertIn("effectiveTabStripHeight", container)
             self.assertIn(patch.TABLET_BOTTOM_MEASURE_MARKER, container)
             self.assertIn("setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight())", container)
+            self.assertIn(patch.TABLET_BOTTOM_CONTAINER_MARKER, container)
+            self.assertIn("!bottomTabletToolbar", container)
             self.assertFalse(patch.patch_source(root))
 
     def test_restores_original_ntp_omnibox_lookup(self):
