@@ -243,15 +243,50 @@ def patch_main_settings(root: Path) -> bool:
 def patch_source(root: Path) -> bool:
     changed = False
     changed |= patch_main_settings(root)
-    changed |= patch_file(
-        root,
-        ADDRESS_BAR_FRAGMENT,
-        (
-            (FRAGMENT_IMPORT_OLD, FRAGMENT_IMPORT_NEW, "import androidx.preference.Preference;"),
-            (FRAGMENT_METHOD_OLD, FRAGMENT_METHOD_NEW, "updateHideDesktopTabsPreference();"),
-            (FRAGMENT_UPDATE_ANCHOR, FRAGMENT_UPDATE_METHOD + FRAGMENT_UPDATE_ANCHOR, FRAGMENT_MARKER),
-        ),
-    )
+    fragment_path = root / ADDRESS_BAR_FRAGMENT
+    fragment_text = fragment_path.read_text(encoding="utf-8")
+    fragment_changed = False
+    if "import androidx.preference.Preference;" not in fragment_text:
+        if FRAGMENT_IMPORT_OLD in fragment_text:
+            fragment_text = fragment_text.replace(FRAGMENT_IMPORT_OLD, FRAGMENT_IMPORT_NEW, 1)
+        else:
+            base_import = "import org.chromium.base.DeviceInfo;\n"
+            if base_import not in fragment_text:
+                raise SystemExit(
+                    f"Expected address bar settings import anchor in {fragment_path}"
+                )
+            fragment_text = fragment_text.replace(
+                base_import,
+                "import androidx.preference.Preference;\n\n" + base_import,
+                1,
+            )
+        fragment_changed = True
+    if FRAGMENT_MARKER not in fragment_text:
+        if FRAGMENT_METHOD_OLD in fragment_text:
+            fragment_text = fragment_text.replace(FRAGMENT_METHOD_OLD, FRAGMENT_METHOD_NEW, 1)
+            fragment_changed = True
+        else:
+            modern_call = "        overrideDescriptionIfFoldable();\n"
+            if fragment_text.count(modern_call) < 1:
+                raise SystemExit(f"Expected address bar settings call anchor in {fragment_path}")
+            fragment_text = fragment_text.replace(
+                modern_call,
+                modern_call + "        updateHideDesktopTabsPreference();\n",
+                1,
+            )
+            fragment_changed = True
+    if FRAGMENT_MARKER not in fragment_text:
+        fragment_text, updated = replace_once(
+            fragment_text,
+            FRAGMENT_UPDATE_ANCHOR,
+            FRAGMENT_UPDATE_METHOD + FRAGMENT_UPDATE_ANCHOR,
+            fragment_path,
+            FRAGMENT_MARKER,
+        )
+        fragment_changed |= updated
+    if fragment_changed:
+        fragment_path.write_text(fragment_text, encoding="utf-8")
+        changed = True
     changed |= patch_file(root, ADDRESS_BAR_XML, ((XML_ANCHOR, XML_NEW, XML_MARKER),))
     changed |= patch_file(
         root,

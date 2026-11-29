@@ -62,6 +62,29 @@ public class ToolbarManager
             self.assertNotIn(patch.TAB_STRIP_LEGACY, manager)
             self.assertFalse(patch.patch_source(root))
 
+    def test_patches_modern_address_bar_fragment_shape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            fragment = root / patch.ADDRESS_BAR_FRAGMENT
+            fragment.write_text(
+                "import org.chromium.base.DeviceInfo;\n"
+                "class AddressBarSettingsFragment {\n"
+                "    void onCreatePreferences() {\n"
+                "        overrideDescriptionIfFoldable();\n"
+                "    }\n"
+                "    private void overrideDescriptionIfFoldable() {\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+
+            self.assertTrue(patch.patch_source(root))
+            result = fragment.read_text(encoding="utf-8")
+            self.assertIn("updateHideDesktopTabsPreference();", result)
+            self.assertIn(patch.FRAGMENT_MARKER, result)
+            self.assertFalse(patch.patch_source(root))
+
     def test_v158_main_settings_keeps_address_bar_option_available(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
