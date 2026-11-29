@@ -58,8 +58,9 @@ public class ToolbarManager
             self._write_sources(root)
             self.assertTrue(patch.patch_source(root))
             manager = (root / patch.TOOLBAR_MANAGER).read_text()
-            self.assertIn(patch.TAB_STRIP_FORCED, manager)
-            self.assertNotIn(patch.TAB_STRIP_LEGACY, manager)
+            self.assertIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
+            self.assertIn("mControlContainer.getView().requestLayout();", manager)
+            self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])
             self.assertFalse(patch.patch_source(root))
 
     def test_patches_modern_address_bar_fragment_shape(self):

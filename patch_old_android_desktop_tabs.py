@@ -59,7 +59,9 @@ FRAGMENT_UPDATE_ANCHOR = """    private void overrideDescriptionIfFoldable() {
 FRAGMENT_UPDATE_METHOD = """    private void updateHideDesktopTabsPreference() {
         Preference preference = findPreference("hide_desktop_tab_strip");
         if (preference != null) {
-            preference.setVisible(DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP);
+            preference.setVisible(
+                    DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+                            || DeviceFormFactor.isNonMultiDisplayContextOnTablet(getContext()));
         }
     }
 
@@ -136,9 +138,10 @@ MANAGER_DESTROY_NEW = """        ContextUtils.getAppSharedPreferences().unregist
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
-        // Helium: old-android keeps a single toolbar row. A desktop tab strip would reserve a
-        // second row that is never drawn, leaving blank space above the page.
-        return true;
+        // Helium: default to one toolbar row, while allowing desktop users to show the tab strip.
+        return DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+                && ContextUtils.getAppSharedPreferences()
+                        .getBoolean("{MANAGER_PREF_KEY}", true);
     }}
 
     @Override
@@ -146,6 +149,7 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
         if ("{MANAGER_PREF_KEY}".equals(key)) {{
             mTabStripTopControlLayer.set(
                     shouldHideDesktopTabStrip() ? 0 : mToolbar.getTabStripHeight());
+            mControlContainer.getView().requestLayout();
         }}
     }}
 
@@ -159,11 +163,12 @@ TAB_STRIP_LEGACY = f"""    private boolean shouldHideDesktopTabStrip() {{
                         .getBoolean("{MANAGER_PREF_KEY}", false);
     }}
 """
-TAB_STRIP_FORCED = """    private boolean shouldHideDesktopTabStrip() {
-        // Helium: old-android keeps a single toolbar row. A desktop tab strip would reserve a
-        // second row that is never drawn, leaving blank space above the page.
-        return true;
-    }
+TAB_STRIP_FORCED = f"""    private boolean shouldHideDesktopTabStrip() {{
+        // Helium: default to one toolbar row, while allowing desktop users to show the tab strip.
+        return DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+                && ContextUtils.getAppSharedPreferences()
+                        .getBoolean("{MANAGER_PREF_KEY}", true);
+    }}
 """
 
 
