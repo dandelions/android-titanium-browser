@@ -15,6 +15,45 @@ TOOLBAR_PHONE = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarPhone.java"
 )
+TOOLBAR_CONTROL_CONTAINER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
+    "ToolbarControlContainer.java"
+)
+TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
+TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
+                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : tabStripHeight;
+        mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
+
+        int toolbarAndTabStripHeight = tabStripHeight + getToolbarHeight();
+"""
+TABLET_BOTTOM_STRIP_NEW = """        // Helium: remove tablet tab-strip space for bottom toolbar.
+        CoordinatorLayout.LayoutParams hairlineLayoutParams =
+                (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
+        boolean bottomToolbar =
+                mToolbar instanceof ToolbarTablet && hairlineLayoutParams.anchorGravity == Gravity.TOP;
+        int effectiveTabStripHeight = bottomToolbar ? 0 : tabStripHeight;
+        int toolbarViewTopMargin =
+                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : effectiveTabStripHeight;
+        mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
+
+        int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();
+"""
+TABLET_BOTTOM_MEASURE_MARKER = "Helium: remeasure tablet bottom toolbar without tab-strip space."
+TABLET_BOTTOM_MEASURE_OLD = """        updateToolbarContainerTopMargin();
+
+        // Run the measure pass once with the correct params already in place.
+"""
+TABLET_BOTTOM_MEASURE_NEW = """        // Helium: remeasure tablet bottom toolbar without tab-strip space.
+        if (mToolbar instanceof ToolbarTablet
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
+            mutateToolbarLayoutParams().topMargin = 0;
+            setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight());
+        }
+        updateToolbarContainerTopMargin();
+
+        // Run the measure pass once with the correct params already in place.
+"""
 # An earlier build forced the toolbar omnibox onto the native NTP. The home page is supposed to
 # keep it hidden and spread the buttons instead, so restore the original delegate lookup.
 NTP_FORCED_OMNIBOX = """    @VisibleForTesting
@@ -84,7 +123,8 @@ def patch_source(root: Path) -> bool:
     path = root / LOCATION_BAR_TABLET
     toolbar_path = root / TOOLBAR_MANAGER
     toolbar_phone_path = root / TOOLBAR_PHONE
-    for expected in (path, toolbar_path, toolbar_phone_path):
+    toolbar_control_container_path = root / TOOLBAR_CONTROL_CONTAINER
+    for expected in (path, toolbar_path, toolbar_phone_path, toolbar_control_container_path):
         if not expected.is_file():
             raise SystemExit(f"Expected Chromium file not found: {expected}")
 
@@ -139,6 +179,28 @@ def patch_source(root: Path) -> bool:
         phone_text = phone_text.replace(NTP_FORCED_OMNIBOX, NTP_ORIGINAL_OMNIBOX, 1)
         toolbar_phone_path.write_text(phone_text, encoding="utf-8")
         changed = True
+
+    container_text = toolbar_control_container_path.read_text(encoding="utf-8")
+    if TABLET_BOTTOM_STRIP_MARKER not in container_text:
+        if TABLET_BOTTOM_STRIP_OLD not in container_text:
+            raise SystemExit(
+                f"Expected tablet bottom-toolbar height anchor in {toolbar_control_container_path}"
+            )
+        container_text = container_text.replace(
+            TABLET_BOTTOM_STRIP_OLD, TABLET_BOTTOM_STRIP_NEW, 1
+        )
+        changed = True
+    if TABLET_BOTTOM_MEASURE_MARKER not in container_text:
+        if TABLET_BOTTOM_MEASURE_OLD not in container_text:
+            raise SystemExit(
+                f"Expected tablet bottom-toolbar measure anchor in {toolbar_control_container_path}"
+            )
+        container_text = container_text.replace(
+            TABLET_BOTTOM_MEASURE_OLD, TABLET_BOTTOM_MEASURE_NEW, 1
+        )
+        changed = True
+    if changed:
+        toolbar_control_container_path.write_text(container_text, encoding="utf-8")
 
     return changed
 

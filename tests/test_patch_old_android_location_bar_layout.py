@@ -12,6 +12,15 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def _write_toolbar_control_container(self, root: Path) -> Path:
+        path = root / patch.TOOLBAR_CONTROL_CONTAINER
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            patch.TABLET_BOTTOM_STRIP_OLD + patch.TABLET_BOTTOM_MEASURE_OLD,
+            encoding="utf-8",
+        )
+        return path
+
     def test_migrates_constructor_return_guard(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -19,6 +28,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             toolbar_manager = root / patch.TOOLBAR_MANAGER
             location_bar.parent.mkdir(parents=True)
             toolbar_manager.parent.mkdir(parents=True)
+            self._write_toolbar_control_container(root)
             self._write_toolbar_phone(root, patch.NTP_ORIGINAL_OMNIBOX)
             location_bar.write_text(
                 patch.METHOD_ANCHOR + "    }\n", encoding="utf-8"
@@ -46,6 +56,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             toolbar_manager = root / patch.TOOLBAR_MANAGER
             location_bar.parent.mkdir(parents=True)
             toolbar_manager.parent.mkdir(parents=True)
+            self._write_toolbar_control_container(root)
             self._write_toolbar_phone(root, patch.NTP_ORIGINAL_OMNIBOX)
             location_bar.write_text(patch.MARKER + "\n", encoding="utf-8")
             toolbar_manager.write_text(
@@ -71,6 +82,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             toolbar_manager = root / patch.TOOLBAR_MANAGER
             location_bar.parent.mkdir(parents=True)
             toolbar_manager.parent.mkdir(parents=True)
+            self._write_toolbar_control_container(root)
             self._write_toolbar_phone(root, patch.NTP_ORIGINAL_OMNIBOX)
             location_bar.write_text(
                 "class LocationBarTablet {\n"
@@ -115,6 +127,31 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertEqual(first_toolbar_manager, toolbar_manager.read_text(encoding="utf-8"))
 
 
+    def test_removes_tablet_tab_strip_space_for_bottom_toolbar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            location_bar = root / patch.LOCATION_BAR_TABLET
+            toolbar_manager = root / patch.TOOLBAR_MANAGER
+            location_bar.parent.mkdir(parents=True)
+            toolbar_manager.parent.mkdir(parents=True)
+            self._write_toolbar_control_container(root)
+            self._write_toolbar_phone(root, patch.NTP_ORIGINAL_OMNIBOX)
+            location_bar.write_text(patch.MARKER + "\n", encoding="utf-8")
+            toolbar_manager.write_text(
+                patch.TOOLBAR_MARKER + "\n"
+                + patch.TOOLBAR_TABLET_MARGIN_GUARD + "\n"
+                + patch.TOOLBAR_TABLET_MARGIN_GUARD + "\n",
+                encoding="utf-8",
+            )
+
+            self.assertTrue(patch.patch_source(root))
+            container = (root / patch.TOOLBAR_CONTROL_CONTAINER).read_text(encoding="utf-8")
+            self.assertIn(patch.TABLET_BOTTOM_STRIP_MARKER, container)
+            self.assertIn("effectiveTabStripHeight", container)
+            self.assertIn(patch.TABLET_BOTTOM_MEASURE_MARKER, container)
+            self.assertIn("setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight())", container)
+            self.assertFalse(patch.patch_source(root))
+
     def test_restores_original_ntp_omnibox_lookup(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -122,6 +159,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             toolbar_manager = root / patch.TOOLBAR_MANAGER
             location_bar.parent.mkdir(parents=True)
             toolbar_manager.parent.mkdir(parents=True)
+            self._write_toolbar_control_container(root)
             location_bar.write_text(patch.MARKER + "\n", encoding="utf-8")
             toolbar_manager.write_text(
                 "class ToolbarManager {\n"
