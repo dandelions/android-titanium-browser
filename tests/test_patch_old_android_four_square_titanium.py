@@ -44,6 +44,28 @@ class OldAndroidFourSquareTitaniumTest(unittest.TestCase):
             self.assertIn("Helium: hide bundled Titanium from the four-square extensions sheet.", result)
             self.assertFalse(patch.patch_source_tree(root))
 
+    def test_accepts_existing_compact_titanium_filters(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = root / "helium/dist/bundled.json"
+            index.parent.mkdir(parents=True)
+            index.write_text(json.dumps({
+                "jlbggdgofbcndkkdimpeccablefilpkm": {
+                    "external_crx": "titanium.crx"
+                }
+            }))
+            source = root / patch.COORDINATOR
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "    public String[] getAllExtensionActionIds() {\n"
+                "        if (id != null && !id.isEmpty() && !\"jlbggdgofbcndkkdimpeccablefilpkm\".equals(id)) {\n"
+                "        }\n"
+                "        if (id != null && !id.isEmpty() && !\"jlbggdgofbcndkkdimpeccablefilpkm\".equals(id)) {\n"
+                "        }\n"
+                "    }\n"
+            )
+            self.assertFalse(patch.patch_source_tree(root))
+
     def test_requires_exactly_one_bundled_titanium_id(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

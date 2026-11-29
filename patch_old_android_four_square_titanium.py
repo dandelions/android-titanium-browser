@@ -48,9 +48,17 @@ def patch_source_tree(root: Path) -> bool:
     if end < 0:
         raise RuntimeError(f"Four-square extension ID method end not found in {path}")
     method = text[start:end]
+    if method.count(f'!"{titanium_id}".equals(id)') >= 2:
+        return False
     pattern = re.compile(r"(?m)^(\s*)if \(id != null && !id\.isEmpty\(\)\) \{")
     matches = list(pattern.finditer(method))
     if len(matches) != 2:
+        compact_pattern = re.compile(
+            r"(?m)^(\s*)if \(id != null && !id\.isEmpty\(\) && !\"[^\"]+\"\.equals\(id\)\) \{"
+        )
+        compact_matches = list(compact_pattern.finditer(method))
+        if len(compact_matches) == 2:
+            return False
         raise RuntimeError(f"Expected two four-square ID filters in {path}, found {len(matches)}")
     method = pattern.sub(
         lambda match: f'{match.group(1)}if (id != null && !id.isEmpty() && !"{titanium_id}".equals(id)) {{',
