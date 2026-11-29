@@ -578,22 +578,42 @@ def patch_settings_fragment(root: Path) -> bool:
     elif "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;" not in text:
         text = text.replace(FRAGMENT_LEGACY_IMPORT, FRAGMENT_IMPORT_NEW, 1)
         changed = True
-    text, updated = _replace_once(
-        text, FRAGMENT_CALL_OLD, FRAGMENT_CALL_NEW, FRAGMENT_MARKER, path
-    )
-    changed = changed or updated
+    if FRAGMENT_MARKER not in text:
+        if FRAGMENT_CALL_OLD in text:
+            text = text.replace(FRAGMENT_CALL_OLD, FRAGMENT_CALL_NEW, 1)
+            changed = True
+        else:
+            modern_call = "        overrideDescriptionIfFoldable();\n"
+            if text.count(modern_call) != 1:
+                raise RuntimeError(f"AddressBarSettingsFragment call anchor not found in {path}")
+            text = text.replace(
+                modern_call,
+                modern_call + "        setupToolbarLayoutPreference();\n",
+                1,
+            )
+            changed = True
     if FRAGMENT_METHODS_START in text:
-        text, updated = _replace_section(
-            text, FRAGMENT_METHODS_START, FRAGMENT_METHODS_END, FRAGMENT_METHODS_NEW, path
-        )
-        changed = changed or updated
+        if FRAGMENT_METHODS_NEW not in text and FRAGMENT_METHODS_END in text:
+            text, updated = _replace_section(
+                text, FRAGMENT_METHODS_START, FRAGMENT_METHODS_END, FRAGMENT_METHODS_NEW, path
+            )
+            changed = changed or updated
     else:
-        if text.count(FRAGMENT_METHODS_END) != 1:
-            raise RuntimeError(f"Expected one settings methods anchor in {path}")
-        text = text.replace(
-            FRAGMENT_METHODS_END, FRAGMENT_METHODS_NEW + FRAGMENT_METHODS_END, 1
-        )
-        changed = True
+        if text.count(FRAGMENT_METHODS_END) == 1:
+            text = text.replace(
+                FRAGMENT_METHODS_END, FRAGMENT_METHODS_NEW + FRAGMENT_METHODS_END, 1
+            )
+            changed = True
+        else:
+            modern_method_anchor = "    private void overrideDescriptionIfFoldable() {\n"
+            if text.count(modern_method_anchor) != 1:
+                raise RuntimeError(f"Expected one settings methods anchor in {path}")
+            text = text.replace(
+                modern_method_anchor,
+                FRAGMENT_METHODS_NEW + modern_method_anchor,
+                1,
+            )
+            changed = True
     if changed:
         path.write_text(text, encoding="utf-8")
     return changed
