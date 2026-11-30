@@ -90,6 +90,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             PATCH.CONFIG_UTILS: root / PATCH.CONFIG_UTILS,
             PATCH.CHROME_TABBED_ACTIVITY: root / PATCH.CHROME_TABBED_ACTIVITY,
             PATCH.TOOLBAR_MANAGER: root / PATCH.TOOLBAR_MANAGER,
+            PATCH.TOOLBAR_POSITION_CONTROLLER: root / PATCH.TOOLBAR_POSITION_CONTROLLER,
         }
         for path in paths.values():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +100,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
         )
         paths[PATCH.CONFIG_UTILS].write_text(CONFIG_SOURCE + V158_MOVE_TOOLBAR_SOURCE)
         paths[PATCH.CHROME_TABBED_ACTIVITY].write_text(ACTIVITY_SOURCE + HOST_METHOD_SOURCE)
+        paths[PATCH.TOOLBAR_POSITION_CONTROLLER].write_text(PATCH.POSITION_LAYOUT_OLD)
         paths[PATCH.TOOLBAR_MANAGER].write_text(
             PATCH.ENABLE_BOTTOM_CONTROLS_START
             + "        enableTabGroupUiControls();\n"
@@ -108,6 +110,20 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             + " */\n"
         )
         return paths
+
+    def test_repairs_stale_toolbar_position_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            paths = self._write_sources(root)
+            position = root / PATCH.TOOLBAR_POSITION_CONTROLLER
+            position.parent.mkdir(parents=True, exist_ok=True)
+            position.write_text(PATCH.POSITION_LAYOUT_OLD)
+
+            self.assertTrue(PATCH.patch_source_tree(str(root)))
+            result = position.read_text()
+            self.assertIn(PATCH.POSITION_LAYOUT_MARKER, result)
+            self.assertIn("layoutMatchesPosition", result)
+            self.assertFalse(PATCH.patch_source_tree(str(root)))
 
     def test_enables_bottom_bar_for_car_desktop_and_mobile(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -158,6 +174,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
                 PATCH.CONFIG_UTILS: root / PATCH.CONFIG_UTILS,
                 PATCH.CHROME_TABBED_ACTIVITY: root / PATCH.CHROME_TABBED_ACTIVITY,
                 PATCH.TOOLBAR_MANAGER: root / PATCH.TOOLBAR_MANAGER,
+                PATCH.TOOLBAR_POSITION_CONTROLLER: root / PATCH.TOOLBAR_POSITION_CONTROLLER,
             }
             for path in paths.values():
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,6 +187,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
                 "            newCachedFlag(ANDROID_BOTTOM_BAR, true, /* defaultValueInTests= */ true);\n"
                 + DEFAULT_USER_ENABLED_SOURCE
             )
+            paths[PATCH.TOOLBAR_POSITION_CONTROLLER].write_text(PATCH.POSITION_LAYOUT_OLD)
             paths[PATCH.CONFIG_UTILS].write_text(
                 CONFIG_SOURCE.replace(
                     "return !DeviceFormFactor.isNonMultiDisplayContextOnTablet(context)\n"

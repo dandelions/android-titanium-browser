@@ -52,6 +52,29 @@ CONFIG_UTILS = (
 )
 CHROME_TABBED_ACTIVITY = "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java"
 TOOLBAR_MANAGER = "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java"
+TOOLBAR_POSITION_CONTROLLER = (
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
+    "ToolbarPositionController.java"
+)
+POSITION_LAYOUT_MARKER = "Helium: repair stale toolbar position layout."
+POSITION_LAYOUT_OLD = """        if (newControlsPosition == mCurrentPosition.get()) return;
+
+        int newTopHeight;
+"""
+POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout.
+        boolean layoutMatchesPosition =
+                (mControlContainer.mutateLayoutParams().gravity & Gravity.VERTICAL_GRAVITY_MASK)
+                                == (newControlsPosition == ControlsPosition.TOP
+                                        ? Gravity.TOP
+                                        : Gravity.BOTTOM)
+                        && mControlContainer.mutateHairlineLayoutParams().anchorGravity
+                                == (newControlsPosition == ControlsPosition.TOP
+                                        ? Gravity.BOTTOM
+                                        : Gravity.TOP);
+        if (newControlsPosition == mCurrentPosition.get() && layoutMatchesPosition) return;
+
+        int newTopHeight;
+"""
 ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: old-android uses the address bar as the only toolbar row."
 ENABLE_BOTTOM_CONTROLS_START = "    public void enableBottomControls() {\n"
 ENABLE_BOTTOM_CONTROLS_END = "    /**\n     * Shows the bottom bar's startup promo, if any:"
@@ -336,8 +359,23 @@ def patch_activity_observer(src_dir: str) -> bool:
     return True
 
 
+def patch_toolbar_position_controller(src_dir: str) -> bool:
+    path = os.path.join(src_dir, TOOLBAR_POSITION_CONTROLLER)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(path)
+    content = open(path, encoding="utf-8").read()
+    if POSITION_LAYOUT_MARKER in content:
+        return False
+    if POSITION_LAYOUT_OLD not in content:
+        raise RuntimeError(f"toolbar position layout anchor not found in {path}")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1))
+    return True
+
+
 def patch_source_tree(src_dir: str) -> bool:
     feature_changed = patch_feature_list(src_dir)
+    position_changed = patch_toolbar_position_controller(src_dir)
     java_flag_changed = patch_java_feature_flag(src_dir)
     config_changed = patch_config_utils(src_dir)
     default_changed = patch_default_user_enabled(src_dir)
@@ -393,6 +431,7 @@ def patch_source_tree(src_dir: str) -> bool:
         print(f"Disabled old-android BottomBarHostManager creation: {activity_path}")
     return (
         feature_changed
+        or position_changed
         or java_flag_changed
         or config_changed
         or default_changed
