@@ -71,9 +71,23 @@ POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout
                                 == (newControlsPosition == ControlsPosition.TOP
                                         ? Gravity.BOTTOM
                                         : Gravity.TOP);
-        if (newControlsPosition == mCurrentPosition.get() && layoutMatchesPosition) return;
+        boolean browserControlsPositionMatches =
+                mBrowserControlsSizer.getControlsPosition() == newControlsPosition;
+        if (newControlsPosition == mCurrentPosition.get()
+                && layoutMatchesPosition
+                && browserControlsPositionMatches) return;
 
         int newTopHeight;
+"""
+POSITION_REQUEST_LAYOUT_OLD = """        mBottomControlsStacker.updateLayerVisibilitiesAndSizes();
+        mControlContainer.getView().requestLayout();
+"""
+POSITION_REQUEST_LAYOUT_NEW = """        mBottomControlsStacker.updateLayerVisibilitiesAndSizes();
+        if (mControlContainer.getView().isInLayout()) {
+            mControlContainer.getView().post(mControlContainer.getView()::requestLayout);
+        } else {
+            mControlContainer.getView().requestLayout();
+        }
 """
 ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: old-android uses the address bar as the only toolbar row."
 ENABLE_BOTTOM_CONTROLS_START = "    public void enableBottomControls() {\n"
@@ -366,10 +380,19 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     content = open(path, encoding="utf-8").read()
     if POSITION_LAYOUT_MARKER in content:
         return False
-    if POSITION_LAYOUT_OLD not in content:
+    changed = False
+    if POSITION_LAYOUT_OLD in content:
+        content = content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1)
+        changed = True
+    if POSITION_REQUEST_LAYOUT_OLD in content:
+        content = content.replace(POSITION_REQUEST_LAYOUT_OLD, POSITION_REQUEST_LAYOUT_NEW, 1)
+        changed = True
+    if not changed:
+        if POSITION_LAYOUT_MARKER in content and POSITION_REQUEST_LAYOUT_NEW in content:
+            return False
         raise RuntimeError(f"toolbar position layout anchor not found in {path}")
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write(content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1))
+        handle.write(content)
     return True
 
 
