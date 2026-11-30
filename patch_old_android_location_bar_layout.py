@@ -19,6 +19,17 @@ TOOLBAR_CONTROL_CONTAINER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarControlContainer.java"
 )
+TOOLBAR_TABLET_LAYOUT = Path(
+    "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml"
+)
+CONTROL_CONTAINER_LAYOUT = Path(
+    "chrome/browser/ui/android/toolbar/java/res/layout/control_container.xml"
+)
+TABLET_XML_MARKER = "Helium: old-android uses one toolbar row in tablet layout."
+TABLET_XML_REPLACEMENTS = (
+    ('        android:layout_marginTop="@dimen/tab_strip_height"\n', ""),
+    ('            android:layout_marginTop="@dimen/tab_strip_height"\n', ""),
+)
 TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
 TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : tabStripHeight;
@@ -69,6 +80,25 @@ TABLET_BOTTOM_CONTAINER_NEW = """        // Helium: keep tablet bottom toolbar c
                                 && !bottomTabletToolbar
                         ? mToolbar.getTabStripHeight()
                         : 0;
+"""
+TRANSITION_MARKER = "Helium: preserve tablet row height after toolbar transition."
+TRANSITION_OLD = """                            int minHeight =
+                                    mToolbar.getTabStripHeight()
+                                            + getToolbarHeight()
+                                            + getToolbarHairlineHeight();
+"""
+TRANSITION_NEW = """                            // Helium: preserve tablet row height after toolbar transition.
+                            boolean bottomTabletToolbar =
+                                    mToolbar instanceof ToolbarTablet
+                                            && mToolbarHairline != null
+                                            && ((CoordinatorLayout.LayoutParams) mToolbarHairline
+                                                                    .getLayoutParams())
+                                                            .anchorGravity
+                                                    == Gravity.TOP;
+                            int minHeight =
+                                    (bottomTabletToolbar ? 0 : mToolbar.getTabStripHeight())
+                                            + getToolbarHeight()
+                                            + getToolbarHairlineHeight();
 """
 # An earlier build forced the toolbar omnibox onto the native NTP. The home page is supposed to
 # keep it hidden and spread the buttons instead, so restore the original delegate lookup.
@@ -140,12 +170,33 @@ def patch_source(root: Path) -> bool:
     toolbar_path = root / TOOLBAR_MANAGER
     toolbar_phone_path = root / TOOLBAR_PHONE
     toolbar_control_container_path = root / TOOLBAR_CONTROL_CONTAINER
-    for expected in (path, toolbar_path, toolbar_phone_path, toolbar_control_container_path):
+    toolbar_tablet_layout_path = root / TOOLBAR_TABLET_LAYOUT
+    control_container_layout_path = root / CONTROL_CONTAINER_LAYOUT
+    for expected in (
+        path,
+        toolbar_path,
+        toolbar_phone_path,
+        toolbar_control_container_path,
+        toolbar_tablet_layout_path,
+        control_container_layout_path,
+    ):
         if not expected.is_file():
             raise SystemExit(f"Expected Chromium file not found: {expected}")
 
-    text = path.read_text(encoding="utf-8")
+    tablet_layout_text = toolbar_tablet_layout_path.read_text(encoding="utf-8")
+    control_layout_text = control_container_layout_path.read_text(encoding="utf-8")
     changed = False
+    if TABLET_XML_MARKER not in tablet_layout_text or TABLET_XML_MARKER not in control_layout_text:
+        for old, new in TABLET_XML_REPLACEMENTS:
+            tablet_layout_text = tablet_layout_text.replace(old, new)
+            control_layout_text = control_layout_text.replace(old, new)
+        tablet_layout_text = "<!-- " + TABLET_XML_MARKER + " -->\n" + tablet_layout_text
+        control_layout_text = "<!-- " + TABLET_XML_MARKER + " -->\n" + control_layout_text
+        toolbar_tablet_layout_path.write_text(tablet_layout_text, encoding="utf-8")
+        control_container_layout_path.write_text(control_layout_text, encoding="utf-8")
+        changed = True
+
+    text = path.read_text(encoding="utf-8")
     if MARKER not in text:
         if text.count(METHOD_ANCHOR) != 1:
             raise SystemExit(f"Expected one LocationBarTablet anchor in {path}")
@@ -223,6 +274,13 @@ def patch_source(root: Path) -> bool:
         container_text = container_text.replace(
             TABLET_BOTTOM_CONTAINER_OLD, TABLET_BOTTOM_CONTAINER_NEW, 1
         )
+        changed = True
+    if TRANSITION_MARKER not in container_text:
+        if TRANSITION_OLD not in container_text:
+            raise SystemExit(
+                f"Expected tablet transition height anchor in {toolbar_control_container_path}"
+            )
+        container_text = container_text.replace(TRANSITION_OLD, TRANSITION_NEW, 1)
         changed = True
     if changed:
         toolbar_control_container_path.write_text(container_text, encoding="utf-8")
