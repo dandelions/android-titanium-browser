@@ -89,6 +89,30 @@ POSITION_REQUEST_LAYOUT_NEW = """        mBottomControlsStacker.updateLayerVisib
             mControlContainer.getView().requestLayout();
         }
 """
+POSITION_CAPTURE_MARKER = "Helium: capture bottom toolbar after position layout."
+POSITION_CAPTURE_OLD = """        } else {
+            maybeForceBottomToolbarLayoutUpdateAndCapture(ntpShowing);
+
+            newTopHeight = mBrowserControlsSizer.getTopControlsHeight() - controlContainerHeight;
+"""
+POSITION_CAPTURE_NEW = """        } else {
+            newTopHeight = mBrowserControlsSizer.getTopControlsHeight() - controlContainerHeight;
+"""
+POSITION_CAPTURE_INSERT_OLD = """        toolbarLayoutParams.bottomMargin =
+                newControlsPosition == ControlsPosition.BOTTOM ? 0 : mHairlineHeight;
+
+        // Set that the bottom omnibox has been used at least once now.
+"""
+POSITION_CAPTURE_INSERT_NEW = """        toolbarLayoutParams.bottomMargin =
+                newControlsPosition == ControlsPosition.BOTTOM ? 0 : mHairlineHeight;
+
+        // Helium: capture bottom toolbar after position layout.
+        if (newControlsPosition == ControlsPosition.BOTTOM) {
+            maybeForceBottomToolbarLayoutUpdateAndCapture(ntpShowing);
+        }
+
+        // Set that the bottom omnibox has been used at least once now.
+"""
 ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: old-android uses the address bar as the only toolbar row."
 ENABLE_BOTTOM_CONTROLS_START = "    public void enableBottomControls() {\n"
 ENABLE_BOTTOM_CONTROLS_END = "    /**\n     * Shows the bottom bar's startup promo, if any:"
@@ -384,11 +408,21 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if POSITION_LAYOUT_OLD in content:
         content = content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1)
         changed = True
+    if POSITION_CAPTURE_MARKER not in content:
+        if POSITION_CAPTURE_OLD not in content or POSITION_CAPTURE_INSERT_OLD not in content:
+            raise RuntimeError(f"toolbar bottom capture anchors not found in {path}")
+        content = content.replace(POSITION_CAPTURE_OLD, POSITION_CAPTURE_NEW, 1)
+        content = content.replace(POSITION_CAPTURE_INSERT_OLD, POSITION_CAPTURE_INSERT_NEW, 1)
+        changed = True
     if POSITION_REQUEST_LAYOUT_OLD in content:
         content = content.replace(POSITION_REQUEST_LAYOUT_OLD, POSITION_REQUEST_LAYOUT_NEW, 1)
         changed = True
     if not changed:
-        if POSITION_LAYOUT_MARKER in content and POSITION_REQUEST_LAYOUT_NEW in content:
+        if (
+            POSITION_LAYOUT_MARKER in content
+            and POSITION_CAPTURE_MARKER in content
+            and POSITION_REQUEST_LAYOUT_NEW in content
+        ):
             return False
         raise RuntimeError(f"toolbar position layout anchor not found in {path}")
     with open(path, "w", encoding="utf-8") as handle:
