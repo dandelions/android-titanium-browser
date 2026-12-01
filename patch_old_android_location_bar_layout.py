@@ -27,8 +27,8 @@ CONTROL_CONTAINER_LAYOUT = Path(
 )
 TABLET_XML_MARKER = "Helium: old-android uses one toolbar row in tablet layout."
 TABLET_XML_REPLACEMENTS = (
-    ('        android:layout_marginTop="@dimen/tab_strip_height"\n', ""),
-    ('            android:layout_marginTop="@dimen/tab_strip_height"\n', ""),
+    ('android:layout_marginTop="@dimen/tab_strip_height"', ""),
+    ('android:minHeight="@dimen/control_container_height"', ""),
 )
 TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
 TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
@@ -185,28 +185,34 @@ def patch_source(root: Path) -> bool:
 
     tablet_layout_text = toolbar_tablet_layout_path.read_text(encoding="utf-8")
     control_layout_text = control_container_layout_path.read_text(encoding="utf-8")
+    original_tablet_layout_text = tablet_layout_text
+    original_control_layout_text = control_layout_text
+    changed = False
     bad_marker = "<!-- " + TABLET_XML_MARKER + " -->\n"
     if tablet_layout_text.startswith(bad_marker):
         tablet_layout_text = tablet_layout_text[len(bad_marker):]
     if control_layout_text.startswith(bad_marker):
         control_layout_text = control_layout_text[len(bad_marker):]
-    changed = tablet_layout_text != toolbar_tablet_layout_path.read_text(encoding="utf-8") or control_layout_text != control_container_layout_path.read_text(encoding="utf-8")
-    if TABLET_XML_MARKER not in tablet_layout_text or TABLET_XML_MARKER not in control_layout_text:
-        for old, new in TABLET_XML_REPLACEMENTS:
-            tablet_layout_text = tablet_layout_text.replace(old, new)
-            control_layout_text = control_layout_text.replace(old, new)
-        xml_declaration = '<?xml version="1.0" encoding="utf-8"?>'
+    for old, new in TABLET_XML_REPLACEMENTS:
+        tablet_layout_text = tablet_layout_text.replace(old, new)
+        control_layout_text = control_layout_text.replace(old, new)
+    xml_declaration = '<?xml version="1.0" encoding="utf-8"?>'
+    if TABLET_XML_MARKER not in tablet_layout_text:
         tablet_layout_text = tablet_layout_text.replace(
             xml_declaration,
             xml_declaration + "\n<!-- " + TABLET_XML_MARKER + " -->",
             1,
         )
+    if TABLET_XML_MARKER not in control_layout_text:
         control_layout_text = control_layout_text.replace(
             xml_declaration,
             xml_declaration + "\n<!-- " + TABLET_XML_MARKER + " -->",
             1,
         )
+    if tablet_layout_text != original_tablet_layout_text:
         toolbar_tablet_layout_path.write_text(tablet_layout_text, encoding="utf-8")
+        changed = True
+    if control_layout_text != original_control_layout_text:
         control_container_layout_path.write_text(control_layout_text, encoding="utf-8")
         changed = True
 

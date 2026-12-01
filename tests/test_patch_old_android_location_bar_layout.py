@@ -168,6 +168,10 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertIn("!bottomTabletToolbar", container)
             self.assertIn(patch.TRANSITION_MARKER, container)
             self.assertIn("bottomTabletToolbar ? 0 : mToolbar.getTabStripHeight()", container)
+            tablet_layout = (root / patch.TOOLBAR_TABLET_LAYOUT).read_text(encoding="utf-8")
+            control_layout = (root / patch.CONTROL_CONTAINER_LAYOUT).read_text(encoding="utf-8")
+            self.assertNotIn("layout_marginTop=\"@dimen/tab_strip_height\"", tablet_layout)
+            self.assertNotIn("control_container_height", control_layout)
             self.assertFalse(patch.patch_source(root))
 
     def test_restores_original_ntp_omnibox_lookup(self):
