@@ -63,7 +63,8 @@ public class ToolbarManager
             self.assertIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
             self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
             self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
-            self.assertIn("suppressTabStrip(hideTabStrip);", manager)
+            self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
+            self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)
@@ -89,7 +90,7 @@ public class ToolbarManager
             self.assertTrue(patch.patch_source(root))
             upgraded = manager_path.read_text(encoding="utf-8")
             self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", upgraded)
-            self.assertIn("suppressTabStrip(hideTabStrip);", upgraded)
+            self.assertIn("suppressTabStrip(suppressTabStrip);", upgraded)
             self.assertFalse(patch.patch_source(root))
 
     def test_upgrades_desktop_only_settings_visibility(self):
