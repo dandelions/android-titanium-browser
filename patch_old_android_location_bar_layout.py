@@ -43,8 +43,8 @@ TABLET_RUNTIME_NEW = """        // Helium: old-android tablet toolbar metrics.
                     "tablet-height changed=%d effective=%d toolbar=%d..%d container=%d..%d",
                     tabStripHeight,
                     mTabStripHeight,
-                    mToolbar.getTop(),
-                    mToolbar.getBottom(),
+                    mToolbarView.getTop(),
+                    mToolbarView.getBottom(),
                     getTop(),
                     getBottom());
         }
