@@ -64,6 +64,7 @@ public class ToolbarManager
             self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
             self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
             self.assertIn("suppressTabStrip(hideTabStrip);", manager)
+            self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)
             self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])

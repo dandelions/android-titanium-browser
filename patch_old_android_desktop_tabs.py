@@ -174,15 +174,16 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
 
     private void syncOldAndroidTabStripState() {{
         boolean hideTabStrip = shouldHideDesktopTabStrip();
+        int targetHeight = hideTabStrip ? 0 : mToolbarLayout.getTabStripHeightFromResource();
         if (mToolbar.getTabStripTransitionCoordinator() != null) {{
             mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(hideTabStrip);
         }}
-        mTabStripTopControlLayer.set(hideTabStrip ? 0 : mToolbar.getTabStripHeight());
+        mTabStripTopControlLayer.set(targetHeight);
         mControlContainer.getView().post(() -> {{
             if (mToolbar.getTabStripTransitionCoordinator() != null) {{
                 mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(hideTabStrip);
             }}
-            mTabStripTopControlLayer.set(hideTabStrip ? 0 : mToolbar.getTabStripHeight());
+            mTabStripTopControlLayer.set(targetHeight);
             mControlContainer.getView().requestLayout();
         }});
     }}

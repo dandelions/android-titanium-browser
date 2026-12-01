@@ -74,6 +74,22 @@ class OldAndroidZeroOmegaToolbarPatchTest(unittest.TestCase):
             self.assertIn("Helium: migrate an existing ZeroOmega install", result)
             self.assertFalse(PATCH.patch_model(path))
 
+    def test_keeps_pinned_action_when_all_actions_is_empty(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ExtensionsToolbarCoordinatorImpl.java"
+            path.write_text(
+                "        String[] all = mExtensionsToolbarBridge.getAllActionIds();\n"
+                "        if (all == null || all.length == 0) {\n"
+                "            return new String[0];\n"
+                "        }\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(PATCH.patch_coordinator(path))
+            result = path.read_text(encoding="utf-8")
+            self.assertIn("if (all == null)", result)
+            self.assertIn("keep pinned ZeroOmega visible", result)
+            self.assertFalse(PATCH.patch_coordinator(path))
+
     def test_fails_when_upstream_anchors_change(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "toolbar_actions_model.cc"

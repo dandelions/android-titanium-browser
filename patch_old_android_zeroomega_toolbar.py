@@ -6,6 +6,10 @@ import sys
 
 
 MODEL_PATH = Path("chrome/browser/ui/toolbar/toolbar_actions_model.cc")
+EXTENSIONS_COORDINATOR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/"
+    "ExtensionsToolbarCoordinatorImpl.java"
+)
 EXTENSION_ID = "hajncedpjcplegoofakinfikikjngdop"
 OLD_PIN_DEFAULT = "  const bool is_pinned_by_feature = false;\n"
 VANILLA_PIN_DEFAULT = """  const bool is_pinned_by_feature =
@@ -121,8 +125,30 @@ def patch_model(path: Path) -> bool:
     return False
 
 
+def patch_coordinator(path: Path) -> bool:
+    text = path.read_text(encoding="utf-8")
+    marker = "Helium: keep pinned ZeroOmega visible when the bridge reports no all-actions list."
+    if marker in text:
+        return False
+    old = """        String[] all = mExtensionsToolbarBridge.getAllActionIds();
+        if (all == null || all.length == 0) {
+            return new String[0];
+        }
+"""
+    new = """        String[] all = mExtensionsToolbarBridge.getAllActionIds();
+        if (all == null) {
+            all = new String[0];
+        }
+        // Helium: keep pinned ZeroOmega visible when the bridge reports no all-actions list.
+"""
+    if old not in text:
+        raise SystemExit(f"Extension coordinator action-list anchor not found in {path}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    return True
+
+
 def patch_source_tree(src_dir: Path) -> bool:
-    return patch_model(src_dir / MODEL_PATH)
+    return patch_model(src_dir / MODEL_PATH) or patch_coordinator(src_dir / EXTENSIONS_COORDINATOR)
 
 
 if __name__ == "__main__":
