@@ -66,6 +66,14 @@ FRAGMENT_UPDATE_METHOD = """    private void updateHideDesktopTabsPreference() {
     }
 
 """
+FRAGMENT_UPDATE_METHOD_LEGACY = """    private void updateHideDesktopTabsPreference() {
+        Preference preference = findPreference("hide_desktop_tab_strip");
+        if (preference != null) {
+            preference.setVisible(DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP);
+        }
+    }
+
+"""
 FRAGMENT_MARKER = "private void updateHideDesktopTabsPreference()"
 
 ADDRESS_BAR_SET_OLD = """        sharedPreferencesManager.writeInt(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, sharedPref);
@@ -289,6 +297,11 @@ def patch_source(root: Path) -> bool:
                 1,
             )
             fragment_changed = True
+    if FRAGMENT_UPDATE_METHOD_LEGACY in fragment_text:
+        fragment_text = fragment_text.replace(
+            FRAGMENT_UPDATE_METHOD_LEGACY, FRAGMENT_UPDATE_METHOD, 1
+        )
+        fragment_changed = True
     if FRAGMENT_MARKER not in fragment_text:
         fragment_text, updated = replace_once(
             fragment_text,

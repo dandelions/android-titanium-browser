@@ -90,6 +90,23 @@ public class ToolbarManager
             self.assertIn("suppressTabStrip(hideTabStrip);", upgraded)
             self.assertFalse(patch.patch_source(root))
 
+    def test_upgrades_desktop_only_settings_visibility(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            self.assertTrue(patch.patch_source(root))
+            fragment_path = root / patch.ADDRESS_BAR_FRAGMENT
+            text = fragment_path.read_text(encoding="utf-8")
+            fragment_path.write_text(
+                text.replace(patch.FRAGMENT_UPDATE_METHOD, patch.FRAGMENT_UPDATE_METHOD_LEGACY, 1),
+                encoding="utf-8",
+            )
+
+            self.assertTrue(patch.patch_source(root))
+            upgraded = fragment_path.read_text(encoding="utf-8")
+            self.assertIn("isNonMultiDisplayContextOnTablet(getContext())", upgraded)
+            self.assertFalse(patch.patch_source(root))
+
     def test_patches_modern_address_bar_fragment_shape(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
