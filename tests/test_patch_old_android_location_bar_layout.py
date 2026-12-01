@@ -170,11 +170,49 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertIn(patch.TRANSITION_MARKER, container)
             self.assertIn("oldAndroidTabletToolbar ? 0 : mToolbar.getTabStripHeight()", container)
             self.assertIn(patch.TABLET_RUNTIME_MARKER, container)
-            self.assertIn("mTabStripHeight = 0;", container)
+            self.assertIn("mTabStripHeight = oldAndroidHideStrip ? 0 : tabStripHeight;", container)
             tablet_layout = (root / patch.TOOLBAR_TABLET_LAYOUT).read_text(encoding="utf-8")
             control_layout = (root / patch.CONTROL_CONTAINER_LAYOUT).read_text(encoding="utf-8")
             self.assertNotIn("layout_marginTop=\"@dimen/tab_strip_height\"", tablet_layout)
             self.assertNotIn("control_container_height", control_layout)
+            self.assertFalse(patch.patch_source(root))
+
+    def test_deduplicates_and_upgrades_stale_tablet_control_container(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            location_bar = root / patch.LOCATION_BAR_TABLET
+            toolbar_manager = root / patch.TOOLBAR_MANAGER
+            location_bar.parent.mkdir(parents=True)
+            toolbar_manager.parent.mkdir(parents=True)
+            self._write_layout_sources(root)
+            self._write_toolbar_phone(root, patch.NTP_ORIGINAL_OMNIBOX)
+            location_bar.write_text(patch.MARKER + "\n", encoding="utf-8")
+            toolbar_manager.write_text(
+                patch.TOOLBAR_MARKER
+                + "\n"
+                + patch.TOOLBAR_TABLET_MARGIN_GUARD
+                + "\n"
+                + patch.TOOLBAR_TABLET_MARGIN_GUARD
+                + "\n",
+                encoding="utf-8",
+            )
+            container_path = root / patch.TOOLBAR_CONTROL_CONTAINER
+            container_path.parent.mkdir(parents=True, exist_ok=True)
+            container_path.write_text(
+                patch.TABLET_RUNTIME_LEGACY
+                + patch.TABLET_BOTTOM_STRIP_UNCONDITIONAL
+                + patch.TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL
+                + patch.TABLET_BOTTOM_MEASURE_LEGACY
+                + patch.TABLET_BOTTOM_CONTAINER_UNCONDITIONAL
+                + patch.TRANSITION_UNCONDITIONAL,
+                encoding="utf-8",
+            )
+
+            self.assertTrue(patch.patch_source(root))
+            container = container_path.read_text(encoding="utf-8")
+            self.assertEqual(container.count(patch.TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL), 1)
+            self.assertEqual(container.count("int toolbarViewTopMargin ="), 1)
+            self.assertIn("mToolbar.getTabStripHeight() == 0", container)
             self.assertFalse(patch.patch_source(root))
 
     def test_restores_original_ntp_omnibox_lookup(self):

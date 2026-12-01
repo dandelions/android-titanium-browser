@@ -114,6 +114,12 @@ MANAGER_INITIAL_HEIGHT_NEW = f"""        int initialTabStripHeight =
                         ? 0
                         : mToolbarLayout.getTabStripHeightFromResource();
 """
+MANAGER_SUPPRESS_COORDINATOR_OLD = """                        snackbarManager,
+                        suppressTabStripAtStart);
+"""
+MANAGER_SUPPRESS_COORDINATOR_NEW = """                        snackbarManager,
+                        suppressTabStripAtStart || shouldHideDesktopTabStrip());
+"""
 MANAGER_INIT_ANCHOR = """        mActivity = activity;
         mWindowAndroid = windowAndroid;
 """
@@ -138,8 +144,10 @@ MANAGER_DESTROY_NEW = """        ContextUtils.getAppSharedPreferences().unregist
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
-        // Helium: default to one toolbar row, while allowing desktop users to show the tab strip.
-        return DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+        // Helium: default to one toolbar row on desktop mode and tablet/car screens,
+        // while allowing users to show the tab strip from settings.
+        return (DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+                        || DeviceFormFactor.isNonMultiDisplayContextOnTablet(mActivity))
                 && ContextUtils.getAppSharedPreferences()
                         .getBoolean("{MANAGER_PREF_KEY}", true);
     }}
@@ -147,29 +155,22 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, @Nullable String key) {{
         if ("{MANAGER_PREF_KEY}".equals(key)) {{
+            boolean hideTabStrip = shouldHideDesktopTabStrip();
+            if (mToolbar.getTabStripTransitionCoordinator() != null) {{
+                mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(hideTabStrip);
+            }}
             mTabStripTopControlLayer.set(
-                    shouldHideDesktopTabStrip() ? 0 : mToolbar.getTabStripHeight());
-            mControlContainer.getView().requestLayout();
+                    hideTabStrip ? 0 : mToolbar.getTabStripHeight());
+            if (mControlContainer.getView().isInLayout()) {{
+                mControlContainer.getView().post(mControlContainer.getView()::requestLayout);
+            }} else {{
+                mControlContainer.getView().requestLayout();
+            }}
         }}
     }}
 
 """
 MANAGER_MARKER = "private boolean shouldHideDesktopTabStrip()"
-
-TAB_STRIP_LEGACY = f"""    private boolean shouldHideDesktopTabStrip() {{
-        return org.chromium.ui.base.DeviceFormFactor.getUiMode()
-                        == org.chromium.ui.base.DeviceFormFactor.UI_MODE_DESKTOP
-                && ContextUtils.getAppSharedPreferences()
-                        .getBoolean("{MANAGER_PREF_KEY}", false);
-    }}
-"""
-TAB_STRIP_FORCED = f"""    private boolean shouldHideDesktopTabStrip() {{
-        // Helium: default to one toolbar row, while allowing desktop users to show the tab strip.
-        return DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
-                && ContextUtils.getAppSharedPreferences()
-                        .getBoolean("{MANAGER_PREF_KEY}", true);
-    }}
-"""
 
 
 def patch_tab_strip_always_hidden(root: Path) -> bool:
@@ -177,9 +178,17 @@ def patch_tab_strip_always_hidden(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if TAB_STRIP_LEGACY not in text:
+    method_start = text.find("    private boolean shouldHideDesktopTabStrip() {\n")
+    if method_start < 0:
         return False
-    path.write_text(text.replace(TAB_STRIP_LEGACY, TAB_STRIP_FORCED, 1), encoding="utf-8")
+    method_end = text.find(MANAGER_METHOD_ANCHOR, method_start)
+    if method_end < 0:
+        raise SystemExit(f"Expected shouldHideDesktopTabStrip end anchor in {path}")
+    if text[method_start:method_end] == MANAGER_METHODS:
+        return False
+    path.write_text(
+        text[:method_start] + MANAGER_METHODS + text[method_end:], encoding="utf-8"
+    )
     return True
 
 
@@ -308,6 +317,7 @@ def patch_source(root: Path) -> bool:
             (MANAGER_IMPORT_OLD, MANAGER_IMPORT_NEW, "import android.content.SharedPreferences.OnSharedPreferenceChangeListener;"),
             (MANAGER_CLASS_OLD, MANAGER_CLASS_NEW, "OnSharedPreferenceChangeListener {"),
             (MANAGER_INITIAL_HEIGHT_OLD, MANAGER_INITIAL_HEIGHT_NEW, "shouldHideDesktopTabStrip()"),
+            (MANAGER_SUPPRESS_COORDINATOR_OLD, MANAGER_SUPPRESS_COORDINATOR_NEW, "suppressTabStripAtStart || shouldHideDesktopTabStrip());"),
             (MANAGER_INIT_ANCHOR, MANAGER_INIT_NEW, f'registerOnSharedPreferenceChangeListener(this);'),
             (MANAGER_NATIVE_ANCHOR, MANAGER_NATIVE_NEW, "shouldHideDesktopTabStrip() ? 0 : mToolbar.getTabStripHeight()"),
             (MANAGER_DESTROY_ANCHOR, MANAGER_DESTROY_NEW, "unregisterOnSharedPreferenceChangeListener(this)"),

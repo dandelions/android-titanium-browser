@@ -39,6 +39,8 @@ public class ToolbarManager
         mWindowAndroid = windowAndroid;
         int initialTabStripHeight =
                 suppressTabStripAtStart ? 0 : mToolbarLayout.getTabStripHeightFromResource();
+                        snackbarManager,
+                        suppressTabStripAtStart);
         if (!BrowserControlsUtils.isForceTopChromeHeightAdjustmentOnStartupEnabled(mActivity)) {
             mTabStripTopControlLayer.set(mToolbar.getTabStripHeight());
         }
@@ -59,8 +61,33 @@ public class ToolbarManager
             self.assertTrue(patch.patch_source(root))
             manager = (root / patch.TOOLBAR_MANAGER).read_text()
             self.assertIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
-            self.assertIn("mControlContainer.getView().requestLayout();", manager)
+            self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
+            self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
+            self.assertIn("suppressTabStrip(hideTabStrip);", manager)
+            self.assertIn("requestLayout", manager)
             self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])
+            self.assertFalse(patch.patch_source(root))
+
+    def test_upgrades_always_true_should_hide_desktop_tab_strip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            self.assertTrue(patch.patch_source(root))
+            manager_path = root / patch.TOOLBAR_MANAGER
+            text = manager_path.read_text(encoding="utf-8")
+            method_start = text.index("    private boolean shouldHideDesktopTabStrip() {\n")
+            method_end = text.index(patch.MANAGER_METHOD_ANCHOR, method_start)
+            stale = (
+                "    private boolean shouldHideDesktopTabStrip() {\n"
+                "        return true;\n"
+                "    }\n\n"
+            )
+            manager_path.write_text(text[:method_start] + stale + text[method_end:], encoding="utf-8")
+
+            self.assertTrue(patch.patch_source(root))
+            upgraded = manager_path.read_text(encoding="utf-8")
+            self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", upgraded)
+            self.assertIn("suppressTabStrip(hideTabStrip);", upgraded)
             self.assertFalse(patch.patch_source(root))
 
     def test_patches_modern_address_bar_fragment_shape(self):
