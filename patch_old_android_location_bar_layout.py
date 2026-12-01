@@ -30,6 +30,25 @@ TABLET_XML_REPLACEMENTS = (
     ('android:layout_marginTop="@dimen/tab_strip_height"', ""),
     ('android:minHeight="@dimen/control_container_height"', ""),
 )
+TABLET_RUNTIME_MARKER = "Helium: old-android tablet toolbar metrics."
+TABLET_RUNTIME_OLD = """        mTabStripHeight = tabStripHeight;
+        mTabStripTopPadding = topPadding;
+"""
+TABLET_RUNTIME_NEW = """        // Helium: old-android tablet toolbar metrics.
+        mTabStripHeight = 0;
+        mTabStripTopPadding = 0;
+        if (mToolbar instanceof ToolbarTablet) {
+            Log.i(
+                    TAG,
+                    "tablet-height changed=%d effective=%d toolbar=%d..%d container=%d..%d",
+                    tabStripHeight,
+                    mTabStripHeight,
+                    mToolbar.getTop(),
+                    mToolbar.getBottom(),
+                    getTop(),
+                    getBottom());
+        }
+"""
 TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
 TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : tabStripHeight;
@@ -40,9 +59,8 @@ TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
 TABLET_BOTTOM_STRIP_NEW = """        // Helium: remove tablet tab-strip space for bottom toolbar.
         CoordinatorLayout.LayoutParams hairlineLayoutParams =
                 (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
-        boolean bottomToolbar =
-                mToolbar instanceof ToolbarTablet && hairlineLayoutParams.anchorGravity == Gravity.TOP;
-        int effectiveTabStripHeight = bottomToolbar ? 0 : tabStripHeight;
+        boolean tabletToolbar = mToolbar instanceof ToolbarTablet;
+        int effectiveTabStripHeight = tabletToolbar ? 0 : tabStripHeight;
         int toolbarViewTopMargin =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : effectiveTabStripHeight;
         mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
@@ -70,11 +88,7 @@ TABLET_BOTTOM_CONTAINER_OLD = """        int tabStripHeight =
                         : 0;
 """
 TABLET_BOTTOM_CONTAINER_NEW = """        // Helium: keep tablet bottom toolbar container single-row.
-        boolean bottomTabletToolbar =
-                mToolbar instanceof ToolbarTablet
-                        && mToolbarHairline != null
-                        && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
-                                == Gravity.TOP;
+        boolean bottomTabletToolbar = mToolbar instanceof ToolbarTablet;
         int tabStripHeight =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
                                 && !bottomTabletToolbar
@@ -222,6 +236,14 @@ def patch_source(root: Path) -> bool:
             raise SystemExit(f"Expected one LocationBarTablet anchor in {path}")
         text = text.replace(METHOD_ANCHOR, METHOD_ANCHOR + GUARD, 1)
         path.write_text(text, encoding="utf-8")
+        changed = True
+
+    container_text = toolbar_control_container_path.read_text(encoding="utf-8")
+    if TABLET_RUNTIME_MARKER not in container_text:
+        if TABLET_RUNTIME_OLD not in container_text:
+            raise SystemExit(f"Expected tablet runtime metrics anchor in {toolbar_control_container_path}")
+        container_text = container_text.replace(TABLET_RUNTIME_OLD, TABLET_RUNTIME_NEW, 1)
+        toolbar_control_container_path.write_text(container_text, encoding="utf-8")
         changed = True
 
     toolbar_text = toolbar_path.read_text(encoding="utf-8")

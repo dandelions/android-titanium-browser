@@ -30,7 +30,8 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             patch.TABLET_BOTTOM_STRIP_OLD
             + patch.TABLET_BOTTOM_MEASURE_OLD
             + patch.TABLET_BOTTOM_CONTAINER_OLD
-            + patch.TRANSITION_OLD,
+            + patch.TRANSITION_OLD
+            + patch.TABLET_RUNTIME_OLD,
             encoding="utf-8",
         )
         return path
@@ -168,6 +169,8 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertIn("!bottomTabletToolbar", container)
             self.assertIn(patch.TRANSITION_MARKER, container)
             self.assertIn("bottomTabletToolbar ? 0 : mToolbar.getTabStripHeight()", container)
+            self.assertIn(patch.TABLET_RUNTIME_MARKER, container)
+            self.assertIn("mTabStripHeight = 0;", container)
             tablet_layout = (root / patch.TOOLBAR_TABLET_LAYOUT).read_text(encoding="utf-8")
             control_layout = (root / patch.CONTROL_CONTAINER_LAYOUT).read_text(encoding="utf-8")
             self.assertNotIn("layout_marginTop=\"@dimen/tab_strip_height\"", tablet_layout)
