@@ -53,14 +53,22 @@ TABLET_RUNTIME_NEW = """        // Helium: old-android tablet toolbar metrics.
                     getBottom());
         }
 """
-TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
+TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for old-android tablet toolbar."
+TABLET_BOTTOM_STRIP_LEGACY_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
 TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : tabStripHeight;
         mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
 
         int toolbarAndTabStripHeight = tabStripHeight + getToolbarHeight();
 """
-TABLET_BOTTOM_STRIP_NEW = """        // Helium: remove tablet tab-strip space for bottom toolbar.
+TABLET_BOTTOM_STRIP_LEGACY = """        // Helium: remove tablet tab-strip space for bottom toolbar.
+        CoordinatorLayout.LayoutParams hairlineLayoutParams =
+                (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
+        boolean bottomToolbar =
+                mToolbar instanceof ToolbarTablet && hairlineLayoutParams.anchorGravity == Gravity.TOP;
+        int effectiveTabStripHeight = bottomToolbar ? 0 : tabStripHeight;
+"""
+TABLET_BOTTOM_STRIP_NEW = """        // Helium: remove tablet tab-strip space for old-android tablet toolbar.
         CoordinatorLayout.LayoutParams hairlineLayoutParams =
                 (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
         boolean tabletToolbar = mToolbar instanceof ToolbarTablet;
@@ -85,27 +93,49 @@ TABLET_BOTTOM_MEASURE_NEW = """        // Helium: remeasure tablet bottom toolba
         }
         updateToolbarContainerTopMargin();
 """
-TABLET_BOTTOM_CONTAINER_MARKER = "Helium: keep tablet bottom toolbar container single-row."
+TABLET_BOTTOM_CONTAINER_MARKER = "Helium: keep old-android tablet toolbar to one row in either position."
+TABLET_BOTTOM_CONTAINER_LEGACY_MARKER = "Helium: keep tablet bottom toolbar container single-row."
 TABLET_BOTTOM_CONTAINER_OLD = """        int tabStripHeight =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
                         ? mToolbar.getTabStripHeight()
                         : 0;
 """
-TABLET_BOTTOM_CONTAINER_NEW = """        // Helium: keep tablet bottom toolbar container single-row.
-        boolean bottomTabletToolbar = mToolbar instanceof ToolbarTablet;
+TABLET_BOTTOM_CONTAINER_NEW = """        // Helium: keep old-android tablet toolbar to one row in either position.
+        boolean oldAndroidTabletToolbar = mToolbar instanceof ToolbarTablet;
+        int tabStripHeight =
+                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
+                                && !oldAndroidTabletToolbar
+                        ? mToolbar.getTabStripHeight()
+                        : 0;
+"""
+TABLET_BOTTOM_CONTAINER_LEGACY = """        // Helium: keep tablet bottom toolbar container single-row.
+        boolean bottomTabletToolbar =
+                mToolbar instanceof ToolbarTablet
+                        && mToolbarHairline != null
+                        && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                                == Gravity.TOP;
         int tabStripHeight =
                 ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() && mToolbar != null
                                 && !bottomTabletToolbar
                         ? mToolbar.getTabStripHeight()
                         : 0;
 """
-TRANSITION_MARKER = "Helium: preserve tablet row height after toolbar transition."
+TRANSITION_MARKER = "Helium: preserve old-android tablet row height after toolbar transition."
+TRANSITION_LEGACY_MARKER = "Helium: preserve tablet row height after toolbar transition."
 TRANSITION_OLD = """                            int minHeight =
                                     mToolbar.getTabStripHeight()
                                             + getToolbarHeight()
                                             + getToolbarHairlineHeight();
 """
-TRANSITION_NEW = """                            // Helium: preserve tablet row height after toolbar transition.
+TRANSITION_NEW = """                            // Helium: preserve old-android tablet row height after toolbar transition.
+                            boolean oldAndroidTabletToolbar =
+                                    mToolbar instanceof ToolbarTablet;
+                            int minHeight =
+                                    (oldAndroidTabletToolbar ? 0 : mToolbar.getTabStripHeight())
+                                            + getToolbarHeight()
+                                            + getToolbarHairlineHeight();
+"""
+TRANSITION_LEGACY = """                            // Helium: preserve tablet row height after toolbar transition.
                             boolean bottomTabletToolbar =
                                     mToolbar instanceof ToolbarTablet
                                             && mToolbarHairline != null
@@ -299,6 +329,16 @@ def patch_source(root: Path) -> bool:
         changed = True
 
     container_text = toolbar_control_container_path.read_text(encoding="utf-8")
+    if TABLET_BOTTOM_CONTAINER_LEGACY_MARKER in container_text:
+        container_text = container_text.replace(
+            TABLET_BOTTOM_CONTAINER_LEGACY, TABLET_BOTTOM_CONTAINER_NEW, 1
+        )
+        changed = True
+    if TABLET_BOTTOM_STRIP_LEGACY_MARKER in container_text:
+        container_text = container_text.replace(
+            TABLET_BOTTOM_STRIP_LEGACY, TABLET_BOTTOM_STRIP_NEW, 1
+        )
+        changed = True
     if TABLET_BOTTOM_STRIP_MARKER not in container_text:
         if TABLET_BOTTOM_STRIP_OLD not in container_text:
             raise SystemExit(
@@ -325,6 +365,9 @@ def patch_source(root: Path) -> bool:
         container_text = container_text.replace(
             TABLET_BOTTOM_CONTAINER_OLD, TABLET_BOTTOM_CONTAINER_NEW, 1
         )
+        changed = True
+    if TRANSITION_LEGACY_MARKER in container_text:
+        container_text = container_text.replace(TRANSITION_LEGACY, TRANSITION_NEW, 1)
         changed = True
     if TRANSITION_MARKER not in container_text:
         if TRANSITION_OLD not in container_text:
