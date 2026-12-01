@@ -17,6 +17,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             path = root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
                 '        android:layout_marginTop="@dimen/tab_strip_height"\n',
                 encoding="utf-8",
             )

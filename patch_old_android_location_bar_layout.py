@@ -185,13 +185,27 @@ def patch_source(root: Path) -> bool:
 
     tablet_layout_text = toolbar_tablet_layout_path.read_text(encoding="utf-8")
     control_layout_text = control_container_layout_path.read_text(encoding="utf-8")
-    changed = False
+    bad_marker = "<!-- " + TABLET_XML_MARKER + " -->\n"
+    if tablet_layout_text.startswith(bad_marker):
+        tablet_layout_text = tablet_layout_text[len(bad_marker):]
+    if control_layout_text.startswith(bad_marker):
+        control_layout_text = control_layout_text[len(bad_marker):]
+    changed = tablet_layout_text != toolbar_tablet_layout_path.read_text(encoding="utf-8") or control_layout_text != control_container_layout_path.read_text(encoding="utf-8")
     if TABLET_XML_MARKER not in tablet_layout_text or TABLET_XML_MARKER not in control_layout_text:
         for old, new in TABLET_XML_REPLACEMENTS:
             tablet_layout_text = tablet_layout_text.replace(old, new)
             control_layout_text = control_layout_text.replace(old, new)
-        tablet_layout_text = "<!-- " + TABLET_XML_MARKER + " -->\n" + tablet_layout_text
-        control_layout_text = "<!-- " + TABLET_XML_MARKER + " -->\n" + control_layout_text
+        xml_declaration = '<?xml version="1.0" encoding="utf-8"?>'
+        tablet_layout_text = tablet_layout_text.replace(
+            xml_declaration,
+            xml_declaration + "\n<!-- " + TABLET_XML_MARKER + " -->",
+            1,
+        )
+        control_layout_text = control_layout_text.replace(
+            xml_declaration,
+            xml_declaration + "\n<!-- " + TABLET_XML_MARKER + " -->",
+            1,
+        )
         toolbar_tablet_layout_path.write_text(tablet_layout_text, encoding="utf-8")
         control_container_layout_path.write_text(control_layout_text, encoding="utf-8")
         changed = True
