@@ -23,27 +23,14 @@ V158_PIN_DEFAULT = """  const bool is_pinned_by_feature =
       !is_installed_by_default && is_feature_enabled && is_toggle_on;
 """
 NEW_PIN_DEFAULT = f"""  const bool is_pinned_by_feature =
-      extension->id() == \"{EXTENSION_ID}\" &&
-      pin_mode == extensions::ManagedToolbarPinMode::kNotSet &&
-      !is_enterprise_extension && !is_installed_from_sync;
+      false;
 """
 OLD_INITIALIZE = """  // Set |pinned_action_ids_| directly to avoid notifying observers that they
   // have changed even though they haven't.
   pinned_action_ids_ = GetFilteredPinnedActionIds();
 """
-NEW_MIGRATION = f"""  // Helium: migrate an existing ZeroOmega install to the toolbar once. After
-  // this marker is stored, the user can explicitly unpin the action.
-  constexpr char kZeroOmegaExtensionId[] = \"{EXTENSION_ID}\";
-  if (action_ids_.contains(kZeroOmegaExtensionId) &&
-      extension_prefs_->WasPinnedByDefault(kZeroOmegaExtensionId) != false) {{
-    auto stored_pinned_actions = extension_prefs_->GetPinnedExtensions();
-    if (!std::ranges::contains(stored_pinned_actions, kZeroOmegaExtensionId)) {{
-      stored_pinned_actions.push_back(kZeroOmegaExtensionId);
-      extension_prefs_->SetPinnedExtensions(stored_pinned_actions);
-    }}
-    extension_prefs_->SetWasPinnedByDefault(kZeroOmegaExtensionId, true);
-  }}
-
+NEW_MIGRATION = """  // Helium: ZeroOmega remains available in the extensions panel without
+  // forcing the user to pin it in the address bar.
 """
 SET_PINNED_ACTIONS = """  // Set |pinned_action_ids_| directly to avoid notifying observers that they
   // have changed even though they haven't.
@@ -101,7 +88,7 @@ def patch_model(path: Path) -> bool:
         text = text.replace(old_zeroomega_initialize, NEW_MIGRATION, 1)
     elif CURRENT_REPEAT_MIGRATION in text:
         text = text.replace(CURRENT_REPEAT_MIGRATION, NEW_MIGRATION, 1)
-    elif "Helium: migrate an existing ZeroOmega install" not in text:
+    elif "Helium: migrate an existing ZeroOmega install" not in text and "ZeroOmega remains available in the extensions panel" not in text:
         if OLD_INITIALIZE not in text:
             raise SystemExit(f"Toolbar initialization anchor not found in {path}")
         text = text.replace(OLD_INITIALIZE, NEW_INITIALIZE, 1)
@@ -109,7 +96,7 @@ def patch_model(path: Path) -> bool:
     if VISIBILITY_MARKER not in text and VISIBILITY_ANCHOR in text:
         text = text.replace(VISIBILITY_ANCHOR, VISIBILITY_INSERT, 1)
 
-    if f'extension->id() == "{EXTENSION_ID}"' not in text:
+    if f'extension->id() == "{EXTENSION_ID}"' not in text and "const bool is_pinned_by_feature =\n      false;" not in text:
         if OLD_PIN_DEFAULT in text:
             text = text.replace(OLD_PIN_DEFAULT, NEW_PIN_DEFAULT, 1)
         elif VANILLA_PIN_DEFAULT in text:

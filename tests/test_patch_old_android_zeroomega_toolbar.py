@@ -30,16 +30,17 @@ class OldAndroidZeroOmegaToolbarPatchTest(unittest.TestCase):
 
             self.assertTrue(PATCH.patch_model(path))
             result = path.read_text(encoding="utf-8")
-            self.assertIn(
+            self.assertNotIn(
                 f'extension->id() == "{PATCH.EXTENSION_ID}" &&', result
             )
+            self.assertIn("const bool is_pinned_by_feature =\n      false;", result)
             self.assertIn("is_pinned_by_policy", result)
-            self.assertIn("Helium: migrate an existing ZeroOmega install", result)
-            self.assertIn("WasPinnedByDefault(kZeroOmegaExtensionId) != false", result)
-            self.assertIn("action_ids_.contains(kZeroOmegaExtensionId)", result)
-            self.assertNotIn("if (action_ids_.contains(kZeroOmegaExtensionId)) {", result)
-            self.assertIn("SetWasPinnedByDefault(kZeroOmegaExtensionId, true)", result)
-            self.assertIn("std::ranges::contains(stored_pinned_actions", result)
+            self.assertIn("ZeroOmega remains available in the extensions panel", result)
+            self.assertNotIn("GetPinnedExtensions();", result)
+            self.assertNotIn("WasPinnedByDefault(kZeroOmegaExtensionId) != false", result)
+            self.assertNotIn("action_ids_.contains(kZeroOmegaExtensionId)", result)
+            self.assertNotIn("SetWasPinnedByDefault(kZeroOmegaExtensionId, true)", result)
+            self.assertNotIn("std::ranges::contains(stored_pinned_actions", result)
 
             self.assertFalse(PATCH.patch_model(path))
             self.assertEqual(result, path.read_text(encoding="utf-8"))
@@ -54,8 +55,8 @@ class OldAndroidZeroOmegaToolbarPatchTest(unittest.TestCase):
             self.assertIn(PATCH.VANILLA_PIN_DEFAULT, source)
             self.assertTrue(PATCH.patch_model(path))
             result = path.read_text(encoding="utf-8")
-            self.assertIn(f'extension->id() == "{PATCH.EXTENSION_ID}" &&', result)
-            self.assertIn("Helium: migrate an existing ZeroOmega install", result)
+            self.assertNotIn(f'extension->id() == "{PATCH.EXTENSION_ID}" &&', result)
+            self.assertIn("ZeroOmega remains available in the extensions panel", result)
             self.assertFalse(PATCH.patch_model(path))
             self.assertEqual(result, path.read_text(encoding="utf-8"))
 
@@ -70,8 +71,8 @@ class OldAndroidZeroOmegaToolbarPatchTest(unittest.TestCase):
 
             self.assertTrue(PATCH.patch_model(path))
             result = path.read_text(encoding="utf-8")
-            self.assertIn(f'extension->id() == "{PATCH.EXTENSION_ID}" &&', result)
-            self.assertIn("Helium: migrate an existing ZeroOmega install", result)
+            self.assertNotIn(f'extension->id() == "{PATCH.EXTENSION_ID}" &&', result)
+            self.assertIn("ZeroOmega remains available in the extensions panel", result)
             self.assertFalse(PATCH.patch_model(path))
 
     def test_keeps_pinned_action_when_all_actions_is_empty(self):
