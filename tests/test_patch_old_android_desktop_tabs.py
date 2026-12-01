@@ -48,6 +48,8 @@ public class ToolbarManager
     /** Call to tear down all of the toolbar dependencies. */
 """,
             patch.STRINGS: patch.STRING_ANCHOR,
+            patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
+            patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_HEIGHT_FORCE_OLD,
         }
         for relative, text in sources.items():
             path = root / relative

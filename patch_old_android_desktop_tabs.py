@@ -161,6 +161,54 @@ MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPos
                     }
 """
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
+TAB_STRIP_COORDINATOR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/tab_strip/"
+    "TabStripTransitionCoordinator.java"
+)
+TAB_STRIP_HEIGHT_PATH = Path(
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
+    "StripLayoutHelperManager.java"
+)
+TAB_STRIP_FORCE_MARKER = "Helium: force old-android tab strip visibility refresh."
+TAB_STRIP_FORCE_OLD = """    public void suppressTabStrip(boolean suppress) {
+        mHeightTransitionHandler.suppressTabStrip(suppress);
+"""
+TAB_STRIP_FORCE_NEW = """    // Helium: force old-android tab strip visibility refresh.
+    public void forceOldAndroidVisibilityRefresh() {
+        mHeightTransitionHandler.forceVisibilityRefresh();
+        mFadeTransitionHandler.suppressTabStrip(
+                false,
+                getTabStripWidth(),
+                AppHeaderUtils.isAppInDesktopWindow(mDesktopWindowStateManager));
+    }
+
+    public void suppressTabStrip(boolean suppress) {
+        mHeightTransitionHandler.suppressTabStrip(suppress);
+"""
+TAB_STRIP_HEIGHT_FORCE_MARKER = "Helium: force old-android height transition refresh."
+TAB_STRIP_HEIGHT_FORCE_OLD = """    void suppressTabStrip(boolean suppress) {
+        if (mTabStripSuppressed == suppress) return;
+
+        mTabStripSuppressed = suppress;
+        requestTransition(/* isVerticalTabToggle= */ true);
+    }
+"""
+TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transition refresh.
+    void forceVisibilityRefresh() {
+        mForceUpdateHeight = true;
+        requestTransition(/* isVerticalTabToggle= */ true);
+    }
+
+    void suppressTabStrip(boolean suppress) {
+        if (mTabStripSuppressed == suppress) {
+            forceVisibilityRefresh();
+            return;
+        }
+
+        mTabStripSuppressed = suppress;
+        requestTransition(/* isVerticalTabToggle= */ true);
+    }
+"""
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
@@ -180,11 +228,13 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
         int targetHeight = suppressTabStrip ? 0 : mToolbarLayout.getTabStripHeightFromResource();
         if (mToolbar.getTabStripTransitionCoordinator() != null) {{
             mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
+            mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
         }}
         mTabStripTopControlLayer.set(targetHeight);
         mControlContainer.getView().post(() -> {{
             if (mToolbar.getTabStripTransitionCoordinator() != null) {{
                 mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
+                mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
             }}
             mTabStripTopControlLayer.set(targetHeight);
             mControlContainer.getView().requestLayout();
@@ -351,6 +401,21 @@ def patch_source(root: Path) -> bool:
             manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1),
             encoding="utf-8",
         )
+        changed = True
+    coordinator_path = root / TAB_STRIP_COORDINATOR
+    coordinator_text = coordinator_path.read_text(encoding="utf-8")
+    if TAB_STRIP_FORCE_MARKER not in coordinator_text:
+        coordinator_text = coordinator_text.replace(TAB_STRIP_FORCE_OLD, TAB_STRIP_FORCE_NEW, 1)
+        coordinator_path.write_text(coordinator_text, encoding="utf-8")
+        changed = True
+    height_path = root / Path(
+        "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
+        "StripLayoutHelperManager.java"
+    )
+    height_text = height_path.read_text(encoding="utf-8")
+    if TAB_STRIP_HEIGHT_FORCE_MARKER not in height_text:
+        height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
+        height_path.write_text(height_text, encoding="utf-8")
         changed = True
     changed |= patch_file(
         root,
