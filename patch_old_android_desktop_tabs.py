@@ -149,6 +149,18 @@ MANAGER_DESTROY_ANCHOR = """        mTabStripTopControlLayer.destroy();
 MANAGER_DESTROY_NEW = """        ContextUtils.getAppSharedPreferences().unregisterOnSharedPreferenceChangeListener(this);
         mTabStripTopControlLayer.destroy();
 """
+MANAGER_POSITION_OBSERVER_OLD = """                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
+                        Tab currentTab = mActivityTabProvider.get();
+                        applyIncognitoNtpAccessibilityOrder(currentTab);
+                    }
+"""
+MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
+                        Tab currentTab = mActivityTabProvider.get();
+                        applyIncognitoNtpAccessibilityOrder(currentTab);
+                        syncOldAndroidTabStripState();
+                    }
+"""
+MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
@@ -160,20 +172,25 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                         .getBoolean("{MANAGER_PREF_KEY}", true);
     }}
 
-    @Override
-    public void onSharedPreferenceChanged(SharedPreferences preferences, @Nullable String key) {{
-        if ("{MANAGER_PREF_KEY}".equals(key)) {{
-            boolean hideTabStrip = shouldHideDesktopTabStrip();
+    private void syncOldAndroidTabStripState() {{
+        boolean hideTabStrip = shouldHideDesktopTabStrip();
+        if (mToolbar.getTabStripTransitionCoordinator() != null) {{
+            mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(hideTabStrip);
+        }}
+        mTabStripTopControlLayer.set(hideTabStrip ? 0 : mToolbar.getTabStripHeight());
+        mControlContainer.getView().post(() -> {{
             if (mToolbar.getTabStripTransitionCoordinator() != null) {{
                 mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(hideTabStrip);
             }}
-            mTabStripTopControlLayer.set(
-                    hideTabStrip ? 0 : mToolbar.getTabStripHeight());
-            if (mControlContainer.getView().isInLayout()) {{
-                mControlContainer.getView().post(mControlContainer.getView()::requestLayout);
-            }} else {{
-                mControlContainer.getView().requestLayout();
-            }}
+            mTabStripTopControlLayer.set(hideTabStrip ? 0 : mToolbar.getTabStripHeight());
+            mControlContainer.getView().requestLayout();
+        }});
+    }}
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences preferences, @Nullable String key) {{
+        if ("{MANAGER_PREF_KEY}".equals(key)) {{
+            syncOldAndroidTabStripState();
         }}
     }}
 
@@ -323,6 +340,14 @@ def patch_source(root: Path) -> bool:
             (ADDRESS_BAR_SET_LEGACY, ADDRESS_BAR_SET_NEW, ADDRESS_BAR_SET_MARKER),
         ),
     )
+    manager_path = root / TOOLBAR_MANAGER
+    manager_text = manager_path.read_text(encoding="utf-8")
+    if MANAGER_POSITION_MARKER not in manager_text and MANAGER_POSITION_OBSERVER_OLD in manager_text:
+        manager_path.write_text(
+            manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1),
+            encoding="utf-8",
+        )
+        changed = True
     changed |= patch_file(
         root,
         TOOLBAR_MANAGER,
