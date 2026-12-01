@@ -34,6 +34,10 @@ TABLET_RUNTIME_MARKER = "Helium: old-android tablet toolbar metrics."
 TABLET_RUNTIME_OLD = """        mTabStripHeight = tabStripHeight;
         mTabStripTopPadding = topPadding;
 """
+TABLET_RUNTIME_OLD_CALLS = (
+    "mToolbar.getTop(),",
+    "mToolbar.getBottom(),",
+)
 TABLET_RUNTIME_NEW = """        // Helium: old-android tablet toolbar metrics.
         mTabStripHeight = 0;
         mTabStripTopPadding = 0;
@@ -239,6 +243,11 @@ def patch_source(root: Path) -> bool:
         changed = True
 
     container_text = toolbar_control_container_path.read_text(encoding="utf-8")
+    if any(old_call in container_text for old_call in TABLET_RUNTIME_OLD_CALLS):
+        container_text = container_text.replace("mToolbar.getTop(),", "mToolbarView.getTop(),")
+        container_text = container_text.replace("mToolbar.getBottom(),", "mToolbarView.getBottom(),")
+        toolbar_control_container_path.write_text(container_text, encoding="utf-8")
+        changed = True
     if TABLET_RUNTIME_MARKER not in container_text:
         if TABLET_RUNTIME_OLD not in container_text:
             raise SystemExit(f"Expected tablet runtime metrics anchor in {toolbar_control_container_path}")
