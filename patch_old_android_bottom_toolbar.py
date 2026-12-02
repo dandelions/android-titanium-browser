@@ -113,13 +113,12 @@ POSITION_CAPTURE_INSERT_NEW = """        toolbarLayoutParams.bottomMargin =
 
         // Set that the bottom omnibox has been used at least once now.
 """
-ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: old-android uses the address bar as the only toolbar row."
+ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: keep tab-group UI initialization while the separate bottom bar stays disabled."
 ENABLE_BOTTOM_CONTROLS_START = "    public void enableBottomControls() {\n"
 ENABLE_BOTTOM_CONTROLS_END = "    /**\n     * Shows the bottom bar's startup promo, if any:"
 ENABLE_BOTTOM_CONTROLS_REPLACEMENT = """    public void enableBottomControls() {
-        // Helium: old-android uses the address bar as the only toolbar row.
-        // Do not inflate tab-group or bottom-bar controls; they overlap the toolbar and consume
-        // touch events on the Android 9 compatibility devices.
+        // Helium: keep tab-group UI initialization while the separate bottom bar stays disabled.
+        enableTabGroupUiControls();
     }
 """
 ENABLE_BOTTOM_CONTROLS_PREVIOUS = """    public void enableBottomControls() {
@@ -128,9 +127,8 @@ ENABLE_BOTTOM_CONTROLS_PREVIOUS = """    public void enableBottomControls() {
     }
 """
 LEGACY_ENABLE_BOTTOM_CONTROLS_REPLACEMENT = """    public void enableBottomControls() {
-        // Helium: old-android uses the address bar as the only toolbar row.
-        // Do not inflate tab-group or bottom-bar controls; they overlap the toolbar and consume
-        // touch events on the Android 9 compatibility devices.
+        // Helium: keep tab-group UI initialization while the separate bottom bar stays disabled.
+        enableTabGroupUiControls();
     }
 """
 BOTTOM_BAR_HOST_METHOD_MARKER = "Helium: old-android uses the address bar as the only bottom toolbar."
