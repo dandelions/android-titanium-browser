@@ -186,6 +186,12 @@ TAB_STRIP_FORCE_NEW = """    // Helium: force old-android tab strip visibility r
         mHeightTransitionHandler.suppressTabStrip(suppress);
 """
 TAB_STRIP_HEIGHT_FORCE_MARKER = "Helium: force old-android height transition refresh."
+TAB_STRIP_SIZE_GUARD_MARKER = "Helium: allow forced old-android tab strip refresh at unchanged width."
+TAB_STRIP_SIZE_GUARD_OLD = """        if (width == mTabStripWidth && topPadding == mTopPadding) return;
+"""
+TAB_STRIP_SIZE_GUARD_NEW = """        // Helium: allow forced old-android tab strip refresh at unchanged width.
+        if (width == mTabStripWidth && topPadding == mTopPadding && !mForceUpdateHeight) return;
+"""
 TAB_STRIP_HEIGHT_FORCE_OLD = """    void suppressTabStrip(boolean suppress) {
         if (mTabStripSuppressed == suppress) return;
 
@@ -196,6 +202,7 @@ TAB_STRIP_HEIGHT_FORCE_OLD = """    void suppressTabStrip(boolean suppress) {
 TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transition refresh.
     void forceVisibilityRefresh() {
         mForceUpdateHeight = true;
+        mForceFadeInStrip = true;
         requestTransition(/* isVerticalTabToggle= */ true);
     }
 
@@ -412,6 +419,12 @@ def patch_source(root: Path) -> bool:
     height_text = height_path.read_text(encoding="utf-8")
     if TAB_STRIP_FORCE_MARKER in coordinator_text and "forceVisibilityRefresh()" not in height_text:
         height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
+        height_path.write_text(height_text, encoding="utf-8")
+        changed = True
+    if TAB_STRIP_SIZE_GUARD_MARKER not in height_text:
+        if TAB_STRIP_SIZE_GUARD_OLD not in height_text:
+            raise SystemExit(f"Tab strip size guard anchor not found in {height_path}")
+        height_text = height_text.replace(TAB_STRIP_SIZE_GUARD_OLD, TAB_STRIP_SIZE_GUARD_NEW, 1)
         height_path.write_text(height_text, encoding="utf-8")
         changed = True
     if TAB_STRIP_HEIGHT_FORCE_MARKER not in height_text:

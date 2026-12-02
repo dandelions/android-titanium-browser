@@ -49,7 +49,7 @@ public class ToolbarManager
 """,
             patch.STRINGS: patch.STRING_ANCHOR,
             patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
-            patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_HEIGHT_FORCE_OLD,
+            patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
         }
         for relative, text in sources.items():
             path = root / relative
@@ -67,6 +67,7 @@ public class ToolbarManager
             self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)
