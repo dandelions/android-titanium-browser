@@ -23,9 +23,12 @@ def patch_androidx_dynamicanimation_api28(src_dir: str) -> None:
     if os.path.isfile(target):
         digest = hashlib.sha256(open(target, "rb").read()).hexdigest()
         if digest == expected_sha256:
-            info = open(info_path, encoding="utf-8").read()
-            if 'resources = []' in info:
-                return
+            if os.path.isfile(info_path):
+                info = open(info_path, encoding="utf-8").read()
+                if 'resources = []' not in info:
+                    info = re.sub(r"resources = \[\n(?:  .*\n)*\]", "resources = []", info)
+                    open(info_path, "w", encoding="utf-8").write(info)
+            return
     os.makedirs(os.path.dirname(target), exist_ok=True)
     temp_path = target + ".download"
     proxy = os.environ.get("BUILD_PROXY") or os.environ.get("HTTP_PROXY") or "http://192.168.2.1:37896"
