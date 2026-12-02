@@ -203,7 +203,11 @@ TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transiti
     void forceVisibilityRefresh() {
         mForceUpdateHeight = true;
         mForceFadeInStrip = true;
-        requestTransition(/* isVerticalTabToggle= */ true);
+        if (mTabStripTransitionDelegateSupplier.get() != null) {
+            maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);
+        } else {
+            requestTransition(/* isVerticalTabToggle= */ true);
+        }
     }
 
     void suppressTabStrip(boolean suppress) {
