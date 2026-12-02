@@ -176,10 +176,7 @@ TAB_STRIP_FORCE_OLD = """    public void suppressTabStrip(boolean suppress) {
 TAB_STRIP_FORCE_NEW = """    // Helium: force old-android tab strip visibility refresh.
     public void forceOldAndroidVisibilityRefresh() {
         mHeightTransitionHandler.forceVisibilityRefresh();
-        mFadeTransitionHandler.suppressTabStrip(
-                false,
-                getTabStripWidth(),
-                AppHeaderUtils.isAppInDesktopWindow(mDesktopWindowStateManager));
+        onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);
     }
 
     public void suppressTabStrip(boolean suppress) {
