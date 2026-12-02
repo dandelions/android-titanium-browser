@@ -67,6 +67,7 @@ public class ToolbarManager
             self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
