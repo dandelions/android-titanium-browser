@@ -413,7 +413,13 @@ def patch_source(root: Path) -> bool:
         "StripLayoutHelperManager.java"
     )
     height_text = height_path.read_text(encoding="utf-8")
+    if TAB_STRIP_FORCE_MARKER in coordinator_text and "forceVisibilityRefresh()" not in height_text:
+        height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
+        height_path.write_text(height_text, encoding="utf-8")
+        changed = True
     if TAB_STRIP_HEIGHT_FORCE_MARKER not in height_text:
+        if TAB_STRIP_HEIGHT_FORCE_OLD not in height_text:
+            raise SystemExit(f"Height transition refresh anchor not found in {height_path}")
         height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
         height_path.write_text(height_text, encoding="utf-8")
         changed = True
