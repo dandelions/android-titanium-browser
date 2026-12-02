@@ -24,13 +24,12 @@ def patch_androidx_dynamicanimation_api28(src_dir: str) -> None:
         tool = os.path.join(src_dir, "build/android/gyp/aar.py")
         python = os.path.join(src_dir, "third_party/cpython3/host/bin/python3")
         import subprocess
-        result = subprocess.run(
-            [python, tool, "list", target],
+        subprocess.run(
+            [python, tool, "list", f"--output={info_path}", target],
             check=True,
             capture_output=True,
             text=True,
         )
-        open(info_path, "w", encoding="utf-8").write(result.stdout)
 
     if os.path.isfile(target):
         digest = hashlib.sha256(open(target, "rb").read()).hexdigest()
