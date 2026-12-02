@@ -1,7 +1,39 @@
 #!/usr/bin/env python3
+import hashlib
 import os
 import re
 import sys
+import urllib.request
+
+
+def patch_androidx_dynamicanimation_api28(src_dir: str) -> None:
+    # AndroidX DynamicAnimation 1.2 snapshot references API 33's
+    # ValueAnimator.DurationScaleChangeListener. Android 9 resolves that nested
+    # type while loading MaterialButton and aborts tab-grid navigation. Pin the
+    # stable 1.0.0 AAR for old-android only.
+    relative = "third_party/androidx/cipd/libs/androidx_dynamicanimation_dynamicanimation/dynamicanimation.aar"
+    target = os.path.join(src_dir, relative)
+    expected_sha256 = "ce005162c229bf308d2d5b12fb6cad0874069cbbeaccee63a8193bd08d40de04"
+    source_url = "https://dl.google.com/dl/android/maven2/androidx/dynamicanimation/dynamicanimation/1.0.0/dynamicanimation-1.0.0.aar"
+    if os.path.isfile(target):
+        digest = hashlib.sha256(open(target, "rb").read()).hexdigest()
+        if digest == expected_sha256:
+            return
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    temp_path = target + ".download"
+    proxy = os.environ.get("BUILD_PROXY") or os.environ.get("HTTP_PROXY") or "http://192.168.2.1:37896"
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+    with opener.open(source_url, timeout=120) as response, open(temp_path, "wb") as output:
+        output.write(response.read())
+    digest = hashlib.sha256(open(temp_path, "rb").read()).hexdigest()
+    if digest != expected_sha256:
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
+        raise RuntimeError("AndroidX DynamicAnimation 1.0.0 checksum mismatch")
+    os.replace(temp_path, target)
+    print(f"Pinned AndroidX DynamicAnimation 1.0.0 for API 28: {target}")
 
 
 def patch_file(file_path: str, replacements: list) -> bool:
@@ -3113,6 +3145,8 @@ def main() -> None:
     if not is_old_android_branch(src_dir):
         print("Not old-android branch and CAR_COMPAT is disabled. Skipping car head-unit patches.")
         return
+
+    patch_androidx_dynamicanimation_api28(src_dir)
 
     # 1. 清理所有 .gn / .gni 中未被使用的 target_sdk_version 赋值（避免 GN Assignment had no effect 致命错误）
     clean_target_sdk_assignments_in_gn(src_dir)
