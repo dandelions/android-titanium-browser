@@ -50,6 +50,8 @@ public class ToolbarManager
             patch.STRINGS: patch.STRING_ANCHOR,
             patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
+            patch.TABSTRIP_LAYER: patch.TABSTRIP_BOTTOM_OLD,
+            patch.STRIP_MANAGER: patch.STRIP_EVENT_OLD,
         }
         for relative, text in sources.items():
             path = root / relative
@@ -73,6 +75,10 @@ public class ToolbarManager
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertIn("onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);", coordinator)
             self.assertIn("maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);", height)
+            layer = (root / patch.TABSTRIP_LAYER).read_text()
+            strip_manager = (root / patch.STRIP_MANAGER).read_text()
+            self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
+            self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)

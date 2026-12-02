@@ -283,6 +283,41 @@ def patch_tab_strip_always_hidden(root: Path) -> bool:
     return True
 
 
+TABSTRIP_LAYER = Path(
+    "chrome/browser/ui/android/tabstrip/java/src/org/chromium/chrome/browser/tabstrip/"
+    "TabStripTopControlLayer.java"
+)
+STRIP_MANAGER = Path(
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
+    "StripLayoutHelperManager.java"
+)
+TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip with the bottom toolbar."
+TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
+"""
+TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
+        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            effectiveHeight = mBrowserControls.getBottomControlsHeight();
+        }
+"""
+STRIP_EVENT_MARKER = "Helium: old-android bottom tab strip event area."
+STRIP_EVENT_OLD = """        mStripFilterArea.set(
+                mLeftPadding,
+                mTopPadding,
+                mWidth - mRightPadding,
+                Math.min(getHeight(), visibleViewportOffsetY));
+"""
+STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area.
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        float eventTop =
+                bottomToolbar
+                        ? Math.max(0, visibleViewportOffsetY - mHeight)
+                        : mTopPadding;
+        float eventBottom = bottomToolbar ? visibleViewportOffsetY : Math.min(getHeight(), visibleViewportOffsetY);
+        mStripFilterArea.set(
+                mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
+"""
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "ToolbarPositionController.java"
@@ -452,6 +487,35 @@ def patch_source(root: Path) -> bool:
             (MANAGER_METHOD_ANCHOR, MANAGER_METHODS + MANAGER_METHOD_ANCHOR, MANAGER_MARKER),
         ),
     )
+    layer_path = root / TABSTRIP_LAYER
+    layer_text = layer_path.read_text(encoding="utf-8")
+    if TABSTRIP_BOTTOM_MARKER not in layer_text:
+        if TABSTRIP_BOTTOM_OLD not in layer_text:
+            raise SystemExit(f"Tab strip layer anchor not found in {layer_path}")
+        if "BrowserControlsStateProvider.ControlsPosition" not in layer_text:
+            import_anchor = "import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;\n"
+            if import_anchor in layer_text:
+                layer_text = layer_text.replace(
+                    import_anchor,
+                    import_anchor + "import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider.ControlsPosition;\n",
+                    1,
+                )
+        layer_text = layer_text.replace(
+            TABSTRIP_BOTTOM_OLD,
+            "        // " + TABSTRIP_BOTTOM_MARKER + "\n" + TABSTRIP_BOTTOM_NEW,
+            1,
+        )
+        layer_path.write_text(layer_text, encoding="utf-8")
+        changed = True
+    manager_path = root / STRIP_MANAGER
+    manager_text = manager_path.read_text(encoding="utf-8")
+    if STRIP_EVENT_MARKER not in manager_text:
+        if STRIP_EVENT_OLD not in manager_text:
+            raise SystemExit(f"Tab strip event area anchor not found in {manager_path}")
+        manager_path.write_text(
+            manager_text.replace(STRIP_EVENT_OLD, STRIP_EVENT_NEW, 1), encoding="utf-8"
+        )
+        changed = True
     changed |= patch_tab_strip_always_hidden(root)
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
