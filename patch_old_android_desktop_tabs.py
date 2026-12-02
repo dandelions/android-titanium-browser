@@ -166,8 +166,8 @@ TAB_STRIP_COORDINATOR = Path(
     "TabStripTransitionCoordinator.java"
 )
 TAB_STRIP_HEIGHT_PATH = Path(
-    "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
-    "StripLayoutHelperManager.java"
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/tab_strip/"
+    "HeightTransitionHandler.java"
 )
 TAB_STRIP_FORCE_MARKER = "Helium: force old-android tab strip visibility refresh."
 TAB_STRIP_FORCE_OLD = """    public void suppressTabStrip(boolean suppress) {
@@ -408,10 +408,7 @@ def patch_source(root: Path) -> bool:
         coordinator_text = coordinator_text.replace(TAB_STRIP_FORCE_OLD, TAB_STRIP_FORCE_NEW, 1)
         coordinator_path.write_text(coordinator_text, encoding="utf-8")
         changed = True
-    height_path = root / Path(
-        "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
-        "StripLayoutHelperManager.java"
-    )
+    height_path = root / TAB_STRIP_HEIGHT_PATH
     height_text = height_path.read_text(encoding="utf-8")
     if TAB_STRIP_FORCE_MARKER in coordinator_text and "forceVisibilityRefresh()" not in height_text:
         height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
