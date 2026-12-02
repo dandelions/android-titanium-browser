@@ -20,14 +20,22 @@ def patch_androidx_dynamicanimation_api28(src_dir: str) -> None:
         "androidx_dynamicanimation_dynamicanimation.info",
     )
     source_url = "https://dl.google.com/dl/android/maven2/androidx/dynamicanimation/dynamicanimation/1.0.0/dynamicanimation-1.0.0.aar"
+    def refresh_info() -> None:
+        tool = os.path.join(src_dir, "build/android/gyp/aar.py")
+        python = os.path.join(src_dir, "third_party/cpython3/host/bin/python3")
+        import subprocess
+        result = subprocess.run(
+            [python, tool, "list", target],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        open(info_path, "w", encoding="utf-8").write(result.stdout)
+
     if os.path.isfile(target):
         digest = hashlib.sha256(open(target, "rb").read()).hexdigest()
         if digest == expected_sha256:
-            if os.path.isfile(info_path):
-                info = open(info_path, encoding="utf-8").read()
-                if 'resources = []' not in info:
-                    info = re.sub(r"resources = \[\n(?:  .*\n)*\]", "resources = []", info)
-                    open(info_path, "w", encoding="utf-8").write(info)
+            refresh_info()
             return
     os.makedirs(os.path.dirname(target), exist_ok=True)
     temp_path = target + ".download"
@@ -43,10 +51,7 @@ def patch_androidx_dynamicanimation_api28(src_dir: str) -> None:
             pass
         raise RuntimeError("AndroidX DynamicAnimation 1.0.0 checksum mismatch")
     os.replace(temp_path, target)
-    if os.path.isfile(info_path):
-        info = open(info_path, encoding="utf-8").read()
-        info = re.sub(r"resources = \[\n(?:  .*\n)*\]", "resources = []", info)
-        open(info_path, "w", encoding="utf-8").write(info)
+    refresh_info()
     print(f"Pinned AndroidX DynamicAnimation 1.0.0 for API 28: {target}")
 
 
