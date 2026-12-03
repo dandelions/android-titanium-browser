@@ -373,18 +373,13 @@ STRIP_EVENT_PREVIOUS = """        // Helium: old-android bottom tab strip event 
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
         float eventTop =
                 bottomToolbar
-                        ? Math.max(0, mControlContainer.getTop() / mDensity - mHeight)
+                        ? Math.max(0, visibleViewportOffsetY - mHeight)
                         : mTopPadding;
         float eventBottom = bottomToolbar
-                ? mControlContainer.getTop() / mDensity
+                ? visibleViewportOffsetY
                 : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
-        Log.i(
-                "TabStripLayer",
-                "old-android tab events bottom=%b width=%.1f height=%.1f top=%.1f bottom=%.1f state=%d",
-                bottomToolbar, mWidth, mHeight, eventTop, eventBottom,
-                getStripVisibilityStateSupplier().get());
 """
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
