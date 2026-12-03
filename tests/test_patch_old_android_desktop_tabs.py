@@ -74,6 +74,7 @@ public class ToolbarManager
             self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState();", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertIn("onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);", coordinator)
