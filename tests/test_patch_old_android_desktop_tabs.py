@@ -85,6 +85,7 @@ public class ToolbarManager
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
             self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
+            self.assertIn("mControlContainer.getTop() / mDensity", strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)

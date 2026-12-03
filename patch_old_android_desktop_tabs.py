@@ -337,10 +337,10 @@ STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area.
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
         float eventTop =
                 bottomToolbar
-                        ? Math.max(0, visibleViewportOffsetY - mHeight)
+                        ? Math.max(0, mControlContainer.getTop() / mDensity - mHeight)
                         : mTopPadding;
         float eventBottom = bottomToolbar
-                ? Math.min(visibleViewportOffsetY, eventTop + mHeight)
+                ? mControlContainer.getTop() / mDensity
                 : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
