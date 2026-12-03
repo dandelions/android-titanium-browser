@@ -297,6 +297,7 @@ TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             effectiveHeight = mBrowserControls.getBottomControlsHeight();
+            yOffset = mBrowserControls.getBottomControlOffset();
         }
 """
 STRIP_EVENT_MARKER = "Helium: old-android bottom tab strip event area."
