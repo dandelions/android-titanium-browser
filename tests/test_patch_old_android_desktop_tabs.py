@@ -61,6 +61,7 @@ public class ToolbarManager
                 patch.STRIP_VISIBILITY_OLD
                 + patch.STRIP_INTERACTIVE_OBSERVER_OLD
                 + patch.STRIP_EVENT_OLD
+                + "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
             ),
         }
         for relative, text in sources.items():

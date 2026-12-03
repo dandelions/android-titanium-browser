@@ -359,7 +359,11 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
         return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
     }
 
-    // Helium: bottom-toolbar tabs remain interactive while only the top controls are scrolled.
+"""
+STRIP_INTERACTIVE_OBSERVER_OLD = """                    mEventFilter.setEventArea(
+                            state == StripVisibilityState.VISIBLE ? mStripFilterArea : null);
+"""
+STRIP_INTERACTIVE_METHOD = """    // Helium: bottom-toolbar tabs remain interactive while only the top controls are scrolled.
     private boolean isOldAndroidTabStripInteractive() {
         @StripVisibilityState int state = getStripVisibilityStateSupplier().get();
         if (state == StripVisibilityState.VISIBLE) return true;
@@ -375,9 +379,6 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
                 == 0;
     }
 
-"""
-STRIP_INTERACTIVE_OBSERVER_OLD = """                    mEventFilter.setEventArea(
-                            state == StripVisibilityState.VISIBLE ? mStripFilterArea : null);
 """
 STRIP_INTERACTIVE_OBSERVER_NEW = """                    mEventFilter.setEventArea(
                             isOldAndroidTabStripInteractive() ? mStripFilterArea : null);
@@ -664,8 +665,17 @@ def patch_source(root: Path) -> bool:
         manager_text = manager_text.replace(
             STRIP_INTERACTIVE_OBSERVER_OLD, STRIP_INTERACTIVE_OBSERVER_NEW, 1
         )
-        manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
+    if "private boolean isOldAndroidTabStripInteractive()" not in manager_text:
+        method_anchor = "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
+        if method_anchor not in manager_text:
+            method_anchor = "    public @Nullable EventFilter getEventFilter() {\n"
+        if method_anchor not in manager_text:
+            raise SystemExit(f"Tab strip interactive method anchor not found in {manager_path}")
+        manager_text = manager_text.replace(method_anchor, STRIP_INTERACTIVE_METHOD + method_anchor, 1)
+        changed = True
+    if changed:
+        manager_path.write_text(manager_text, encoding="utf-8")
     if STRIP_EVENT_MARKER not in manager_text:
         if STRIP_EVENT_PREVIOUS in manager_text:
             manager_text = manager_text.replace(STRIP_EVENT_PREVIOUS, STRIP_EVENT_NEW, 1)
