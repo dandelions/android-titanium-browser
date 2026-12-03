@@ -95,6 +95,8 @@ public class ToolbarManager
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
             self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
+            self.assertIn("mTopPadding + mHeight", strip_manager)
+            self.assertIn("Math.min(getHeight(), visibleViewportOffsetY)", strip_manager)
             self.assertIn("mTopPadding, mWidth - mRightPadding, eventBottom", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)

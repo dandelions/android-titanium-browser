@@ -360,15 +360,40 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
     }
 
 """
-STRIP_EVENT_MARKER = "Helium: old-android bottom tab strip event area."
+STRIP_EVENT_MARKER = "Helium: confine bottom-toolbar strip events to the visible tab strip."
 STRIP_EVENT_OLD = """        mStripFilterArea.set(
                 mLeftPadding,
                 mTopPadding,
                 mWidth - mRightPadding,
                 Math.min(getHeight(), visibleViewportOffsetY));
 """
-STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area. Match the scene-layer position.
-        float eventBottom = Math.min(getHeight(), visibleViewportOffsetY);
+STRIP_EVENT_PREVIOUS = """        // Helium: old-android bottom tab strip event area.
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        float eventTop =
+                bottomToolbar
+                        ? Math.max(0, mControlContainer.getTop() / mDensity - mHeight)
+                        : mTopPadding;
+        float eventBottom = bottomToolbar
+                ? mControlContainer.getTop() / mDensity
+                : Math.min(getHeight(), visibleViewportOffsetY);
+        mStripFilterArea.set(
+                mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
+        Log.i(
+                "TabStripLayer",
+                "old-android tab events bottom=%b width=%.1f height=%.1f top=%.1f bottom=%.1f state=%d",
+                bottomToolbar, mWidth, mHeight, eventTop, eventBottom,
+                getStripVisibilityStateSupplier().get());
+"""
+STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        float eventBottom =
+                bottomToolbar
+                        ? Math.min(getHeight(), mTopPadding + mHeight)
+                        : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);
 """
@@ -601,11 +626,13 @@ def patch_source(root: Path) -> bool:
         manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
     if STRIP_EVENT_MARKER not in manager_text:
-        if STRIP_EVENT_OLD not in manager_text:
+        if STRIP_EVENT_PREVIOUS in manager_text:
+            manager_text = manager_text.replace(STRIP_EVENT_PREVIOUS, STRIP_EVENT_NEW, 1)
+        elif STRIP_EVENT_OLD in manager_text:
+            manager_text = manager_text.replace(STRIP_EVENT_OLD, STRIP_EVENT_NEW, 1)
+        else:
             raise SystemExit(f"Tab strip event area anchor not found in {manager_path}")
-        manager_path.write_text(
-            manager_text.replace(STRIP_EVENT_OLD, STRIP_EVENT_NEW, 1), encoding="utf-8"
-        )
+        manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
     changed |= patch_tab_strip_always_hidden(root)
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
