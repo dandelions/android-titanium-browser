@@ -57,7 +57,11 @@ public class ToolbarManager
                 + patch.TABSTRIP_VISIBILITY_OLD
                 + patch.TABSTRIP_BOTTOM_OLD
             ),
-            patch.STRIP_MANAGER: patch.STRIP_VISIBILITY_OLD + patch.STRIP_EVENT_OLD,
+            patch.STRIP_MANAGER: (
+                patch.STRIP_VISIBILITY_OLD
+                + patch.STRIP_INTERACTIVE_OBSERVER_OLD
+                + patch.STRIP_EVENT_OLD
+            ),
         }
         for relative, text in sources.items():
             path = root / relative
@@ -91,6 +95,8 @@ public class ToolbarManager
             self.assertIn("return mSupplier.get();", layer)
             self.assertIn(patch.TABSTRIP_VISIBILITY_MARKER, layer)
             self.assertIn("return TopControlVisibility.HIDDEN;", layer)
+            self.assertIn("isOldAndroidTabStripInteractive()", strip_manager)
+            self.assertIn("HIDDEN_BY_HEIGHT_TRANSITION", strip_manager)
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)

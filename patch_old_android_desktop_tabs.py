@@ -359,6 +359,28 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
         return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
     }
 
+    // Helium: bottom-toolbar tabs remain interactive while only the top controls are scrolled.
+    private boolean isOldAndroidTabStripInteractive() {
+        @StripVisibilityState int state = getStripVisibilityStateSupplier().get();
+        if (state == StripVisibilityState.VISIBLE) return true;
+        if (mBrowserControlsStateProvider.getControlsPosition()
+                        != BrowserControlsStateProvider.ControlsPosition.BOTTOM
+                || mHeight <= 0) {
+            return false;
+        }
+        return (state
+                        & (StripVisibilityState.OBSCURED
+                                | StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION
+                                | StripVisibilityState.HIDDEN_BY_FADE))
+                == 0;
+    }
+
+"""
+STRIP_INTERACTIVE_OBSERVER_OLD = """                    mEventFilter.setEventArea(
+                            state == StripVisibilityState.VISIBLE ? mStripFilterArea : null);
+"""
+STRIP_INTERACTIVE_OBSERVER_NEW = """                    mEventFilter.setEventArea(
+                            isOldAndroidTabStripInteractive() ? mStripFilterArea : null);
 """
 STRIP_EVENT_MARKER = "Helium: confine bottom-toolbar strip events to the visible tab strip."
 STRIP_EVENT_OLD = """        mStripFilterArea.set(
@@ -403,6 +425,10 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
                         : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);
+        // Helium: keep bottom-toolbar tabs interactive while they remain drawn.
+        if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
+            mEventFilter.setEventArea(mStripFilterArea);
+        }
 """
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
@@ -630,6 +656,14 @@ def patch_source(root: Path) -> bool:
         if STRIP_VISIBILITY_OLD not in manager_text:
             raise SystemExit(f"Tab strip scene visibility anchor not found in {manager_path}")
         manager_text = manager_text.replace(STRIP_VISIBILITY_OLD, STRIP_VISIBILITY_NEW, 1)
+        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
+    if "isOldAndroidTabStripInteractive() ? mStripFilterArea : null" not in manager_text:
+        if STRIP_INTERACTIVE_OBSERVER_OLD not in manager_text:
+            raise SystemExit(f"Tab strip interactive observer anchor not found in {manager_path}")
+        manager_text = manager_text.replace(
+            STRIP_INTERACTIVE_OBSERVER_OLD, STRIP_INTERACTIVE_OBSERVER_NEW, 1
+        )
         manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
     if STRIP_EVENT_MARKER not in manager_text:
