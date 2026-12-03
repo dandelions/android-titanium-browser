@@ -182,6 +182,7 @@ TAB_STRIP_FORCE_OLD = """    public void suppressTabStrip(boolean suppress) {
 TAB_STRIP_FORCE_NEW = """    // Helium: force old-android tab strip visibility refresh.
     public void forceOldAndroidVisibilityRefresh() {
         mHeightTransitionHandler.forceVisibilityRefresh();
+        Log.i("TabStripLayer", "old-android force visibility refresh");
         onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);
     }
 
@@ -305,6 +306,15 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
             effectiveHeight = mBrowserControls.getBottomControlsHeight();
             yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;
         }
+        Log.i(
+                TAG,
+                "old-android tab layer position=%s height=%d yOffset=%d topOffset=%d bottomHeight=%d bottomOffset=%d",
+                mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM ? "BOTTOM" : "TOP",
+                effectiveHeight,
+                yOffset,
+                mBrowserControls.getTopControlOffset(),
+                mBrowserControls.getBottomControlsHeight(),
+                mBrowserControls.getBottomControlOffset());
 """
 STRIP_VISIBILITY_MARKER = "Helium: old-android keeps the bottom tab strip scene overlay visible."
 STRIP_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
@@ -344,6 +354,11 @@ STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area.
                 : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
+        Log.i(
+                "TabStripLayer",
+                "old-android tab events bottom=%b width=%.1f height=%.1f top=%.1f bottom=%.1f state=%d",
+                bottomToolbar, mWidth, mHeight, eventTop, eventBottom,
+                getStripVisibilityStateSupplier().get());
 """
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
