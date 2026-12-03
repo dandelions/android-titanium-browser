@@ -52,7 +52,11 @@ public class ToolbarManager
             patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
-            patch.TABSTRIP_LAYER: patch.TABSTRIP_BOTTOM_OLD,
+            patch.TABSTRIP_LAYER: (
+                patch.TABSTRIP_TOP_HEIGHT_OLD
+                + patch.TABSTRIP_VISIBILITY_OLD
+                + patch.TABSTRIP_BOTTOM_OLD
+            ),
             patch.STRIP_MANAGER: patch.STRIP_VISIBILITY_OLD + patch.STRIP_EVENT_OLD,
         }
         for relative, text in sources.items():
@@ -77,10 +81,16 @@ public class ToolbarManager
             self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
+            self.assertEqual(manager.count("mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);"), 2)
             self.assertIn("onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);", coordinator)
             self.assertIn("maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);", height)
             layer = (root / patch.TABSTRIP_LAYER).read_text()
             strip_manager = (root / patch.STRIP_MANAGER).read_text()
+            self.assertIn(patch.TABSTRIP_TOP_HEIGHT_MARKER, layer)
+            self.assertIn("if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM)", layer)
+            self.assertIn("return mSupplier.get();", layer)
+            self.assertIn(patch.TABSTRIP_VISIBILITY_MARKER, layer)
+            self.assertIn("return TopControlVisibility.HIDDEN;", layer)
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)

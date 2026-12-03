@@ -248,6 +248,7 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
             }}
         }}
         mTabStripTopControlLayer.set(targetHeight);
+        mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);
         mControlContainer.getView().post(() -> {{
             if (mToolbar.getTabStripTransitionCoordinator() != null) {{
                 mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
@@ -256,6 +257,7 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                 }}
             }}
             mTabStripTopControlLayer.set(targetHeight);
+            mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);
             mControlContainer.getView().requestLayout();
         }});
     }}
@@ -298,6 +300,30 @@ STRIP_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
     "StripLayoutHelperManager.java"
 )
+TABSTRIP_TOP_HEIGHT_MARKER = "Helium: exclude the bottom tab strip from top controls height."
+TABSTRIP_TOP_HEIGHT_OLD = """    public int getTopControlHeight() {
+        return mSupplier.get();
+    }
+"""
+TABSTRIP_TOP_HEIGHT_NEW = """    public int getTopControlHeight() {
+        // Helium: exclude the bottom tab strip from top controls height.
+        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            return 0;
+        }
+        return mSupplier.get();
+    }
+"""
+TABSTRIP_VISIBILITY_MARKER = "Helium: bottom tab strip is not a top control."
+TABSTRIP_VISIBILITY_OLD = """    public int getTopControlVisibility() {
+        if (mTransitionState != null) {
+"""
+TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
+        // Helium: bottom tab strip is not a top control.
+        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            return TopControlVisibility.HIDDEN;
+        }
+        if (mTransitionState != null) {
+"""
 TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip with the bottom toolbar."
 TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 """
@@ -538,6 +564,20 @@ def patch_source(root: Path) -> bool:
     if TABSTRIP_BOTTOM_MARKER not in layer_text:
         if TABSTRIP_BOTTOM_OLD not in layer_text:
             raise SystemExit(f"Tab strip layer anchor not found in {layer_path}")
+        if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
+            if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
+                raise SystemExit(f"Tab strip top height anchor not found in {layer_path}")
+            layer_text = layer_text.replace(
+                TABSTRIP_TOP_HEIGHT_OLD, TABSTRIP_TOP_HEIGHT_NEW, 1
+            )
+            changed = True
+        if TABSTRIP_VISIBILITY_MARKER not in layer_text:
+            if TABSTRIP_VISIBILITY_OLD not in layer_text:
+                raise SystemExit(f"Tab strip visibility anchor not found in {layer_path}")
+            layer_text = layer_text.replace(
+                TABSTRIP_VISIBILITY_OLD, TABSTRIP_VISIBILITY_NEW, 1
+            )
+            changed = True
         if "BrowserControlsStateProvider.ControlsPosition" not in layer_text:
             import_anchor = "import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider;\n"
             if import_anchor in layer_text:
@@ -553,6 +593,19 @@ def patch_source(root: Path) -> bool:
         )
         layer_path.write_text(layer_text, encoding="utf-8")
         changed = True
+    layer_text = layer_path.read_text(encoding="utf-8")
+    if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
+        if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
+            raise SystemExit(f"Tab strip top height anchor not found in {layer_path}")
+        layer_text = layer_text.replace(TABSTRIP_TOP_HEIGHT_OLD, TABSTRIP_TOP_HEIGHT_NEW, 1)
+        changed = True
+    if TABSTRIP_VISIBILITY_MARKER not in layer_text:
+        if TABSTRIP_VISIBILITY_OLD not in layer_text:
+            raise SystemExit(f"Tab strip visibility anchor not found in {layer_path}")
+        layer_text = layer_text.replace(TABSTRIP_VISIBILITY_OLD, TABSTRIP_VISIBILITY_NEW, 1)
+        changed = True
+    if changed:
+        layer_path.write_text(layer_text, encoding="utf-8")
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
     if STRIP_VISIBILITY_MARKER not in manager_text:
