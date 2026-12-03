@@ -416,6 +416,15 @@ STRIP_EVENT_LEGACY = """        // Helium: old-android bottom tab strip event ar
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
 """
+STRIP_EVENT_VISIBLE_ONLY_OLD = """        if (mEventFilter != null
+                && getStripVisibilityStateSupplier().get() == StripVisibilityState.VISIBLE) {
+            mEventFilter.setEventArea(mStripFilterArea);
+        }
+"""
+STRIP_EVENT_VISIBLE_ONLY_NEW = """        if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
+            mEventFilter.setEventArea(mStripFilterArea);
+        }
+"""
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
                 mBrowserControlsStateProvider.getControlsPosition()
@@ -685,8 +694,14 @@ def patch_source(root: Path) -> bool:
             manager_text = manager_text.replace(STRIP_EVENT_OLD, STRIP_EVENT_NEW, 1)
         else:
             raise SystemExit(f"Tab strip event area anchor not found in {manager_path}")
-        manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
+    if STRIP_EVENT_VISIBLE_ONLY_OLD in manager_text:
+        manager_text = manager_text.replace(
+            STRIP_EVENT_VISIBLE_ONLY_OLD, STRIP_EVENT_VISIBLE_ONLY_NEW, 1
+        )
+        changed = True
+    if changed:
+        manager_path.write_text(manager_text, encoding="utf-8")
     changed |= patch_tab_strip_always_hidden(root)
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))

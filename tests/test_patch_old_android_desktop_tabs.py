@@ -61,6 +61,7 @@ public class ToolbarManager
                 patch.STRIP_VISIBILITY_OLD
                 + patch.STRIP_INTERACTIVE_OBSERVER_OLD
                 + patch.STRIP_EVENT_OLD
+                + patch.STRIP_EVENT_VISIBLE_ONLY_OLD
                 + "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
             ),
         }
@@ -98,6 +99,7 @@ public class ToolbarManager
             self.assertIn("return TopControlVisibility.HIDDEN;", layer)
             self.assertIn("isOldAndroidTabStripInteractive()", strip_manager)
             self.assertIn("HIDDEN_BY_HEIGHT_TRANSITION", strip_manager)
+            self.assertNotIn("getStripVisibilityStateSupplier().get() == StripVisibilityState.VISIBLE", strip_manager)
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
