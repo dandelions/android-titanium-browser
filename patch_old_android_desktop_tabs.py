@@ -160,6 +160,12 @@ MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPos
                         syncOldAndroidTabStripState();
                     }
 """
+MANAGER_NATIVE_INIT_MARKER = "syncOldAndroidTabStripState();"
+MANAGER_NATIVE_INIT_OLD = """            mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);
+"""
+MANAGER_NATIVE_INIT_NEW = """            mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);
+            syncOldAndroidTabStripState();
+"""
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
 TAB_STRIP_COORDINATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/tab_strip/"
@@ -447,6 +453,10 @@ def patch_source(root: Path) -> bool:
     )
     manager_path = root / TOOLBAR_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if MANAGER_NATIVE_INIT_NEW not in manager_text and MANAGER_NATIVE_INIT_OLD in manager_text:
+        manager_text = manager_text.replace(MANAGER_NATIVE_INIT_OLD, MANAGER_NATIVE_INIT_NEW, 1)
+        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
     if MANAGER_POSITION_MARKER not in manager_text and MANAGER_POSITION_OBSERVER_OLD in manager_text:
         manager_path.write_text(
             manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1),

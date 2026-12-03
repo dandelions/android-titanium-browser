@@ -41,6 +41,7 @@ public class ToolbarManager
                 suppressTabStripAtStart ? 0 : mToolbarLayout.getTabStripHeightFromResource();
                         snackbarManager,
                         suppressTabStripAtStart);
+            mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);
         if (!BrowserControlsUtils.isForceTopChromeHeightAdjustmentOnStartupEnabled(mActivity)) {
             mTabStripTopControlLayer.set(mToolbar.getTabStripHeight());
         }
@@ -49,6 +50,7 @@ public class ToolbarManager
 """,
             patch.STRINGS: patch.STRING_ANCHOR,
             patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
+            patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TABSTRIP_LAYER: patch.TABSTRIP_BOTTOM_OLD,
             patch.STRIP_MANAGER: patch.STRIP_EVENT_OLD,
@@ -69,6 +71,7 @@ public class ToolbarManager
             self.assertIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
             self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
             self.assertIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
+            self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState();", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
