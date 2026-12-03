@@ -53,7 +53,7 @@ public class ToolbarManager
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TABSTRIP_LAYER: patch.TABSTRIP_BOTTOM_OLD,
-            patch.STRIP_MANAGER: patch.STRIP_EVENT_OLD,
+            patch.STRIP_MANAGER: patch.STRIP_VISIBILITY_OLD + patch.STRIP_EVENT_OLD,
         }
         for relative, text in sources.items():
             path = root / relative
@@ -82,6 +82,7 @@ public class ToolbarManager
             strip_manager = (root / patch.STRIP_MANAGER).read_text()
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
             self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
+            self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
             self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)

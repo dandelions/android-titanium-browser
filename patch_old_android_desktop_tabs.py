@@ -306,6 +306,24 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
             yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;
         }
 """
+STRIP_VISIBILITY_MARKER = "Helium: old-android keeps the bottom tab strip scene overlay visible."
+STRIP_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
+        // TODO(mdjones): This matches existing behavior but can be improved to return false if
+        // the browser controls offset is equal to the browser controls height.
+        return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
+    }
+"""
+STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip scene overlay visible.
+    public boolean isSceneOverlayTreeShowing() {
+        if (mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM
+                && mHeight > 0) {
+            return true;
+        }
+        return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
+    }
+
+"""
 STRIP_EVENT_MARKER = "Helium: old-android bottom tab strip event area."
 STRIP_EVENT_OLD = """        mStripFilterArea.set(
                 mLeftPadding,
@@ -522,6 +540,12 @@ def patch_source(root: Path) -> bool:
         changed = True
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if STRIP_VISIBILITY_MARKER not in manager_text:
+        if STRIP_VISIBILITY_OLD not in manager_text:
+            raise SystemExit(f"Tab strip scene visibility anchor not found in {manager_path}")
+        manager_text = manager_text.replace(STRIP_VISIBILITY_OLD, STRIP_VISIBILITY_NEW, 1)
+        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
     if STRIP_EVENT_MARKER not in manager_text:
         if STRIP_EVENT_OLD not in manager_text:
             raise SystemExit(f"Tab strip event area anchor not found in {manager_path}")
