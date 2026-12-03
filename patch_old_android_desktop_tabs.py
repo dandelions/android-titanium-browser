@@ -381,6 +381,18 @@ STRIP_EVENT_PREVIOUS = """        // Helium: old-android bottom tab strip event 
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
 """
+STRIP_EVENT_LEGACY = """        // Helium: old-android bottom tab strip event area.
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        float eventTop =
+                bottomToolbar
+                        ? Math.max(0, visibleViewportOffsetY - mHeight)
+                        : mTopPadding;
+        float eventBottom = bottomToolbar ? visibleViewportOffsetY : Math.min(getHeight(), visibleViewportOffsetY);
+        mStripFilterArea.set(
+                mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
+"""
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
                 mBrowserControlsStateProvider.getControlsPosition()
@@ -623,6 +635,8 @@ def patch_source(root: Path) -> bool:
     if STRIP_EVENT_MARKER not in manager_text:
         if STRIP_EVENT_PREVIOUS in manager_text:
             manager_text = manager_text.replace(STRIP_EVENT_PREVIOUS, STRIP_EVENT_NEW, 1)
+        elif STRIP_EVENT_LEGACY in manager_text:
+            manager_text = manager_text.replace(STRIP_EVENT_LEGACY, STRIP_EVENT_NEW, 1)
         elif STRIP_EVENT_OLD in manager_text:
             manager_text = manager_text.replace(STRIP_EVENT_OLD, STRIP_EVENT_NEW, 1)
         else:
