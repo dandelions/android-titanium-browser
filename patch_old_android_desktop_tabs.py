@@ -318,6 +318,9 @@ STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area.
         float eventBottom = bottomToolbar ? visibleViewportOffsetY : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
+        if (bottomToolbar && mEventFilter != null) {
+            mEventFilter.setEventArea(null);
+        }
 """
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
