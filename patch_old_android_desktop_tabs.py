@@ -303,7 +303,7 @@ TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             effectiveHeight = mBrowserControls.getBottomControlsHeight();
-            yOffset = mBrowserControls.getBottomControlOffset();
+            yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;
         }
 """
 STRIP_EVENT_MARKER = "Helium: old-android bottom tab strip event area."
@@ -321,12 +321,11 @@ STRIP_EVENT_NEW = """        // Helium: old-android bottom tab strip event area.
                 bottomToolbar
                         ? Math.max(0, visibleViewportOffsetY - mHeight)
                         : mTopPadding;
-        float eventBottom = bottomToolbar ? visibleViewportOffsetY : Math.min(getHeight(), visibleViewportOffsetY);
+        float eventBottom = bottomToolbar
+                ? Math.min(visibleViewportOffsetY, eventTop + mHeight)
+                : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, eventTop, mWidth - mRightPadding, eventBottom);
-        if (bottomToolbar && mEventFilter != null) {
-            mEventFilter.setEventArea(null);
-        }
 """
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"

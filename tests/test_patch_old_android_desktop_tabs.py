@@ -81,7 +81,7 @@ public class ToolbarManager
             layer = (root / patch.TABSTRIP_LAYER).read_text()
             strip_manager = (root / patch.STRIP_MANAGER).read_text()
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
-            self.assertIn("yOffset = mBrowserControls.getBottomControlOffset();", layer)
+            self.assertIn("yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;", layer)
             self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)
