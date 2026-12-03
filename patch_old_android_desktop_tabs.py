@@ -353,7 +353,7 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
     public boolean isSceneOverlayTreeShowing() {
         if (mBrowserControlsStateProvider.getControlsPosition()
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM
-                && mHeight > 0) {
+                && mScrollableStripHeight > 0) {
             return true;
         }
         return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
@@ -369,7 +369,7 @@ STRIP_INTERACTIVE_METHOD = """    // Helium: bottom-toolbar tabs remain interact
         if (state == StripVisibilityState.VISIBLE) return true;
         if (mBrowserControlsStateProvider.getControlsPosition()
                         != BrowserControlsStateProvider.ControlsPosition.BOTTOM
-                || mHeight <= 0) {
+                || mScrollableStripHeight <= 0) {
             return false;
         }
         return (state
@@ -431,7 +431,7 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
         float eventBottom =
                 bottomToolbar
-                        ? Math.min(getHeight(), mTopPadding + mHeight)
+                        ? Math.min(getHeight(), mTopPadding + mScrollableStripHeight)
                         : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);
