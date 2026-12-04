@@ -764,6 +764,24 @@ def patch_source(root: Path) -> bool:
                 TABSTRIP_BOTTOM_PREVIOUS_COMPACT, TABSTRIP_BOTTOM_NEW, 1
             )
             changed = True
+        legacy_bottom_formula = """            yOffset =
+                    mControlContainer.getView().getRootView().getHeight()
+                            - mBrowserControls.getBottomControlsHeight()
+                            - mBrowserControls.getBottomControlOffset()
+                            - effectiveHeight;
+"""
+        if legacy_bottom_formula in layer_text:
+            layer_text = layer_text.replace(
+                legacy_bottom_formula,
+                """            int[] controlLocation = new int[2];
+            int[] rootLocation = new int[2];
+            mControlContainer.getView().getLocationOnScreen(controlLocation);
+            mControlContainer.getView().getRootView().getLocationOnScreen(rootLocation);
+            yOffset = controlLocation[1] - rootLocation[1] - effectiveHeight;
+""",
+                1,
+            )
+            changed = True
         legacy_top_bottom = """        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             // Helium: keep the visible tab strip at the top when the address bar is bottom-anchored.
             effectiveHeight = mSupplier.get();
