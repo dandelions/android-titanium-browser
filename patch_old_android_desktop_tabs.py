@@ -425,6 +425,18 @@ STRIP_EVENT_VISIBLE_ONLY_NEW = """        if (mEventFilter != null && isOldAndro
             mEventFilter.setEventArea(mStripFilterArea);
         }
 """
+STRIP_INTERACTIVE_HEIGHT_OLD = """                && mHeight > 0) {
+"""
+STRIP_INTERACTIVE_HEIGHT_NEW = """                && mScrollableStripHeight > 0) {
+"""
+STRIP_INTERACTIVE_HEIGHT_GUARD_OLD = """                || mHeight <= 0) {
+"""
+STRIP_INTERACTIVE_HEIGHT_GUARD_NEW = """                || mScrollableStripHeight <= 0) {
+"""
+STRIP_EVENT_HEIGHT_OLD = """                        ? Math.min(getHeight(), mTopPadding + mHeight)
+"""
+STRIP_EVENT_HEIGHT_NEW = """                        ? Math.min(getHeight(), mTopPadding + mScrollableStripHeight)
+"""
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
                 mBrowserControlsStateProvider.getControlsPosition()
@@ -700,6 +712,14 @@ def patch_source(root: Path) -> bool:
             STRIP_EVENT_VISIBLE_ONLY_OLD, STRIP_EVENT_VISIBLE_ONLY_NEW, 1
         )
         changed = True
+    for old_text, new_text in (
+        (STRIP_INTERACTIVE_HEIGHT_OLD, STRIP_INTERACTIVE_HEIGHT_NEW),
+        (STRIP_INTERACTIVE_HEIGHT_GUARD_OLD, STRIP_INTERACTIVE_HEIGHT_GUARD_NEW),
+        (STRIP_EVENT_HEIGHT_OLD, STRIP_EVENT_HEIGHT_NEW),
+    ):
+        if old_text in manager_text:
+            manager_text = manager_text.replace(old_text, new_text, 1)
+            changed = True
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
     changed |= patch_tab_strip_always_hidden(root)
