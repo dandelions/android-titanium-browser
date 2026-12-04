@@ -355,6 +355,9 @@ STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip 
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM
                 && mScrollableStripHeight > 0
                 && !mTabStripObscured) {
+            if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
+                mEventFilter.setEventArea(mStripFilterArea);
+            }
             return true;
         }
         return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
