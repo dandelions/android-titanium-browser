@@ -458,7 +458,16 @@ STRIP_EVENT_DIAGNOSTIC_OLD = """                    protected boolean isMotionEv
                         if (super.isMotionEventInArea(e)) return true;
 """
 STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEventInArea(MotionEvent e) {
-                        boolean inArea = super.isMotionEventInArea(e);
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        boolean inArea =
+                                bottomToolbar
+                                        && !mTabStripObscured
+                                        && mScrollableStripHeight > 0
+                                        ? mStripFilterArea.contains(
+                                                e.getX() / mDensity, e.getY() / mDensity)
+                                        : super.isMotionEventInArea(e);
                         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             Log.i(
                                     "TabStripLayer",
