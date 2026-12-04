@@ -764,6 +764,24 @@ def patch_source(root: Path) -> bool:
                 TABSTRIP_BOTTOM_PREVIOUS_COMPACT, TABSTRIP_BOTTOM_NEW, 1
             )
             changed = True
+        legacy_top_bottom = """        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            // Helium: keep the visible tab strip at the top when the address bar is bottom-anchored.
+            effectiveHeight = mSupplier.get();
+            yOffset = mBrowserControls.getTopControlOffset();
+        }
+        Log.i(
+                TAG,
+                "old-android tab layer position=%s height=%d yOffset=%d topOffset=%d bottomHeight=%d bottomOffset=%d",
+                mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM ? "BOTTOM" : "TOP",
+                effectiveHeight,
+                yOffset,
+                mBrowserControls.getTopControlOffset(),
+                mBrowserControls.getBottomControlsHeight(),
+                mBrowserControls.getBottomControlOffset());
+"""
+        if legacy_top_bottom in layer_text:
+            layer_text = layer_text.replace(legacy_top_bottom, "", 1)
+            changed = True
     if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
         if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
             raise SystemExit(f"Tab strip top height anchor not found in {layer_path}")

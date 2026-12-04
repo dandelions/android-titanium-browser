@@ -116,6 +116,8 @@ public class ToolbarManager
             self.assertIn("mControlContainer.getView().getRootView().getHeight()", layer)
             self.assertIn("- mBrowserControls.getBottomControlsHeight()", layer)
             self.assertIn("- mBrowserControls.getBottomControlOffset()", layer)
+            self.assertNotIn("keep the visible tab strip at the top", layer)
+            self.assertEqual(layer.count('"old-android tab layer position=%s height=%d yOffset=%d'), 1)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
             self.assertIn(patch.STRIP_EVENT_MARKER, strip_manager)
             self.assertIn("mTopPadding + mScrollableStripHeight", strip_manager)
