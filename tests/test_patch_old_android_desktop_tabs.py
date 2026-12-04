@@ -53,7 +53,10 @@ public class ToolbarManager
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TABSTRIP_LAYER: (
-                patch.TABSTRIP_TOP_HEIGHT_OLD
+                "    /** Destroy the instance and remove all dependencies. */\n"
+                + "    public void destroy() {\n"
+                + "    public void onBrowserControlsOffsetUpdate(int layerYOffset, boolean reachRestingPosition) {\n"
+                + patch.TABSTRIP_TOP_HEIGHT_OLD
                 + patch.TABSTRIP_VISIBILITY_OLD
                 + patch.TABSTRIP_BOTTOM_OLD
             ),
@@ -70,7 +73,7 @@ public class ToolbarManager
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
 
-    def test_forces_desktop_tab_strip_hidden(self):
+    def test_desktop_tab_strip_respects_hide_setting(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self._write_sources(root)
@@ -78,7 +81,7 @@ public class ToolbarManager
             manager = (root / patch.TOOLBAR_MANAGER).read_text()
             coordinator = (root / patch.TAB_STRIP_COORDINATOR).read_text()
             height = (root / patch.TAB_STRIP_HEIGHT_PATH).read_text()
-            self.assertIn('getBoolean("hide_desktop_tab_strip", true)', manager)
+            self.assertIn('getBoolean("hide_desktop_tab_strip", false)', manager)
             self.assertNotIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
             self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
             self.assertIn("shouldHideDesktopTabStrip());", manager)
@@ -113,9 +116,15 @@ public class ToolbarManager
             self.assertNotIn("getStripVisibilityStateSupplier().get() == StripVisibilityState.VISIBLE", strip_manager)
             self.assertIn(patch.TABSTRIP_BOTTOM_MARKER, layer)
             self.assertIn("effectiveHeight = mSupplier.get();", layer)
-            self.assertIn("getLocationOnScreen(controlLocation)", layer)
-            self.assertIn("getLocationOnScreen(rootLocation)", layer)
-            self.assertIn("controlLocation[1] - rootLocation[1] - effectiveHeight", layer)
+            self.assertIn("mPositionToolbar.getLocationOnScreen(toolbarLocation)", layer)
+            self.assertIn("mPositionCompositor.getLocationOnScreen(compositorLocation)", layer)
+            self.assertIn("toolbarLocation[1] - compositorLocation[1] - effectiveHeight", layer)
+            self.assertIn(patch.POSITION_MANAGER_CALL, manager)
+            self.assertIn("addOnPreDrawListener(mPositionPreDraw)", layer)
+            self.assertIn("removeOnPreDrawListener(mPositionPreDraw)", layer)
+            self.assertIn("removeOnAttachStateChangeListener(mPositionAttachListener)", layer)
+            self.assertIn("clearOldAndroidPositionViews();", layer)
+            self.assertIn("updateSceneLayerOffset(mPositionStackerOffset);", layer)
             self.assertNotIn("keep the visible tab strip at the top", layer)
             self.assertEqual(layer.count('"old-android tab layer position=%s height=%d yOffset=%d'), 1)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
@@ -128,6 +137,47 @@ public class ToolbarManager
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)
             self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])
+            self.assertFalse(patch.patch_source(root))
+
+    def test_migrates_previous_container_root_hotfix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            patch.patch_source(root)
+            manager_path = root / patch.TOOLBAR_MANAGER
+            layer_path = root / patch.TABSTRIP_LAYER
+            manager_path.write_text(manager_path.read_text().replace(patch.POSITION_MANAGER_CALL, ""))
+            layer = layer_path.read_text().replace(patch.POSITIONING_FIELDS, "")
+            layer = layer.replace("        clearOldAndroidPositionViews();\n", "")
+            layer = layer.replace("        mPositionStackerOffset = layerYOffset;\n", "")
+            start = patch.TABSTRIP_BOTTOM_NEW.index('            if (mPositionToolbar')
+            end = patch.TABSTRIP_BOTTOM_NEW.index('\n        }\n        Log.i(', start)
+            layer = layer.replace(patch.TABSTRIP_BOTTOM_NEW[start:end] + '\n', patch.POSITION_OLD_COORDINATES)
+            layer_path.write_text(layer)
+            self.assertTrue(patch.patch_source(root))
+            result = layer_path.read_text()
+            self.assertNotIn(patch.POSITION_OLD_COORDINATES, result)
+            self.assertIn("toolbarLocation[1] - compositorLocation[1] - effectiveHeight", result)
+            self.assertEqual(result.count("private @Nullable android.view.View mPositionToolbar;"), 1)
+            self.assertFalse(patch.patch_source(root))
+
+    def test_upgrades_legacy_hidden_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            self.assertTrue(patch.patch_source(root))
+            manager_path = root / patch.TOOLBAR_MANAGER
+            current = manager_path.read_text(encoding="utf-8")
+            legacy = current.replace(
+                'getBoolean("hide_desktop_tab_strip", false)',
+                'getBoolean("hide_desktop_tab_strip", true)',
+                1,
+            )
+            manager_path.write_text(legacy, encoding="utf-8")
+            self.assertTrue(patch.patch_source(root))
+            upgraded = manager_path.read_text(encoding="utf-8")
+            self.assertIn('getBoolean("hide_desktop_tab_strip", false)', upgraded)
+            self.assertNotIn('getBoolean("hide_desktop_tab_strip", true)', upgraded)
             self.assertFalse(patch.patch_source(root))
 
     def test_upgrades_always_true_should_hide_desktop_tab_strip(self):

@@ -227,12 +227,10 @@ TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transiti
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
-        // Helium: default to one toolbar row on desktop mode and tablet/car screens,
-        // while allowing users to show the tab strip from settings.
         return (DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
                         || DeviceFormFactor.isNonMultiDisplayContextOnTablet(mActivity))
                 && ContextUtils.getAppSharedPreferences()
-                        .getBoolean("{MANAGER_PREF_KEY}", true);
+                        .getBoolean("{MANAGER_PREF_KEY}", false);
     }}
 
     private void syncOldAndroidTabStripState() {{
@@ -343,11 +341,15 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             // Helium: place the visible tab strip above the bottom-anchored toolbar.
             effectiveHeight = mSupplier.get();
-            int[] controlLocation = new int[2];
-            int[] rootLocation = new int[2];
-            mControlContainer.getView().getLocationOnScreen(controlLocation);
-            mControlContainer.getView().getRootView().getLocationOnScreen(rootLocation);
-            yOffset = controlLocation[1] - rootLocation[1] - effectiveHeight;
+            if (mPositionToolbar != null && mPositionCompositor != null
+                    && mPositionToolbar.isLaidOut() && mPositionCompositor.isLaidOut()
+                    && mPositionToolbar.isAttachedToWindow() && mPositionCompositor.isAttachedToWindow()) {
+                int[] toolbarLocation = new int[2];
+                int[] compositorLocation = new int[2];
+                mPositionToolbar.getLocationOnScreen(toolbarLocation);
+                mPositionCompositor.getLocationOnScreen(compositorLocation);
+                yOffset = toolbarLocation[1] - compositorLocation[1] - effectiveHeight;
+            }
         }
         Log.i(
                 TAG,
@@ -359,6 +361,124 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
                 mBrowserControls.getBottomControlsHeight(),
                 mBrowserControls.getBottomControlOffset());
 """
+POSITIONING_FIELDS = """    // Helium: observe real view coordinates rather than the control container/root.
+    private @Nullable android.view.View mPositionToolbar;
+    private @Nullable android.view.View mPositionCompositor;
+    private int mPositionLastY = Integer.MIN_VALUE;
+    private int mPositionLastHeight = Integer.MIN_VALUE;
+    private int mPositionStackerOffset;
+    private final int[] mPositionToolbarLocation = new int[2];
+    private final int[] mPositionCompositorLocation = new int[2];
+    private final android.view.ViewTreeObserver.OnPreDrawListener mPositionPreDraw =
+            this::updateOldAndroidPositionBeforeDraw;
+
+    private boolean updateOldAndroidPositionBeforeDraw() {
+        if (mPositionToolbar != null && mPositionCompositor != null
+                && mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM
+                && mPositionToolbar.isLaidOut() && mPositionCompositor.isLaidOut()
+                && mPositionToolbar.isAttachedToWindow() && mPositionCompositor.isAttachedToWindow()) {
+            mPositionToolbar.getLocationOnScreen(mPositionToolbarLocation);
+            mPositionCompositor.getLocationOnScreen(mPositionCompositorLocation);
+            int y = mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - mSupplier.get();
+            if (y != mPositionLastY || mSupplier.get() != mPositionLastHeight) {
+                mPositionLastY = y;
+                mPositionLastHeight = mSupplier.get();
+                updateSceneLayerOffset(mPositionStackerOffset);
+            }
+        }
+        return true;
+    }
+    private final android.view.View.OnAttachStateChangeListener mPositionAttachListener =
+            new android.view.View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(android.view.View view) {
+                    view.getViewTreeObserver().addOnPreDrawListener(mPositionPreDraw);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(android.view.View view) {
+                    if (view.getViewTreeObserver().isAlive()) {
+                        view.getViewTreeObserver().removeOnPreDrawListener(mPositionPreDraw);
+                    }
+                }
+            };
+
+    /** Configure views used to position the bottom tab strip in compositor coordinates. */
+    public void setOldAndroidPositionViews(android.view.View toolbar, @Nullable android.view.View compositor) {
+        clearOldAndroidPositionViews();
+        mPositionToolbar = toolbar;
+        mPositionCompositor = compositor;
+        mPositionLastY = Integer.MIN_VALUE;
+        mPositionLastHeight = Integer.MIN_VALUE;
+        if (compositor != null) {
+            compositor.addOnAttachStateChangeListener(mPositionAttachListener);
+            if (compositor.isAttachedToWindow()) {
+                compositor.getViewTreeObserver().addOnPreDrawListener(mPositionPreDraw);
+            }
+        }
+    }
+
+    private void clearOldAndroidPositionViews() {
+        if (mPositionCompositor != null) {
+            mPositionCompositor.removeOnAttachStateChangeListener(mPositionAttachListener);
+            if (mPositionCompositor.getViewTreeObserver().isAlive()) {
+                mPositionCompositor.getViewTreeObserver().removeOnPreDrawListener(mPositionPreDraw);
+            }
+        }
+        mPositionToolbar = null;
+        mPositionCompositor = null;
+    }
+
+"""
+POSITION_MANAGER_CALL = """            mTabStripTopControlLayer.setOldAndroidPositionViews(
+                    mToolbarLayout, mActivity.findViewById(R.id.compositor_view_holder));
+"""
+POSITION_OLD_COORDINATES = """            int[] controlLocation = new int[2];
+            int[] rootLocation = new int[2];
+            mControlContainer.getView().getLocationOnScreen(controlLocation);
+            mControlContainer.getView().getRootView().getLocationOnScreen(rootLocation);
+            yOffset = controlLocation[1] - rootLocation[1] - effectiveHeight;
+"""
+
+
+def patch_position_views(root: Path) -> bool:
+    """Upgrade both clean sources and the previous container/root hotfix."""
+    manager_path = root / TOOLBAR_MANAGER
+    manager = manager_path.read_text(encoding="utf-8")
+    if POSITION_MANAGER_CALL not in manager:
+        if manager.count(MANAGER_NATIVE_INIT_OLD) != 1:
+            raise SystemExit(f"Position configuration anchor not found in {manager_path}")
+        manager = manager.replace(MANAGER_NATIVE_INIT_OLD, POSITION_MANAGER_CALL + MANAGER_NATIVE_INIT_OLD, 1)
+        manager_path.write_text(manager, encoding="utf-8")
+        manager_changed = True
+    else:
+        manager_changed = False
+
+    path = root / TABSTRIP_LAYER
+    text = path.read_text(encoding="utf-8")
+    original = text
+    if POSITION_OLD_COORDINATES in text:
+        start = TABSTRIP_BOTTOM_NEW.index('            if (mPositionToolbar')
+        end = TABSTRIP_BOTTOM_NEW.index('\n        }\n        Log.i(', start)
+        text = text.replace(POSITION_OLD_COORDINATES, TABSTRIP_BOTTOM_NEW[start:end] + '\n', 1)
+    if 'private @Nullable android.view.View mPositionToolbar;' not in text:
+        anchor = '    /** Destroy the instance and remove all dependencies. */\n'
+        if text.count(anchor) != 1:
+            raise SystemExit(f"Position fields anchor not found in {path}")
+        text = text.replace(anchor, POSITIONING_FIELDS + anchor, 1)
+        destroy = '    public void destroy() {\n'
+        text = text.replace(destroy, destroy + '        clearOldAndroidPositionViews();\n', 1)
+        callback = '    public void onBrowserControlsOffsetUpdate(int layerYOffset, boolean reachRestingPosition) {\n'
+        if text.count(callback) != 1:
+            raise SystemExit(f"Position callback anchor not found in {path}")
+        text = text.replace(callback, callback + '        mPositionStackerOffset = layerYOffset;\n', 1)
+    if 'mPositionToolbar.getLocationOnScreen(toolbarLocation)' not in text:
+        raise SystemExit(f"Position formula anchor not found in {path}")
+    if text != original:
+        path.write_text(text, encoding="utf-8")
+    return manager_changed or text != original
+
+
 STRIP_VISIBILITY_MARKER = "Helium: keep the bottom tab strip visible across page layouts."
 STRIP_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
         // TODO(mdjones): This matches existing behavior but can be improved to return false if
@@ -798,7 +918,11 @@ def patch_source(root: Path) -> bool:
                 mBrowserControls.getBottomControlOffset());
 """
         if legacy_top_bottom in layer_text:
-            layer_text = layer_text.replace(legacy_top_bottom, "", 1)
+            layer_text = layer_text.replace(
+                legacy_top_bottom,
+                TABSTRIP_BOTTOM_NEW[len(TABSTRIP_BOTTOM_OLD):],
+                1,
+            )
             changed = True
     if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
         if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
@@ -812,6 +936,7 @@ def patch_source(root: Path) -> bool:
         changed = True
     if changed:
         layer_path.write_text(layer_text, encoding="utf-8")
+    changed |= patch_position_views(root)
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
     if STRIP_VISIBILITY_MARKER not in manager_text:
