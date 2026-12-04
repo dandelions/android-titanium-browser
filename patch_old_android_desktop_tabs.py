@@ -118,7 +118,7 @@ MANAGER_INITIAL_HEIGHT_OLD = """        int initialTabStripHeight =
                 suppressTabStripAtStart ? 0 : mToolbarLayout.getTabStripHeightFromResource();
 """
 MANAGER_INITIAL_HEIGHT_NEW = f"""        int initialTabStripHeight =
-                suppressTabStripAtStart || shouldHideDesktopTabStrip()
+                shouldHideDesktopTabStrip()
                         ? 0
                         : mToolbarLayout.getTabStripHeightFromResource();
 """
@@ -126,7 +126,7 @@ MANAGER_SUPPRESS_COORDINATOR_OLD = """                        snackbarManager,
                         suppressTabStripAtStart);
 """
 MANAGER_SUPPRESS_COORDINATOR_NEW = """                        snackbarManager,
-                        suppressTabStripAtStart || shouldHideDesktopTabStrip());
+                        shouldHideDesktopTabStrip());
 """
 MANAGER_INIT_ANCHOR = """        mActivity = activity;
         mWindowAndroid = windowAndroid;
@@ -686,6 +686,17 @@ def patch_source(root: Path) -> bool:
         height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
         height_path.write_text(height_text, encoding="utf-8")
         changed = True
+    manager_upgrade_path = root / TOOLBAR_MANAGER
+    manager_upgrade_text = manager_upgrade_path.read_text(encoding="utf-8")
+    manager_changed = False
+    if MANAGER_SUPPRESS_COORDINATOR_OLD in manager_upgrade_text:
+        manager_upgrade_text = manager_upgrade_text.replace(
+            MANAGER_SUPPRESS_COORDINATOR_OLD, MANAGER_SUPPRESS_COORDINATOR_NEW, 1
+        )
+        manager_changed = True
+    if manager_changed:
+        manager_upgrade_path.write_text(manager_upgrade_text, encoding="utf-8")
+    changed |= manager_changed
     changed |= patch_file(
         root,
         TOOLBAR_MANAGER,
@@ -693,7 +704,6 @@ def patch_source(root: Path) -> bool:
             (MANAGER_IMPORT_OLD, MANAGER_IMPORT_NEW, "import android.content.SharedPreferences.OnSharedPreferenceChangeListener;"),
             (MANAGER_CLASS_OLD, MANAGER_CLASS_NEW, "OnSharedPreferenceChangeListener {"),
             (MANAGER_INITIAL_HEIGHT_OLD, MANAGER_INITIAL_HEIGHT_NEW, "shouldHideDesktopTabStrip()"),
-            (MANAGER_SUPPRESS_COORDINATOR_OLD, MANAGER_SUPPRESS_COORDINATOR_NEW, "suppressTabStripAtStart || shouldHideDesktopTabStrip());"),
             (MANAGER_INIT_ANCHOR, MANAGER_INIT_NEW, f'registerOnSharedPreferenceChangeListener(this);'),
             (MANAGER_NATIVE_ANCHOR, MANAGER_NATIVE_NEW, "shouldHideDesktopTabStrip() ? 0 : mToolbar.getTabStripHeight()"),
             (MANAGER_DESTROY_ANCHOR, MANAGER_DESTROY_NEW, "unregisterOnSharedPreferenceChangeListener(this)"),
