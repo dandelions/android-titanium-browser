@@ -113,7 +113,7 @@ MANAGER_CLASS_OLD = """                FuseboxControls {
 MANAGER_CLASS_NEW = """                FuseboxControls,
                 OnSharedPreferenceChangeListener {
 """
-MANAGER_PREF_KEY = "helium_hide_desktop_tab_strip"
+MANAGER_PREF_KEY = "hide_desktop_tab_strip"
 MANAGER_INITIAL_HEIGHT_OLD = """        int initialTabStripHeight =
                 suppressTabStripAtStart ? 0 : mToolbarLayout.getTabStripHeightFromResource();
 """
