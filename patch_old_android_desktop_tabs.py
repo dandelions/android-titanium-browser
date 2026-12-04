@@ -329,8 +329,9 @@ TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 """
 TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
-            effectiveHeight = mBrowserControls.getBottomControlsHeight();
-            yOffset = mBrowserControls.getBottomControlOffset() + effectiveHeight;
+            // Helium: keep the visible tab strip at the top when the address bar is bottom-anchored.
+            effectiveHeight = mSupplier.get();
+            yOffset = mBrowserControls.getTopControlOffset();
         }
         Log.i(
                 TAG,
