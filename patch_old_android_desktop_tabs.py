@@ -384,6 +384,18 @@ STRIP_INTERACTIVE_METHOD = """    // Helium: bottom-toolbar tabs remain interact
 """
 STRIP_INTERACTIVE_OBSERVER_NEW = """                    mEventFilter.setEventArea(
                             isOldAndroidTabStripInteractive() ? mStripFilterArea : null);
+                    Log.i(
+                            "TabStripLayer",
+                            "old-android visibility state=%d interactive=%b obscured=%b height=%.1f scrollHeight=%.1f rect=%.1f,%.1f,%.1f,%.1f",
+                            state,
+                            isOldAndroidTabStripInteractive(),
+                            mTabStripObscured,
+                            mHeight,
+                            mScrollableStripHeight,
+                            mStripFilterArea.left,
+                            mStripFilterArea.top,
+                            mStripFilterArea.right,
+                            mStripFilterArea.bottom);
 """
 STRIP_EVENT_MARKER = "Helium: confine bottom-toolbar strip events to the visible tab strip."
 STRIP_EVENT_OLD = """        mStripFilterArea.set(
@@ -438,6 +450,39 @@ STRIP_INTERACTIVE_HEIGHT_GUARD_NEW = """                || mScrollableStripHeigh
 STRIP_EVENT_HEIGHT_OLD = """                        ? Math.min(getHeight(), mTopPadding + mHeight)
 """
 STRIP_EVENT_HEIGHT_NEW = """                        ? Math.min(getHeight(), mTopPadding + mScrollableStripHeight)
+"""
+STRIP_EVENT_DIAGNOSTIC_OLD = """                    protected boolean isMotionEventInArea(MotionEvent e) {
+                        if (super.isMotionEventInArea(e)) return true;
+"""
+STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEventInArea(MotionEvent e) {
+                        boolean inArea = super.isMotionEventInArea(e);
+                        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                            Log.i(
+                                    "TabStripLayer",
+                                    "old-android event down x=%.1f y=%.1f inArea=%b rect=%.1f,%.1f,%.1f,%.1f",
+                                    e.getX() / mDensity,
+                                    e.getY() / mDensity,
+                                    inArea,
+                                    mStripFilterArea.left,
+                                    mStripFilterArea.top,
+                                    mStripFilterArea.right,
+                                    mStripFilterArea.bottom);
+                        }
+                        if (inArea) return true;
+"""
+STRIP_EVENT_HANDLER_OLD = """        public void onDown(float x, float y, int buttons) {
+            if (DragDropGlobalState.hasValue()) {
+"""
+STRIP_EVENT_HANDLER_NEW = """        public void onDown(float x, float y, int buttons) {
+            Log.i("TabStripLayer", "old-android handler down x=%.1f y=%.1f", x, y);
+            if (DragDropGlobalState.hasValue()) {
+"""
+STRIP_EVENT_CLICK_OLD = """        public void click(float x, float y, int buttons, int modifiers) {
+            if (DragDropGlobalState.hasValue()) {
+"""
+STRIP_EVENT_CLICK_NEW = """        public void click(float x, float y, int buttons, int modifiers) {
+            Log.i("TabStripLayer", "old-android handler click x=%.1f y=%.1f", x, y);
+            if (DragDropGlobalState.hasValue()) {
 """
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
@@ -718,6 +763,9 @@ def patch_source(root: Path) -> bool:
         (STRIP_INTERACTIVE_HEIGHT_OLD, STRIP_INTERACTIVE_HEIGHT_NEW),
         (STRIP_INTERACTIVE_HEIGHT_GUARD_OLD, STRIP_INTERACTIVE_HEIGHT_GUARD_NEW),
         (STRIP_EVENT_HEIGHT_OLD, STRIP_EVENT_HEIGHT_NEW),
+        (STRIP_EVENT_DIAGNOSTIC_OLD, STRIP_EVENT_DIAGNOSTIC_NEW),
+        (STRIP_EVENT_HANDLER_OLD, STRIP_EVENT_HANDLER_NEW),
+        (STRIP_EVENT_CLICK_OLD, STRIP_EVENT_CLICK_NEW),
     ):
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
