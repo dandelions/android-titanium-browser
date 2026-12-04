@@ -62,6 +62,9 @@ public class ToolbarManager
             ),
             patch.STRIP_MANAGER: (
                 patch.STRIP_VISIBILITY_OLD
+                + patch.STRIP_POSITION_FIELD_ANCHOR
+                + "    private float mSceneLayerYOffset;\n"
+                + patch.STRIP_POSITION_OFFSET_OLD
                 + patch.STRIP_INTERACTIVE_OBSERVER_OLD
                 + patch.STRIP_EVENT_OLD
                 + patch.STRIP_EVENT_VISIBLE_ONLY_OLD
@@ -133,6 +136,9 @@ public class ToolbarManager
             self.assertIn("mTopPadding + mScrollableStripHeight", strip_manager)
             self.assertIn("Math.min(getHeight(), visibleViewportOffsetY)", strip_manager)
             self.assertIn("mTopPadding, mWidth - mRightPadding, eventBottom", strip_manager)
+            self.assertIn("mScrollableStripHeight > 0", strip_manager)
+            self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
+            self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
             self.assertIn("syncOldAndroidTabStripState();", manager)

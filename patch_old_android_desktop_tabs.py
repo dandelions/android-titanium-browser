@@ -599,8 +599,8 @@ STRIP_EVENT_DIAGNOSTIC_OLD = """                    protected boolean isMotionEv
 STRIP_EVENT_DIAGNOSTIC_CURRENT_OLD = """                    protected boolean isMotionEventInArea(MotionEvent e) {
                         boolean inArea = super.isMotionEventInArea(e);
 """
-STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEventInArea(MotionEvent e) {
-                        boolean bottomToolbar =
+STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
+STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
                         boolean inArea =
@@ -608,7 +608,8 @@ STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEv
                                         && !mTabStripObscured
                                         && mScrollableStripHeight > 0
                                         ? mStripFilterArea.contains(
-                                                e.getX() / mDensity, e.getY() / mDensity)
+                                                e.getX() / mDensity,
+                                                e.getY() / mDensity - mBottomTabStripYOffsetDp)
                                         : super.isMotionEventInArea(e);
                         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             Log.i(
@@ -624,6 +625,47 @@ STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEv
                         }
                         if (inArea) return true;
 """
+STRIP_EVENT_DIAGNOSTIC_NEW = (
+    """                    protected boolean isMotionEventInArea(MotionEvent e) {\n"""
+    + STRIP_EVENT_DIAGNOSTIC_BODY
+)
+
+STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
+STRIP_EVENT_TOUCH_OFFSET = """        // Helium: dispatch bottom tab strip events in strip-local coordinates.
+        @Override
+        public boolean onTouchEventInternal(MotionEvent e) {
+            boolean bottomToolbar =
+                    mBrowserControlsStateProvider.getControlsPosition()
+                            == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+            float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+            if (offsetPx == 0) return super.onTouchEventInternal(e);
+            e.offsetLocation(0, -offsetPx);
+            try {
+                return super.onTouchEventInternal(e);
+            } finally {
+                e.offsetLocation(0, offsetPx);
+            }
+        }
+
+"""
+STRIP_EVENT_TOUCH_OFFSET = """        // Helium: dispatch bottom tab strip events in strip-local coordinates.
+        @Override
+        public boolean onTouchEventInternal(MotionEvent e) {
+            boolean bottomToolbar =
+                    mBrowserControlsStateProvider.getControlsPosition()
+                            == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+            float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+            if (offsetPx == 0) return super.onTouchEventInternal(e);
+            e.offsetLocation(0, -offsetPx);
+            try {
+                return super.onTouchEventInternal(e);
+            } finally {
+                e.offsetLocation(0, offsetPx);
+            }
+        }
+
+"""
+STRIP_EVENT_DIAGNOSTIC_WITH_TOUCH_OFFSET = STRIP_EVENT_TOUCH_OFFSET + STRIP_EVENT_DIAGNOSTIC_NEW
 STRIP_EVENT_HANDLER_OLD = """        public void onDown(float x, float y, int buttons) {
             if (DragDropGlobalState.hasValue()) {
 """
@@ -638,6 +680,15 @@ STRIP_EVENT_CLICK_NEW = """        public void click(float x, float y, int butto
             Log.i("TabStripLayer", "old-android handler click x=%.1f y=%.1f", x, y);
             if (DragDropGlobalState.hasValue()) {
 """
+STRIP_POSITION_OFFSET_OLD = """    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
+        float yOffsetDp = yOffsetPx / mDensity;
+"""
+STRIP_POSITION_OFFSET_NEW = """    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
+        float yOffsetDp = yOffsetPx / mDensity;
+        mBottomTabStripYOffsetDp = yOffsetDp;
+"""
+STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n"
+STRIP_POSITION_FIELD_ANCHOR = "    private float mLastVisibleViewportOffsetY;\n"
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
                 mBrowserControlsStateProvider.getControlsPosition()
@@ -648,7 +699,6 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
                         : Math.min(getHeight(), visibleViewportOffsetY);
         mStripFilterArea.set(
                 mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);
-        // Helium: keep bottom-toolbar tabs interactive while they remain drawn.
         if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
             mEventFilter.setEventArea(mStripFilterArea);
         }
@@ -969,6 +1019,20 @@ def patch_source(root: Path) -> bool:
         changed = True
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
+    if 'mBottomTabStripYOffsetDp' not in manager_text:
+        manager_text = manager_text.replace(
+            STRIP_POSITION_FIELD_ANCHOR, STRIP_POSITION_FIELD_ANCHOR + STRIP_POSITION_FIELD, 1
+        )
+        changed = True
+    if STRIP_POSITION_OFFSET_NEW not in manager_text:
+        if STRIP_POSITION_OFFSET_OLD not in manager_text:
+            raise SystemExit(f"Tab strip position offset anchor not found in {manager_path}")
+        manager_text = manager_text.replace(
+            STRIP_POSITION_OFFSET_OLD, STRIP_POSITION_OFFSET_NEW, 1
+        )
+        changed = True
+    if changed:
+        manager_path.write_text(manager_text, encoding="utf-8")
     if STRIP_EVENT_MARKER not in manager_text:
         if STRIP_EVENT_PREVIOUS in manager_text:
             manager_text = manager_text.replace(STRIP_EVENT_PREVIOUS, STRIP_EVENT_NEW, 1)
@@ -984,6 +1048,7 @@ def patch_source(root: Path) -> bool:
             STRIP_EVENT_VISIBLE_ONLY_OLD, STRIP_EVENT_VISIBLE_ONLY_NEW, 1
         )
         changed = True
+
     for old_text, new_text in (
         (STRIP_EVENT_DIAGNOSTIC_CURRENT_OLD, STRIP_EVENT_DIAGNOSTIC_NEW),
         (STRIP_EVENT_DIAGNOSTIC_OLD, STRIP_EVENT_DIAGNOSTIC_NEW),
@@ -997,6 +1062,17 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
+    if STRIP_EVENT_TOUCH_OFFSET_MARKER not in manager_text:
+        if STRIP_EVENT_DIAGNOSTIC_NEW in manager_text:
+            touch_anchor = STRIP_EVENT_DIAGNOSTIC_NEW
+        else:
+            touch_anchor = '                    protected boolean isMotionEventInArea(MotionEvent e) {\n'
+        if touch_anchor in manager_text:
+            manager_text = manager_text.replace(
+                touch_anchor, STRIP_EVENT_TOUCH_OFFSET + touch_anchor, 1
+            )
+            changed = True
+
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
     changed |= patch_tab_strip_always_hidden(root)
