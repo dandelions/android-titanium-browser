@@ -334,6 +334,11 @@ TABSTRIP_BOTTOM_PREVIOUS = """        int effectiveHeight = getTopControlHeight(
         }
         Log.i(
 """
+TABSTRIP_BOTTOM_PREVIOUS_COMPACT = """        int effectiveHeight = getTopControlHeight();
+        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            effectiveHeight = mBrowserControls.getBottomControlsHeight();
+        }
+"""
 TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             // Helium: keep the visible tab strip at the top when the address bar is bottom-anchored.
@@ -730,9 +735,15 @@ def patch_source(root: Path) -> bool:
         layer_path.write_text(layer_text, encoding="utf-8")
         changed = True
     layer_text = layer_path.read_text(encoding="utf-8")
-    if TABSTRIP_BOTTOM_MARKER in layer_text and TABSTRIP_BOTTOM_PREVIOUS in layer_text:
-        layer_text = layer_text.replace(TABSTRIP_BOTTOM_PREVIOUS, TABSTRIP_BOTTOM_NEW, 1)
-        changed = True
+    if TABSTRIP_BOTTOM_MARKER in layer_text:
+        if TABSTRIP_BOTTOM_PREVIOUS in layer_text:
+            layer_text = layer_text.replace(TABSTRIP_BOTTOM_PREVIOUS, TABSTRIP_BOTTOM_NEW, 1)
+            changed = True
+        elif TABSTRIP_BOTTOM_PREVIOUS_COMPACT in layer_text:
+            layer_text = layer_text.replace(
+                TABSTRIP_BOTTOM_PREVIOUS_COMPACT, TABSTRIP_BOTTOM_NEW, 1
+            )
+            changed = True
     if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
         if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
             raise SystemExit(f"Tab strip top height anchor not found in {layer_path}")
