@@ -324,7 +324,7 @@ TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
         }
         if (mTransitionState != null) {
 """
-TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip with the bottom toolbar."
+TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip beside the bottom toolbar."
 TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 """
 TABSTRIP_BOTTOM_PREVIOUS = """        int effectiveHeight = getTopControlHeight();
@@ -341,9 +341,13 @@ TABSTRIP_BOTTOM_PREVIOUS_COMPACT = """        int effectiveHeight = getTopContro
 """
 TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
-            // Helium: keep the visible tab strip at the top when the address bar is bottom-anchored.
+            // Helium: place the visible tab strip above the bottom-anchored toolbar.
             effectiveHeight = mSupplier.get();
-            yOffset = mBrowserControls.getTopControlOffset();
+            yOffset =
+                    mControlContainer.getView().getRootView().getHeight()
+                            - mBrowserControls.getBottomControlsHeight()
+                            - mBrowserControls.getBottomControlOffset()
+                            - effectiveHeight;
         }
         Log.i(
                 TAG,
