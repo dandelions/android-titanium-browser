@@ -344,11 +344,9 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
             if (mPositionToolbar != null && mPositionCompositor != null
                     && mPositionToolbar.isLaidOut() && mPositionCompositor.isLaidOut()
                     && mPositionToolbar.isAttachedToWindow() && mPositionCompositor.isAttachedToWindow()) {
-                int[] toolbarLocation = new int[2];
-                int[] compositorLocation = new int[2];
-                mPositionToolbar.getLocationOnScreen(toolbarLocation);
-                mPositionCompositor.getLocationOnScreen(compositorLocation);
-                yOffset = toolbarLocation[1] - compositorLocation[1] - effectiveHeight;
+                mPositionToolbar.getLocationOnScreen(mPositionToolbarLocation);
+                mPositionCompositor.getLocationOnScreen(mPositionCompositorLocation);
+                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight;
             }
         }
         Log.i(
@@ -362,8 +360,8 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
                 mBrowserControls.getBottomControlOffset());
 """
 POSITIONING_FIELDS = """    // Helium: observe real view coordinates rather than the control container/root.
-    private @Nullable android.view.View mPositionToolbar;
-    private @Nullable android.view.View mPositionCompositor;
+    private android.view.@Nullable View mPositionToolbar;
+    private android.view.@Nullable View mPositionCompositor;
     private int mPositionLastY = Integer.MIN_VALUE;
     private int mPositionLastHeight = Integer.MIN_VALUE;
     private int mPositionStackerOffset;
@@ -404,7 +402,7 @@ POSITIONING_FIELDS = """    // Helium: observe real view coordinates rather than
             };
 
     /** Configure views used to position the bottom tab strip in compositor coordinates. */
-    public void setOldAndroidPositionViews(android.view.View toolbar, @Nullable android.view.View compositor) {
+    public void setOldAndroidPositionViews(android.view.View toolbar, android.view.@Nullable View compositor) {
         clearOldAndroidPositionViews();
         mPositionToolbar = toolbar;
         mPositionCompositor = compositor;
@@ -457,11 +455,12 @@ def patch_position_views(root: Path) -> bool:
     path = root / TABSTRIP_LAYER
     text = path.read_text(encoding="utf-8")
     original = text
+    text = text.replace("@Nullable android.view.View", "android.view.@Nullable View")
     if POSITION_OLD_COORDINATES in text:
         start = TABSTRIP_BOTTOM_NEW.index('            if (mPositionToolbar')
         end = TABSTRIP_BOTTOM_NEW.index('\n        }\n        Log.i(', start)
         text = text.replace(POSITION_OLD_COORDINATES, TABSTRIP_BOTTOM_NEW[start:end] + '\n', 1)
-    if 'private @Nullable android.view.View mPositionToolbar;' not in text:
+    if 'private android.view.@Nullable View mPositionToolbar;' not in text:
         anchor = '    /** Destroy the instance and remove all dependencies. */\n'
         if text.count(anchor) != 1:
             raise SystemExit(f"Position fields anchor not found in {path}")
@@ -472,7 +471,10 @@ def patch_position_views(root: Path) -> bool:
         if text.count(callback) != 1:
             raise SystemExit(f"Position callback anchor not found in {path}")
         text = text.replace(callback, callback + '        mPositionStackerOffset = layerYOffset;\n', 1)
-    if 'mPositionToolbar.getLocationOnScreen(toolbarLocation)' not in text:
+    if (
+        "mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight" not in text
+        and "yOffset = toolbarLocation[1] - compositorLocation[1] - effectiveHeight;" not in text
+    ):
         raise SystemExit(f"Position formula anchor not found in {path}")
     if text != original:
         path.write_text(text, encoding="utf-8")
