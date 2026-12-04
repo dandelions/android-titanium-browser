@@ -355,25 +355,26 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
                 mBrowserControls.getBottomControlsHeight(),
                 mBrowserControls.getBottomControlOffset());
 """
-STRIP_VISIBILITY_MARKER = "Helium: old-android keeps the bottom tab strip scene overlay visible."
+STRIP_VISIBILITY_MARKER = "Helium: keep the bottom tab strip visible across page layouts."
 STRIP_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
         // TODO(mdjones): This matches existing behavior but can be improved to return false if
         // the browser controls offset is equal to the browser controls height.
         return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
     }
 """
-STRIP_VISIBILITY_NEW = """    // Helium: old-android keeps the bottom tab strip scene overlay visible.
+STRIP_VISIBILITY_NEW = """    // Helium: keep the bottom tab strip visible across page layouts.
     public boolean isSceneOverlayTreeShowing() {
-        if (mBrowserControlsStateProvider.getControlsPosition()
-                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM
-                && mScrollableStripHeight > 0
-                && !mTabStripObscured) {
+        @StripVisibilityState int state = getStripVisibilityStateSupplier().get();
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        if (bottomToolbar && mScrollableStripHeight > 0) {
             if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
                 mEventFilter.setEventArea(mStripFilterArea);
             }
-            return true;
+            return (state & StripVisibilityState.OBSCURED) == 0;
         }
-        return (getStripVisibilityStateSupplier().get() & StripVisibilityState.OBSCURED) == 0;
+        return (state & StripVisibilityState.OBSCURED) == 0;
     }
 
 """
@@ -386,8 +387,7 @@ STRIP_INTERACTIVE_METHOD = """    // Helium: bottom-toolbar tabs remain interact
         if (state == StripVisibilityState.VISIBLE) return true;
         if (mBrowserControlsStateProvider.getControlsPosition()
                         != BrowserControlsStateProvider.ControlsPosition.BOTTOM
-                || mScrollableStripHeight <= 0
-                || mTabStripObscured) {
+                || mScrollableStripHeight <= 0) {
             return false;
         }
         return (state
@@ -775,9 +775,14 @@ def patch_source(root: Path) -> bool:
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
     if STRIP_VISIBILITY_MARKER not in manager_text:
-        if STRIP_VISIBILITY_OLD not in manager_text:
+        if "Helium: old-android keeps the bottom tab strip scene overlay visible." in manager_text:
+            start = manager_text.index("    // Helium: old-android keeps the bottom tab strip scene overlay visible.")
+            end = manager_text.index("\n\n\n    // Helium: bottom-toolbar tabs remain interactive", start)
+            manager_text = manager_text[:start] + STRIP_VISIBILITY_NEW.rstrip() + manager_text[end:]
+        elif STRIP_VISIBILITY_OLD in manager_text:
+            manager_text = manager_text.replace(STRIP_VISIBILITY_OLD, STRIP_VISIBILITY_NEW, 1)
+        else:
             raise SystemExit(f"Tab strip scene visibility anchor not found in {manager_path}")
-        manager_text = manager_text.replace(STRIP_VISIBILITY_OLD, STRIP_VISIBILITY_NEW, 1)
         manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
     if "isOldAndroidTabStripInteractive() ? mStripFilterArea : null" not in manager_text:
