@@ -457,6 +457,9 @@ STRIP_EVENT_HEIGHT_NEW = """                        ? Math.min(getHeight(), mTop
 STRIP_EVENT_DIAGNOSTIC_OLD = """                    protected boolean isMotionEventInArea(MotionEvent e) {
                         if (super.isMotionEventInArea(e)) return true;
 """
+STRIP_EVENT_DIAGNOSTIC_CURRENT_OLD = """                    protected boolean isMotionEventInArea(MotionEvent e) {
+                        boolean inArea = super.isMotionEventInArea(e);
+"""
 STRIP_EVENT_DIAGNOSTIC_NEW = """                    protected boolean isMotionEventInArea(MotionEvent e) {
                         boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
@@ -772,6 +775,7 @@ def patch_source(root: Path) -> bool:
         )
         changed = True
     for old_text, new_text in (
+        (STRIP_EVENT_DIAGNOSTIC_CURRENT_OLD, STRIP_EVENT_DIAGNOSTIC_NEW),
         (STRIP_EVENT_DIAGNOSTIC_OLD, STRIP_EVENT_DIAGNOSTIC_NEW),
         (STRIP_INTERACTIVE_HEIGHT_OLD, STRIP_INTERACTIVE_HEIGHT_NEW),
         (STRIP_INTERACTIVE_HEIGHT_GUARD_OLD, STRIP_INTERACTIVE_HEIGHT_GUARD_NEW),
