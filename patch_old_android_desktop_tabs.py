@@ -343,11 +343,11 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
         if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
             // Helium: place the visible tab strip above the bottom-anchored toolbar.
             effectiveHeight = mSupplier.get();
-            yOffset =
-                    mControlContainer.getView().getRootView().getHeight()
-                            - mBrowserControls.getBottomControlsHeight()
-                            - mBrowserControls.getBottomControlOffset()
-                            - effectiveHeight;
+            int[] controlLocation = new int[2];
+            int[] rootLocation = new int[2];
+            mControlContainer.getView().getLocationOnScreen(controlLocation);
+            mControlContainer.getView().getRootView().getLocationOnScreen(rootLocation);
+            yOffset = controlLocation[1] - rootLocation[1] - effectiveHeight;
         }
         Log.i(
                 TAG,
