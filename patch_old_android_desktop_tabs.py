@@ -694,6 +694,12 @@ def patch_source(root: Path) -> bool:
             MANAGER_SUPPRESS_COORDINATOR_OLD, MANAGER_SUPPRESS_COORDINATOR_NEW, 1
         )
         manager_changed = True
+    if "suppressTabStripAtStart || shouldHideDesktopTabStrip()" in manager_upgrade_text:
+        manager_upgrade_text = manager_upgrade_text.replace(
+            "suppressTabStripAtStart || shouldHideDesktopTabStrip()",
+            "shouldHideDesktopTabStrip()",
+        )
+        manager_changed = True
     if manager_changed:
         manager_upgrade_path.write_text(manager_upgrade_text, encoding="utf-8")
     changed |= manager_changed
