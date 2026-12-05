@@ -2,6 +2,7 @@
 """Expose address-bar settings and optional tab-strip hiding on old-android."""
 
 from pathlib import Path
+import re
 import sys
 
 
@@ -1135,14 +1136,34 @@ def patch_source(root: Path) -> bool:
             1,
         )
         changed = True
-    if "mBottomTabStripWindowTopDp" not in manager_text:
-        field_anchor = "    private float mBottomTabStripYOffsetDp;\n"
-        if field_anchor not in manager_text:
-            raise SystemExit(f"Tab window offset field anchor not found in {manager_path}")
-        manager_text = manager_text.replace(
-            field_anchor, field_anchor + "    private float mBottomTabStripWindowTopDp;\n", 1
-        )
-        changed = True
+    method_start = manager_text.find("    @Override\n    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {")
+    if method_start >= 0:
+        method_end = manager_text.find("\n    @Override\n    public void onFadeTransitionRequested", method_start)
+        if method_end < 0:
+            method_end = manager_text.find("\n    public void onFadeTransitionRequested", method_start)
+        if method_end >= 0:
+            replacement = """    @Override
+    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
+        float yOffsetDp = yOffsetPx / mDensity;
+        mBottomTabStripYOffsetDp = yOffsetDp;
+        int[] location = new int[2];
+        mControlContainer.getLocationOnScreen(location);
+        mBottomTabStripWindowTopDp = location[1] / mDensity;
+        onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
+        float visibleHeightDp = visibleHeightPx / mDensity;
+
+        // If yOffset does not change (e.g. other layers are moving), no need to push for update.
+        if (mSceneLayerYOffset != yOffsetDp || mSceneLayerVisibleHeight != visibleHeightDp) {
+            mSceneLayerYOffset = yOffsetDp;
+            mSceneLayerVisibleHeight = visibleHeightDp;
+            pushAndUpdateStrip(mSceneLayerYOffset, mSceneLayerVisibleHeight);
+        }
+    }
+"""
+            updated_manager_text = manager_text[:method_start] + replacement + manager_text[method_end:]
+            if updated_manager_text != manager_text:
+                manager_text = updated_manager_text
+                changed = True
     if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
             "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
