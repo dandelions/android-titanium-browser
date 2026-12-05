@@ -1099,17 +1099,16 @@ def patch_source(root: Path) -> bool:
             touch_anchor = '                    protected boolean isMotionEventInArea(MotionEvent e) {\n'
         if touch_anchor in manager_text:
             method = STRIP_EVENT_TOUCH_OFFSET_METHOD
-            if "@Override\n                    protected boolean isMotionEventInArea" in manager_text:
-                method = method.replace(
-                    "                    public boolean onTouchEventInternal",
-                    "                    @Override\n                    public boolean onTouchEventInternal",
-                )
-            elif "@Override\n                    public boolean onTouchEventInternal" not in manager_text:
-                method = method.replace(
-                    "                    public boolean onTouchEventInternal",
-                    "                    @Override\n                    public boolean onTouchEventInternal",
-                )
-            manager_text = manager_text.replace(touch_anchor, method + touch_anchor, 1)
+            override_prefix = "                    @Override\n"
+            if manager_text.rfind(override_prefix, 0, manager_text.index(touch_anchor)) >= 0:
+                override_start = manager_text.rfind(override_prefix, 0, manager_text.index(touch_anchor))
+                if not manager_text[override_start + len(override_prefix):manager_text.index(touch_anchor)].strip():
+                    manager_text = manager_text[:override_start] + manager_text[override_start + len(override_prefix):]
+            manager_text = manager_text.replace(
+                touch_anchor,
+                override_prefix + method + override_prefix + touch_anchor,
+                1,
+            )
             changed = True
 
     if changed:
