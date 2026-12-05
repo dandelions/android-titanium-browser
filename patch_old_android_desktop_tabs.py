@@ -1135,12 +1135,21 @@ def patch_source(root: Path) -> bool:
             1,
         )
         changed = True
+    if "mBottomTabStripWindowTopDp" not in manager_text:
+        field_anchor = "    private float mBottomTabStripYOffsetDp;\n"
+        if field_anchor not in manager_text:
+            raise SystemExit(f"Tab window offset field anchor not found in {manager_path}")
+        manager_text = manager_text.replace(
+            field_anchor, field_anchor + "    private float mBottomTabStripWindowTopDp;\n", 1
+        )
     if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
             "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
             "bottomToolbar\n                                        && mScrollableStripHeight > 0",
             1,
         )
+        changed = True
+
         changed = True
     if "mTopPadding, mWidth - mRightPadding, eventBottom" in manager_text:
         manager_text = manager_text.replace(
@@ -1149,7 +1158,7 @@ def patch_source(root: Path) -> bool:
             1,
         )
         changed = True
-    if "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)" in manager_text:
+
         manager_text = manager_text.replace(
             "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)",
             "e.getX() / mDensity, e.getY() / mDensity)",
