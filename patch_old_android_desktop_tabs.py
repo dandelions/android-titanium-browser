@@ -1092,16 +1092,16 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    if STRIP_EVENT_TOUCH_OFFSET_MARKER not in manager_text:
-        if STRIP_EVENT_DIAGNOSTIC_NEW in manager_text:
-            touch_anchor = STRIP_EVENT_DIAGNOSTIC_NEW
-        else:
-            touch_anchor = '                    protected boolean isMotionEventInArea(MotionEvent e) {\n'
-        if touch_anchor in manager_text:
-            start = manager_text.rfind("        // Helium: dispatch bottom tab strip events in strip-local coordinates.\n", 0, manager_text.index(touch_anchor))
-            if start >= 0:
-                manager_text = manager_text[:start] + manager_text[manager_text.index(touch_anchor):]
-                changed = True
+    touch_marker = "        // Helium: dispatch bottom tab strip events in strip-local coordinates.\n"
+    touch_start = manager_text.find(touch_marker)
+    if touch_start >= 0:
+        touch_end = manager_text.find(
+            "                    protected boolean isMotionEventInArea(MotionEvent e) {",
+            touch_start,
+        )
+        if touch_end >= 0:
+            manager_text = manager_text[:touch_start] + manager_text[touch_end:]
+            changed = True
 
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
