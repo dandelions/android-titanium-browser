@@ -621,23 +621,19 @@ STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in s
 STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        float eventX = e.getX() / mDensity;
+                        float eventY = e.getY() / mDensity + mBottomTabStripWindowTopDp;
                         boolean inArea =
                                 bottomToolbar
                                         && mScrollableStripHeight > 0
-                                        ? mStripFilterArea.contains(e.getX() / mDensity, eventY)
-                                        : super.isMotionEventInArea(e);
-                                bottomToolbar
-                                        && mScrollableStripHeight > 0
-                                        ? mStripFilterArea.contains(
-                                                e.getX() / mDensity,
-                                                e.getY() / mDensity)
+                                        ? mStripFilterArea.contains(eventX, eventY)
                                         : super.isMotionEventInArea(e);
                         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             Log.i(
                                     "TabStripLayer",
                                     "old-android event down x=%.1f y=%.1f inArea=%b rect=%.1f,%.1f,%.1f,%.1f",
-                                    e.getX() / mDensity,
-                                    e.getY() / mDensity,
+                                    eventX,
+                                    eventY,
                                     inArea,
                                     mStripFilterArea.left,
                                     mStripFilterArea.top,
