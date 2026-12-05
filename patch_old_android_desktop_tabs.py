@@ -605,7 +605,6 @@ STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
                         boolean inArea =
                                 bottomToolbar
-                                        && !mTabStripObscured
                                         && mScrollableStripHeight > 0
                                         ? mStripFilterArea.contains(
                                                 e.getX() / mDensity,
@@ -1105,9 +1104,11 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    if STRIP_EVENT_LEGACY_BOUNDS in manager_text:
+    if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
-            STRIP_EVENT_LEGACY_BOUNDS, STRIP_EVENT_OFFSET_BOUNDS, 1
+            "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
+            "bottomToolbar\n                                        && mScrollableStripHeight > 0",
+            1,
         )
         changed = True
     if "mTopPadding, mWidth - mRightPadding, eventBottom" in manager_text:
