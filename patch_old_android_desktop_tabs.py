@@ -609,7 +609,7 @@ STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                         && mScrollableStripHeight > 0
                                         ? mStripFilterArea.contains(
                                                 e.getX() / mDensity,
-                                                e.getY() / mDensity - mBottomTabStripYOffsetDp)
+                                                e.getY() / mDensity)
                                         : super.isMotionEventInArea(e);
                         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             Log.i(
