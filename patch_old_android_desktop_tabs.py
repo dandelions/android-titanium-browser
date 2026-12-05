@@ -665,8 +665,38 @@ STRIP_EVENT_TOUCH_OFFSET = """        // Helium: dispatch bottom tab strip event
         }
 
 """
-STRIP_EVENT_DIAGNOSTIC_WITH_TOUCH_OFFSET = STRIP_EVENT_TOUCH_OFFSET + STRIP_EVENT_DIAGNOSTIC_NEW
-STRIP_EVENT_HANDLER_OLD = """        public void onDown(float x, float y, int buttons) {
+STRIP_EVENT_TOUCH_OFFSET = """                    // Helium: dispatch bottom tab strip events in strip-local coordinates.
+                    public boolean onTouchEventInternal(MotionEvent e) {
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+                        if (offsetPx == 0) return super.onTouchEventInternal(e);
+                        e.offsetLocation(0, -offsetPx);
+                        try {
+                            return super.onTouchEventInternal(e);
+                        } finally {
+                            e.offsetLocation(0, offsetPx);
+                        }
+                    }
+
+"""
+STRIP_EVENT_TOUCH_OFFSET_METHOD = """                    public boolean onTouchEventInternal(MotionEvent e) {
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+                        if (offsetPx == 0) return super.onTouchEventInternal(e);
+                        e.offsetLocation(0, -offsetPx);
+                        try {
+                            return super.onTouchEventInternal(e);
+                        } finally {
+                            e.offsetLocation(0, offsetPx);
+                        }
+                    }
+
+"""
+STRIP_EVENT_HANDLER_OLD = """        public void onDown(float x, y, int buttons) {
             if (DragDropGlobalState.hasValue()) {
 """
 STRIP_EVENT_HANDLER_NEW = """        public void onDown(float x, float y, int buttons) {
@@ -1068,9 +1098,18 @@ def patch_source(root: Path) -> bool:
         else:
             touch_anchor = '                    protected boolean isMotionEventInArea(MotionEvent e) {\n'
         if touch_anchor in manager_text:
-            manager_text = manager_text.replace(
-                touch_anchor, STRIP_EVENT_TOUCH_OFFSET + touch_anchor, 1
-            )
+            method = STRIP_EVENT_TOUCH_OFFSET_METHOD
+            if "@Override\n                    protected boolean isMotionEventInArea" in manager_text:
+                method = method.replace(
+                    "                    public boolean onTouchEventInternal",
+                    "                    @Override\n                    public boolean onTouchEventInternal",
+                )
+            elif "@Override\n                    public boolean onTouchEventInternal" not in manager_text:
+                method = method.replace(
+                    "                    public boolean onTouchEventInternal",
+                    "                    @Override\n                    public boolean onTouchEventInternal",
+                )
+            manager_text = manager_text.replace(touch_anchor, method + touch_anchor, 1)
             changed = True
 
     if changed:
