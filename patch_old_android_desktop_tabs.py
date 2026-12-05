@@ -1142,6 +1142,7 @@ def patch_source(root: Path) -> bool:
         manager_text = manager_text.replace(
             field_anchor, field_anchor + "    private float mBottomTabStripWindowTopDp;\n", 1
         )
+        changed = True
     if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
             "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
