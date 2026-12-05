@@ -1156,7 +1156,26 @@ def patch_source(root: Path) -> bool:
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
     if (root / TOOLBAR_CONTAINER).is_file():
-        changed |= patch_file(root, TOOLBAR_CONTAINER, ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),))
+        toolbar_container_path = root / TOOLBAR_CONTAINER
+        toolbar_container_text = toolbar_container_path.read_text(encoding="utf-8")
+        if (
+            TOOLBAR_BOTTOM_HIT_MARKER not in toolbar_container_text
+            and TOOLBAR_BOTTOM_HIT_NEW in toolbar_container_text
+        ):
+            toolbar_container_path.write_text(
+                toolbar_container_text.replace(
+                    TOOLBAR_BOTTOM_HIT_NEW,
+                    "        // " + TOOLBAR_BOTTOM_HIT_MARKER + "\n" + TOOLBAR_BOTTOM_HIT_NEW,
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            changed = True
+        changed |= patch_file(
+            root,
+            TOOLBAR_CONTAINER,
+            ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),),
+        )
     return changed
 
 
