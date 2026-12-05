@@ -623,6 +623,10 @@ STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                         boolean inArea =
                                 bottomToolbar
                                         && mScrollableStripHeight > 0
+                                        ? mStripFilterArea.contains(e.getX() / mDensity, eventY)
+                                        : super.isMotionEventInArea(e);
+                                bottomToolbar
+                                        && mScrollableStripHeight > 0
                                         ? mStripFilterArea.contains(
                                                 e.getX() / mDensity,
                                                 e.getY() / mDensity)
@@ -732,9 +736,12 @@ STRIP_POSITION_OFFSET_OLD = """    public void onLayerYOffsetChanged(int yOffset
 STRIP_POSITION_OFFSET_NEW = """    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
         float yOffsetDp = yOffsetPx / mDensity;
         mBottomTabStripYOffsetDp = yOffsetDp;
+        int[] location = new int[2];
+        mControlContainer.getLocationOnScreen(location);
+        mBottomTabStripWindowTopDp = location[1] / mDensity;
         onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
 """
-STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n"
+STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n    private float mBottomTabStripWindowTopDp;\n"
 STRIP_POSITION_FIELD_ANCHOR = "    private float mLastVisibleViewportOffsetY;\n"
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
