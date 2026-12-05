@@ -1117,6 +1117,13 @@ def patch_source(root: Path) -> bool:
             1,
         )
         changed = True
+    if "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)" in manager_text:
+        manager_text = manager_text.replace(
+            "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)",
+            "e.getX() / mDensity, e.getY() / mDensity)",
+            1,
+        )
+        changed = True
     if "e.getX() / mDensity, e.getY() / mDensity)" in manager_text:
         manager_text = manager_text.replace(
             "e.getX() / mDensity, e.getY() / mDensity)",
