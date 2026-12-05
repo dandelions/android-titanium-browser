@@ -1128,6 +1128,13 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
+    if "mBottomTabStripWindowTopDp" not in manager_text:
+        manager_text = manager_text.replace(
+            STRIP_POSITION_FIELD_ANCHOR,
+            STRIP_POSITION_FIELD_ANCHOR + STRIP_POSITION_FIELD,
+            1,
+        )
+        changed = True
     if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
             "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
