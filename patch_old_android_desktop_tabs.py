@@ -294,6 +294,23 @@ TABSTRIP_LAYER = Path(
     "chrome/browser/ui/android/tabstrip/java/src/org/chromium/chrome/browser/tabstrip/"
     "TabStripTopControlLayer.java"
 )
+TOOLBAR_CONTAINER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
+    "ToolbarControlContainer.java"
+)
+TOOLBAR_BOTTOM_HIT_MARKER = "Helium: bottom toolbar tab-strip hit testing."
+TOOLBAR_BOTTOM_HIT_OLD = """        int tabStripHeight = mToolbar.getTabStripHeight();
+        return tabStripHeight != 0 && e.getY() <= tabStripHeight;"""
+TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHeight();
+        if (tabStripHeight == 0) return false;
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        int top = location[1];
+        int bottom = top + getHeight();
+        int eventY = (int) e.getRawY();
+        // Helium: bottom toolbar tab strip is drawn at the lower edge of the container.
+        if (eventY >= bottom - tabStripHeight && eventY < bottom) return true;
+        return e.getY() <= tabStripHeight;"""
 STRIP_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
     "StripLayoutHelperManager.java"
@@ -1138,6 +1155,8 @@ def patch_source(root: Path) -> bool:
     changed |= patch_tab_strip_always_hidden(root)
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
+    if (root / TOOLBAR_CONTAINER).is_file():
+        changed |= patch_file(root, TOOLBAR_CONTAINER, ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),))
     return changed
 
 
