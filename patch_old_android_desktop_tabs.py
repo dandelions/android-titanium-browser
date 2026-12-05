@@ -737,6 +737,14 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
             mEventFilter.setEventArea(mStripFilterArea);
         }
 """
+STRIP_EVENT_LEGACY_BOUNDS = """        mStripFilterArea.set(
+                mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);"""
+STRIP_EVENT_OFFSET_BOUNDS = """        float eventTop = bottomToolbar ? mBottomTabStripYOffsetDp : 0;
+        mStripFilterArea.set(
+                mLeftPadding,
+                mTopPadding + eventTop,
+                mWidth - mRightPadding,
+                eventBottom + eventTop);"""
 POSITION_CONTROLLER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "ToolbarPositionController.java"
@@ -1096,11 +1104,15 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    legacy_touch_bounds = "                mStripFilterArea.set(\n                        mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);"
-    if legacy_touch_bounds in manager_text:
+    if STRIP_EVENT_LEGACY_BOUNDS in manager_text:
         manager_text = manager_text.replace(
-            legacy_touch_bounds,
-            "                float eventTop = bottomToolbar ? mBottomTabStripYOffsetDp : 0;\n                mStripFilterArea.set(\n                        mLeftPadding,\n                        mTopPadding + eventTop,\n                        mWidth - mRightPadding,\n                        eventBottom + eventTop);",
+            STRIP_EVENT_LEGACY_BOUNDS, STRIP_EVENT_OFFSET_BOUNDS, 1
+        )
+        changed = True
+    if "mTopPadding, mWidth - mRightPadding, eventBottom" in manager_text:
+        manager_text = manager_text.replace(
+            "mTopPadding, mWidth - mRightPadding, eventBottom",
+            "mTopPadding + eventTop, mWidth - mRightPadding, eventBottom + eventTop",
             1,
         )
         changed = True
