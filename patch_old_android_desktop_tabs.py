@@ -716,6 +716,7 @@ STRIP_POSITION_OFFSET_OLD = """    public void onLayerYOffsetChanged(int yOffset
 STRIP_POSITION_OFFSET_NEW = """    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
         float yOffsetDp = yOffsetPx / mDensity;
         mBottomTabStripYOffsetDp = yOffsetDp;
+        onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
 """
 STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n"
 STRIP_POSITION_FIELD_ANCHOR = "    private float mLastVisibleViewportOffsetY;\n"
