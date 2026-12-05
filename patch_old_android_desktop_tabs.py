@@ -727,8 +727,12 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
                 bottomToolbar
                         ? Math.min(getHeight(), mTopPadding + mScrollableStripHeight)
                         : Math.min(getHeight(), visibleViewportOffsetY);
+        float eventTop = bottomToolbar ? mBottomTabStripYOffsetDp : 0;
         mStripFilterArea.set(
-                mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);
+                mLeftPadding,
+                mTopPadding + eventTop,
+                mWidth - mRightPadding,
+                eventBottom + eventTop);
         if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
             mEventFilter.setEventArea(mStripFilterArea);
         }
@@ -1092,16 +1096,21 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    touch_marker = "        // Helium: dispatch bottom tab strip events in strip-local coordinates.\n"
-    touch_start = manager_text.find(touch_marker)
-    if touch_start >= 0:
-        touch_end = manager_text.find(
-            "                    protected boolean isMotionEventInArea(MotionEvent e) {",
-            touch_start,
+    legacy_touch_bounds = "                mStripFilterArea.set(\n                        mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);"
+    if legacy_touch_bounds in manager_text:
+        manager_text = manager_text.replace(
+            legacy_touch_bounds,
+            "                float eventTop = bottomToolbar ? mBottomTabStripYOffsetDp : 0;\n                mStripFilterArea.set(\n                        mLeftPadding,\n                        mTopPadding + eventTop,\n                        mWidth - mRightPadding,\n                        eventBottom + eventTop);",
+            1,
         )
-        if touch_end >= 0:
-            manager_text = manager_text[:touch_start] + manager_text[touch_end:]
-            changed = True
+        changed = True
+    if "e.getX() / mDensity, e.getY() / mDensity)" in manager_text:
+        manager_text = manager_text.replace(
+            "e.getX() / mDensity, e.getY() / mDensity)",
+            "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)",
+            1,
+        )
+        changed = True
 
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
