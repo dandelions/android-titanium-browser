@@ -1129,11 +1129,12 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    if "mBottomTabStripWindowTopDp" not in manager_text:
+    if "private float mBottomTabStripWindowTopDp;" not in manager_text:
+        field_anchor = "    private float mBottomTabStripYOffsetDp;\n"
+        if field_anchor not in manager_text:
+            raise SystemExit(f"Tab window offset field anchor not found in {manager_path}")
         manager_text = manager_text.replace(
-            STRIP_POSITION_FIELD_ANCHOR,
-            STRIP_POSITION_FIELD_ANCHOR + STRIP_POSITION_FIELD,
-            1,
+            field_anchor, field_anchor + "    private float mBottomTabStripWindowTopDp;\n", 1
         )
         changed = True
     method_start = manager_text.find("    @Override\n    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {")
