@@ -308,9 +308,37 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
         int top = location[1];
         int bottom = top + getHeight();
         int eventY = (int) e.getRawY();
+        boolean bottomHit = eventY >= bottom - tabStripHeight && eventY < bottom;
+        Log.i(
+                "HeliumToolbarTouch",
+                "down=%b rawY=%d localY=%.1f containerTop=%d bottom=%d height=%d tabHeight=%d bottomHit=%b",
+                e.getActionMasked() == MotionEvent.ACTION_DOWN,
+                eventY,
+                e.getY(),
+                top,
+                bottom,
+                getHeight(),
+                tabStripHeight,
+                bottomHit);
         // Helium: bottom toolbar tab strip is drawn at the lower edge of the container.
-        if (eventY >= bottom - tabStripHeight && eventY < bottom) return true;
+        if (bottomHit) return true;
         return e.getY() <= tabStripHeight;"""
+COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
+COMPOSITOR_TOUCH_NEW = """    // Helium: compositor touch dispatch diagnostics.
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        boolean handled = super.dispatchTouchEvent(e);
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            android.util.Log.i(
+                    "HeliumCompositorTouch",
+                    "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
+                    e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled);
+        }
+        return handled;
+    }
+
+"""
+COMPOSITOR_TOUCH_PATH = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java")
 STRIP_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
     "StripLayoutHelperManager.java"
@@ -1157,6 +1185,19 @@ def patch_source(root: Path) -> bool:
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
     if (root / TOOLBAR_CONTAINER).is_file():
         changed |= patch_file(root, TOOLBAR_CONTAINER, ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),))
+    compositor_path = root / COMPOSITOR_TOUCH_PATH
+    if compositor_path.is_file():
+        compositor_text = compositor_path.read_text(encoding="utf-8")
+        if COMPOSITOR_TOUCH_MARKER not in compositor_text:
+            anchor = "    public boolean dispatchTouchEvent(MotionEvent e) {\n"
+            if anchor not in compositor_text:
+                print(f"DEBUG PATCH ERROR: compositor touch anchor missing: {compositor_path}", file=sys.stderr)
+            else:
+                compositor_text = compositor_text.replace(
+                    anchor, COMPOSITOR_TOUCH_NEW + anchor, 1
+                )
+                compositor_path.write_text(compositor_text, encoding="utf-8")
+                changed = True
     return changed
 
 
