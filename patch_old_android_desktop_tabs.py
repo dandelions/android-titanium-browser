@@ -1184,6 +1184,7 @@ def patch_source(root: Path) -> bool:
     compositor_path = root / COMPOSITOR_TOUCH_PATH
     if compositor_path.is_file():
         compositor_text = compositor_path.read_text(encoding="utf-8")
+        compositor_original = compositor_text
         method_token = "    public boolean dispatchTouchEvent(MotionEvent e) {"
         method_starts = [m.start() for m in re.finditer(re.escape(method_token), compositor_text)]
         method_start = method_starts[-1] if method_starts else -1
@@ -1199,18 +1200,27 @@ def patch_source(root: Path) -> bool:
                 if duplicate_start >= 0:
                     compositor_text = compositor_text[:duplicate_start] + compositor_text[method_start:]
                     method_start = duplicate_start
+            handled_anchor = "        boolean handled = super.dispatchTouchEvent(e);\n"
+            method_start = compositor_text.rfind(method_token)
+            handled_start = compositor_text.find(handled_anchor, method_start)
+            if handled_start < 0:
+                print(f"DEBUG PATCH ERROR: compositor handled anchor missing: {compositor_path}", file=sys.stderr)
+            else:
+                diagnostics_start = compositor_text.find(
+                    "        // Helium: compositor touch dispatch diagnostics.\n",
+                    handled_start + len(handled_anchor),
+                )
+                update_anchor = "        updateInMotion();\n"
+                update_start = compositor_text.find(update_anchor, handled_start + len(handled_anchor))
+                if diagnostics_start >= 0 and update_start > diagnostics_start:
+                    compositor_text = compositor_text[:diagnostics_start] + COMPOSITOR_TOUCH_NEW + compositor_text[update_start:]
                     changed = True
-            if COMPOSITOR_TOUCH_MARKER not in compositor_text:
-                handled_anchor = "        boolean handled = super.dispatchTouchEvent(e);\n"
-                method_start = compositor_text.rfind(method_token)
-                handled_start = compositor_text.find(handled_anchor, method_start)
-                if handled_start < 0:
-                    print(f"DEBUG PATCH ERROR: compositor handled anchor missing: {compositor_path}", file=sys.stderr)
                 else:
                     compositor_text = compositor_text[:handled_start + len(handled_anchor)] + COMPOSITOR_TOUCH_NEW + compositor_text[handled_start + len(handled_anchor):]
                     changed = True
-        if compositor_text != compositor_path.read_text(encoding="utf-8"):
+        if compositor_text != compositor_original:
             compositor_path.write_text(compositor_text, encoding="utf-8")
+            changed = True
     return changed
 
 
