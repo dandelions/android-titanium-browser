@@ -327,12 +327,23 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
 COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
 COMPOSITOR_INTERCEPT_MARKER = "Helium: compositor touch intercept diagnostics."
 COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnostics.
+        boolean fallbackHandled = false;
+        if (!handled && mLayoutManager != null) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                fallbackHandled = mLayoutManager.onInterceptMotionEvent(
+                        e, mIsKeyboardShowing, EventType.TOUCH);
+            }
+            if (fallbackHandled || e.getActionMasked() != MotionEvent.ACTION_DOWN) {
+                fallbackHandled |= mLayoutManager.onTouchEvent(e);
+            }
+        }
+        handled |= fallbackHandled;
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             android.util.Log.i(
                     "HeliumCompositorTouch",
                     String.format(
-                            "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
-                            e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled));
+                            "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b fallback=%b",
+                            e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled, fallbackHandled));
         }
 """
 COMPOSITOR_INTERCEPT_NEW = """        // Helium: compositor touch intercept diagnostics.
