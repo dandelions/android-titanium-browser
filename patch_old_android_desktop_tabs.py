@@ -325,6 +325,7 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
         if (bottomHit) return true;
         return e.getY() <= tabStripHeight;"""
 COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
+COMPOSITOR_INTERCEPT_MARKER = "Helium: compositor touch intercept diagnostics."
 COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnostics.
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             android.util.Log.i(
@@ -333,6 +334,35 @@ COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnosti
                             "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
                             e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled));
         }
+"""
+COMPOSITOR_INTERCEPT_NEW = """        // Helium: compositor touch intercept diagnostics.
+        boolean intercepted = mLayoutManager != null
+                && mLayoutManager.onInterceptMotionEvent(e, mIsKeyboardShowing, EventType.TOUCH);
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            android.util.Log.i(
+                    "HeliumCompositorTouch",
+                    String.format(
+                            "intercept down raw=%.1f,%.1f local=%.1f,%.1f intercepted=%b layout=%b",
+                            e.getRawX(), e.getRawY(), e.getX(), e.getY(), intercepted,
+                            mLayoutManager != null));
+        }
+        return intercepted;
+"""
+COMPOSITOR_CONSUME_MARKER = "Helium: compositor touch consume diagnostics."
+COMPOSITOR_CONSUME_NEW = """        // Helium: compositor touch consume diagnostics.
+        boolean consumed = mLayoutManager != null && mLayoutManager.onTouchEvent(e);
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            android.util.Log.i(
+                    "HeliumCompositorTouch",
+                    String.format(
+                            "consume down raw=%.1f,%.1f local=%.1f,%.1f consumed=%b",
+                            e.getRawX(), e.getRawY(), e.getX(), e.getY(), consumed));
+        }
+"""
+COMPOSITOR_INTERCEPT_OLD = """        return mLayoutManager.onInterceptMotionEvent(e, mIsKeyboardShowing, EventType.TOUCH);
+"""
+COMPOSITOR_CONSUME_OLD = """        boolean consumed = mLayoutManager != null && mLayoutManager.onTouchEvent(e);
+        mEventOffsetHandler.onTouchEvent(e);
 """
 COMPOSITOR_TOUCH_PATH = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java")
 STRIP_MANAGER = Path(
@@ -1200,6 +1230,21 @@ def patch_source(root: Path) -> bool:
                 if duplicate_start >= 0:
                     compositor_text = compositor_text[:duplicate_start] + compositor_text[method_start:]
                     method_start = duplicate_start
+            intercept_anchor = "        return mLayoutManager.onInterceptMotionEvent(e, mIsKeyboardShowing, EventType.TOUCH);\n"
+            if COMPOSITOR_INTERCEPT_MARKER not in compositor_text:
+                if intercept_anchor not in compositor_text:
+                    print(f"DEBUG PATCH ERROR: compositor intercept anchor missing: {compositor_path}", file=sys.stderr)
+                else:
+                    compositor_text = compositor_text.replace(intercept_anchor, COMPOSITOR_INTERCEPT_NEW, 1)
+                    changed = True
+            consume_anchor = "        boolean consumed = mLayoutManager != null && mLayoutManager.onTouchEvent(e);\n"
+            if COMPOSITOR_CONSUME_MARKER not in compositor_text:
+                consume_start = compositor_text.find(consume_anchor)
+                if consume_start < 0:
+                    print(f"DEBUG PATCH ERROR: compositor consume anchor missing: {compositor_path}", file=sys.stderr)
+                else:
+                    compositor_text = compositor_text[:consume_start] + COMPOSITOR_CONSUME_NEW + compositor_text[consume_start + len(consume_anchor):]
+                    changed = True
             handled_anchor = "        boolean handled = super.dispatchTouchEvent(e);\n"
             method_start = compositor_text.rfind(method_token)
             handled_start = compositor_text.find(handled_anchor, method_start)
