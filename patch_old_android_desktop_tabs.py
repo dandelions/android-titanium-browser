@@ -1177,6 +1177,14 @@ def patch_source(root: Path) -> bool:
         changed = True
 
         changed = True
+    old_marked_hit = "e.getY() / mDensity - mBottomTabStripYOffsetDp"
+    if old_marked_hit in manager_text:
+        manager_text = manager_text.replace(
+            old_marked_hit,
+            "e.getY() / mDensity + mBottomTabStripWindowTopDp",
+            1,
+        )
+        changed = True
     if "mTopPadding, mWidth - mRightPadding, eventBottom" in manager_text:
         manager_text = manager_text.replace(
             "mTopPadding, mWidth - mRightPadding, eventBottom",
