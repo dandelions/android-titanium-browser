@@ -2,6 +2,7 @@
 """Expose address-bar settings and optional tab-strip hiding on old-android."""
 
 from pathlib import Path
+import re
 import sys
 
 
@@ -324,7 +325,8 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
         if (bottomHit) return true;
         return e.getY() <= tabStripHeight;"""
 COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
-COMPOSITOR_TOUCH_NEW = """        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnostics.
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             android.util.Log.i(
                     "HeliumCompositorTouch",
                     "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
@@ -1181,16 +1183,33 @@ def patch_source(root: Path) -> bool:
     compositor_path = root / COMPOSITOR_TOUCH_PATH
     if compositor_path.is_file():
         compositor_text = compositor_path.read_text(encoding="utf-8")
-        if COMPOSITOR_TOUCH_MARKER not in compositor_text:
-            anchor = "        boolean handled = super.dispatchTouchEvent(e);\n"
-            if anchor not in compositor_text:
-                print(f"DEBUG PATCH ERROR: compositor dispatch anchor missing: {compositor_path}", file=sys.stderr)
-            else:
-                compositor_text = compositor_text.replace(
-                    anchor, anchor + COMPOSITOR_TOUCH_NEW, 1
+        method_token = "    public boolean dispatchTouchEvent(MotionEvent e) {"
+        method_starts = [m.start() for m in re.finditer(re.escape(method_token), compositor_text)]
+        method_start = method_starts[-1] if method_starts else -1
+        if method_start < 0:
+            print(f"DEBUG PATCH ERROR: compositor dispatch method missing: {compositor_path}", file=sys.stderr)
+        else:
+            if len(method_starts) > 1:
+                duplicate_start = compositor_text.rfind(
+                    "    @Override\n    // Helium: compositor touch dispatch diagnostics.\n",
+                    0,
+                    method_start,
                 )
-                compositor_path.write_text(compositor_text, encoding="utf-8")
-                changed = True
+                if duplicate_start >= 0:
+                    compositor_text = compositor_text[:duplicate_start] + compositor_text[method_start:]
+                    method_start = duplicate_start
+                    changed = True
+            if COMPOSITOR_TOUCH_MARKER not in compositor_text:
+                handled_anchor = "        boolean handled = super.dispatchTouchEvent(e);\n"
+                method_start = compositor_text.rfind(method_token)
+                handled_start = compositor_text.find(handled_anchor, method_start)
+                if handled_start < 0:
+                    print(f"DEBUG PATCH ERROR: compositor handled anchor missing: {compositor_path}", file=sys.stderr)
+                else:
+                    compositor_text = compositor_text[:handled_start + len(handled_anchor)] + COMPOSITOR_TOUCH_NEW + compositor_text[handled_start + len(handled_anchor):]
+                    changed = True
+        if compositor_text != compositor_path.read_text(encoding="utf-8"):
+            compositor_path.write_text(compositor_text, encoding="utf-8")
     return changed
 
 
