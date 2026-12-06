@@ -580,7 +580,7 @@ STRIP_VISIBILITY_NEW = """    // Helium: keep the bottom tab strip visible acros
             if (mEventFilter != null && isOldAndroidTabStripInteractive()) {
                 mEventFilter.setEventArea(mStripFilterArea);
             }
-            return (state & StripVisibilityState.OBSCURED) == 0;
+            return true;
         }
         return (state & StripVisibilityState.OBSCURED) == 0;
     }
@@ -599,8 +599,7 @@ STRIP_INTERACTIVE_METHOD = """    // Helium: bottom-toolbar tabs remain interact
             return false;
         }
         return (state
-                        & (StripVisibilityState.OBSCURED
-                                | StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION
+                        & (StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION
                                 | StripVisibilityState.HIDDEN_BY_FADE))
                 == 0;
     }
