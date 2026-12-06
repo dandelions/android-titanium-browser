@@ -30,6 +30,7 @@ import org.chromium.base.DeviceInfo;
             patch.ADDRESS_BAR_XML: patch.XML_ANCHOR,
             patch.ADDRESS_BAR_PREFERENCE: patch.ADDRESS_BAR_SET_OLD,
             patch.POSITION_CONTROLLER: patch.POSITION_OLD,
+            patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BOTTOM_HIT_OLD,
             patch.TOOLBAR_MANAGER: """import android.content.SharedPreferences;
 
 public class ToolbarManager
@@ -138,6 +139,9 @@ public class ToolbarManager
             self.assertIn("mTopPadding + eventTop", strip_manager)
             self.assertIn("eventBottom + eventTop", strip_manager)
             self.assertIn("mScrollableStripHeight > 0", strip_manager)
+            toolbar_container = (root / patch.TOOLBAR_CONTAINER).read_text()
+            self.assertIn("eventY >= top && eventY < top + tabStripHeight", toolbar_container)
+            self.assertNotIn("eventY >= bottom - tabStripHeight", toolbar_container)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)

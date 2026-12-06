@@ -309,7 +309,7 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
         int top = location[1];
         int bottom = top + getHeight();
         int eventY = (int) e.getRawY();
-        boolean bottomHit = eventY >= bottom - tabStripHeight && eventY < bottom;
+        boolean bottomHit = eventY >= top && eventY < top + tabStripHeight;
         Log.i(
                 "HeliumToolbarTouch",
                 "down=%b rawY=%d localY=%.1f containerTop=%d bottom=%d height=%d tabHeight=%d bottomHit=%b",
@@ -321,7 +321,7 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
                 getHeight(),
                 tabStripHeight,
                 bottomHit);
-        // Helium: bottom toolbar tab strip is drawn at the lower edge of the container.
+        // Helium: the bottom toolbar's tab strip is drawn at the container's top edge.
         if (bottomHit) return true;
         return e.getY() <= tabStripHeight;"""
 COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
@@ -820,6 +820,59 @@ STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to t
 """
 STRIP_EVENT_LEGACY_BOUNDS = """        mStripFilterArea.set(
                 mLeftPadding, mTopPadding, mWidth - mRightPadding, eventBottom);"""
+STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
+    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
+        float yOffsetDp = yOffsetPx / mDensity;
+        mBottomTabStripYOffsetDp = yOffsetDp;
+        onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
+        float visibleHeightDp = visibleHeightPx / mDensity;
+"""
+STRIP_MANAGER_NORMALIZED_MARKER = "Helium: normalize bottom tab strip touch routing."
+STRIP_MANAGER_NORMALIZED_FILTER = """        // Helium: normalize bottom tab strip touch routing.
+        mEventFilter =
+                new AreaMotionEventFilter(context, mTabStripEventHandler, null, false, false) {
+                    @Override
+                    protected boolean isMotionEventInArea(MotionEvent e) {
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        boolean inArea =
+                                bottomToolbar
+                                        && mScrollableStripHeight > 0
+                                        ? mStripFilterArea.contains(
+                                                e.getX() / mDensity,
+                                                e.getY() / mDensity)
+                                        : super.isMotionEventInArea(e);
+                        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                            Log.i(
+                                    "TabStripLayer",
+                                    "old-android event down x=%.1f y=%.1f inArea=%b rect=%.1f,%.1f,%.1f,%.1f",
+                                    e.getX() / mDensity,
+                                    e.getY() / mDensity,
+                                    inArea,
+                                    mStripFilterArea.left,
+                                    mStripFilterArea.top,
+                                    mStripFilterArea.right,
+                                    mStripFilterArea.bottom);
+                        }
+                        if (inArea) return true;
+
+                        // Allow right-clicks in empty spaces of the tab strip (e.g., top/side
+                        // paddings) to be intercepted by the tab strip to show the context menu.
+                        // Regular touch events in these regions should still fall through to the
+                        // OS for window dragging.
+                        if (e.getButtonState() == MotionEvent.BUTTON_SECONDARY) {
+                            float x = e.getX() / mDensity;
+                            float y = e.getY() / mDensity;
+                            if (x >= 0 && x <= mWidth && y >= 0 && y <= mStripFilterArea.bottom) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                };
+
+"""
 STRIP_EVENT_OFFSET_BOUNDS = """        float eventTop = bottomToolbar ? mBottomTabStripYOffsetDp : 0;
         mStripFilterArea.set(
                 mLeftPadding,
@@ -850,7 +903,7 @@ STRING_MARKER = "IDS_HIDE_DESKTOP_TAB_STRIP_TITLE"
 
 
 def replace_once(text: str, old: str, new: str, path: Path, marker: str) -> tuple[str, bool]:
-    if marker in text:
+    if marker in text or new in text:
         return text, False
     if text.count(old) != 1:
         raise SystemExit(f"Expected one patch anchor in {path}: {marker}")
@@ -988,6 +1041,37 @@ def patch_source(root: Path) -> bool:
     manager_upgrade_path = root / TOOLBAR_MANAGER
     manager_upgrade_text = manager_upgrade_path.read_text(encoding="utf-8")
     manager_changed = False
+    strip_upgrade_path = root / STRIP_MANAGER
+    strip_upgrade_text = strip_upgrade_path.read_text(encoding="utf-8")
+    strip_changed = False
+    if STRIP_MANAGER_NORMALIZED_MARKER not in strip_upgrade_text:
+        filter_pattern = (
+            r"(?ms)^        mEventFilter =\n"
+            r"                new AreaMotionEventFilter\(context, mTabStripEventHandler, null, false, false\) \{.*?"
+            r"^                \};\n\n        mIsHeaderCustomizationSupported ="
+        )
+        normalized_filter = STRIP_MANAGER_NORMALIZED_FILTER + "        mIsHeaderCustomizationSupported ="
+        strip_upgrade_text, filter_count = re.subn(
+            filter_pattern, normalized_filter, strip_upgrade_text, count=1
+        )
+        if filter_count:
+            strip_changed = True
+    if "    private float mBottomTabStripWindowTopDp;\n" in strip_upgrade_text:
+        strip_upgrade_text = strip_upgrade_text.replace(
+            "    private float mBottomTabStripWindowTopDp;\n", "", 1
+        )
+        strip_changed = True
+    duplicate_position_update = """        mBottomTabStripYOffsetDp = yOffsetDp;
+        int[] location = new int[2];
+        mControlContainer.getLocationOnScreen(location);
+        mBottomTabStripWindowTopDp = location[1] / mDensity;
+        onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
+"""
+    if duplicate_position_update in strip_upgrade_text:
+        strip_upgrade_text = strip_upgrade_text.replace(duplicate_position_update, "", 1)
+        strip_changed = True
+    if strip_changed:
+        strip_upgrade_path.write_text(strip_upgrade_text, encoding="utf-8")
     if MANAGER_SUPPRESS_COORDINATOR_OLD in manager_upgrade_text:
         manager_upgrade_text = manager_upgrade_text.replace(
             MANAGER_SUPPRESS_COORDINATOR_OLD, MANAGER_SUPPRESS_COORDINATOR_NEW, 1
