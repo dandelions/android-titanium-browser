@@ -329,8 +329,9 @@ COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnosti
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             android.util.Log.i(
                     "HeliumCompositorTouch",
-                    "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
-                    e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled);
+                    String.format(
+                            "dispatch down raw=%.1f,%.1f local=%.1f,%.1f handled=%b",
+                            e.getRawX(), e.getRawY(), e.getX(), e.getY(), handled));
         }
 """
 COMPOSITOR_TOUCH_PATH = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java")
