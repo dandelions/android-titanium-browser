@@ -2,7 +2,6 @@
 """Expose address-bar settings and optional tab-strip hiding on old-android."""
 
 from pathlib import Path
-import re
 import sys
 
 
@@ -621,19 +620,19 @@ STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in s
 STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
-                        float eventX = e.getX() / mDensity;
-                        float eventY = e.getY() / mDensity + mBottomTabStripWindowTopDp;
                         boolean inArea =
                                 bottomToolbar
                                         && mScrollableStripHeight > 0
-                                        ? mStripFilterArea.contains(eventX, eventY)
+                                        ? mStripFilterArea.contains(
+                                                e.getX() / mDensity,
+                                                e.getY() / mDensity)
                                         : super.isMotionEventInArea(e);
                         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             Log.i(
                                     "TabStripLayer",
                                     "old-android event down x=%.1f y=%.1f inArea=%b rect=%.1f,%.1f,%.1f,%.1f",
-                                    eventX,
-                                    eventY,
+                                    e.getX() / mDensity,
+                                    e.getY() / mDensity,
                                     inArea,
                                     mStripFilterArea.left,
                                     mStripFilterArea.top,
@@ -733,12 +732,9 @@ STRIP_POSITION_OFFSET_OLD = """    public void onLayerYOffsetChanged(int yOffset
 STRIP_POSITION_OFFSET_NEW = """    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
         float yOffsetDp = yOffsetPx / mDensity;
         mBottomTabStripYOffsetDp = yOffsetDp;
-        int[] location = new int[2];
-        mControlContainer.getLocationOnScreen(location);
-        mBottomTabStripWindowTopDp = location[1] / mDensity;
         onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
 """
-STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n    private float mBottomTabStripWindowTopDp;\n"
+STRIP_POSITION_FIELD = "    private float mBottomTabStripYOffsetDp;\n"
 STRIP_POSITION_FIELD_ANCHOR = "    private float mLastVisibleViewportOffsetY;\n"
 STRIP_EVENT_NEW = """        // Helium: confine bottom-toolbar strip events to the visible tab strip.
         boolean bottomToolbar =
@@ -1125,63 +1121,10 @@ def patch_source(root: Path) -> bool:
         if old_text in manager_text:
             manager_text = manager_text.replace(old_text, new_text, 1)
             changed = True
-    if "private float mBottomTabStripWindowTopDp;" not in manager_text:
-        field_anchor = "    private float mBottomTabStripYOffsetDp;\n"
-        if field_anchor not in manager_text:
-            raise SystemExit(f"Tab window offset field anchor not found in {manager_path}")
+    if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
         manager_text = manager_text.replace(
-            field_anchor, field_anchor + "    private float mBottomTabStripWindowTopDp;\n", 1
-        )
-        changed = True
-    method_start = manager_text.find("    @Override\n    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {")
-    if method_start >= 0:
-        method_end = manager_text.find("\n    @Override\n    public void onFadeTransitionRequested", method_start)
-        if method_end < 0:
-            method_end = manager_text.find("\n    public void onFadeTransitionRequested", method_start)
-        if method_end >= 0:
-            replacement = """    @Override
-    public void onLayerYOffsetChanged(int yOffsetPx, int visibleHeightPx) {
-        float yOffsetDp = yOffsetPx / mDensity;
-        mBottomTabStripYOffsetDp = yOffsetDp;
-        int[] location = new int[2];
-        mControlContainer.getLocationOnScreen(location);
-        mBottomTabStripWindowTopDp = location[1] / mDensity;
-        onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
-        float visibleHeightDp = visibleHeightPx / mDensity;
-
-        // If yOffset does not change (e.g. other layers are moving), no need to push for update.
-        if (mSceneLayerYOffset != yOffsetDp || mSceneLayerVisibleHeight != visibleHeightDp) {
-            mSceneLayerYOffset = yOffsetDp;
-            mSceneLayerVisibleHeight = visibleHeightDp;
-            pushAndUpdateStrip(mSceneLayerYOffset, mSceneLayerVisibleHeight);
-        }
-    }
-"""
-            updated_manager_text = manager_text[:method_start] + replacement + manager_text[method_end:]
-            if updated_manager_text != manager_text:
-                manager_text = updated_manager_text
-                changed = True
-    if "e.getY() / mDensity - mBottomTabStripYOffsetDp" in manager_text:
-        manager_text = re.sub(
-            r"(?m)\s*boolean inArea =\n\s*bottomToolbar\n\s*&& mScrollableStripHeight > 0\n\s*\? mStripFilterArea\.contains\(\s*e\.getX\(\) / mDensity, e\.getY\(\) / mDensity - mBottomTabStripYOffsetDp\)\n\s*: super\.isMotionEventInArea\(e\);",
-            """                        float eventX = e.getX() / mDensity;
-                        float eventY = e.getY() / mDensity + mBottomTabStripWindowTopDp;
-                        boolean inArea =
-                                bottomToolbar
-                                        && mScrollableStripHeight > 0
-                                        ? mStripFilterArea.contains(eventX, eventY)
-                                        : super.isMotionEventInArea(e);""",
-            manager_text,
-            count=1,
-        )
-        changed = True
-
-        changed = True
-    old_marked_hit = "e.getY() / mDensity - mBottomTabStripYOffsetDp"
-    if old_marked_hit in manager_text:
-        manager_text = manager_text.replace(
-            old_marked_hit,
-            "e.getY() / mDensity + mBottomTabStripWindowTopDp",
+            "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
+            "bottomToolbar\n                                        && mScrollableStripHeight > 0",
             1,
         )
         changed = True
@@ -1192,7 +1135,7 @@ def patch_source(root: Path) -> bool:
             1,
         )
         changed = True
-
+    if "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)" in manager_text:
         manager_text = manager_text.replace(
             "e.getX() / mDensity, e.getY() / mDensity - mBottomTabStripYOffsetDp)",
             "e.getX() / mDensity, e.getY() / mDensity)",
@@ -1213,26 +1156,7 @@ def patch_source(root: Path) -> bool:
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
     if (root / TOOLBAR_CONTAINER).is_file():
-        toolbar_container_path = root / TOOLBAR_CONTAINER
-        toolbar_container_text = toolbar_container_path.read_text(encoding="utf-8")
-        if (
-            TOOLBAR_BOTTOM_HIT_MARKER not in toolbar_container_text
-            and TOOLBAR_BOTTOM_HIT_NEW in toolbar_container_text
-        ):
-            toolbar_container_path.write_text(
-                toolbar_container_text.replace(
-                    TOOLBAR_BOTTOM_HIT_NEW,
-                    "        // " + TOOLBAR_BOTTOM_HIT_MARKER + "\n" + TOOLBAR_BOTTOM_HIT_NEW,
-                    1,
-                ),
-                encoding="utf-8",
-            )
-            changed = True
-        changed |= patch_file(
-            root,
-            TOOLBAR_CONTAINER,
-            ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),),
-        )
+        changed |= patch_file(root, TOOLBAR_CONTAINER, ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),))
     return changed
 
 
