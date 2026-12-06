@@ -1161,11 +1161,18 @@ def patch_source(root: Path) -> bool:
             if updated_manager_text != manager_text:
                 manager_text = updated_manager_text
                 changed = True
-    if "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0" in manager_text:
-        manager_text = manager_text.replace(
-            "bottomToolbar\n                                        && !mTabStripObscured\n                                        && mScrollableStripHeight > 0",
-            "bottomToolbar\n                                        && mScrollableStripHeight > 0",
-            1,
+    if "e.getY() / mDensity - mBottomTabStripYOffsetDp" in manager_text:
+        manager_text = re.sub(
+            r"(?m)\s*boolean inArea =\n\s*bottomToolbar\n\s*&& mScrollableStripHeight > 0\n\s*\? mStripFilterArea\.contains\(\s*e\.getX\(\) / mDensity, e\.getY\(\) / mDensity - mBottomTabStripYOffsetDp\)\n\s*: super\.isMotionEventInArea\(e\);",
+            """                        float eventX = e.getX() / mDensity;
+                        float eventY = e.getY() / mDensity + mBottomTabStripWindowTopDp;
+                        boolean inArea =
+                                bottomToolbar
+                                        && mScrollableStripHeight > 0
+                                        ? mStripFilterArea.contains(eventX, eventY)
+                                        : super.isMotionEventInArea(e);""",
+            manager_text,
+            count=1,
         )
         changed = True
 
