@@ -1123,13 +1123,26 @@ def patch_source(root: Path) -> bool:
             manager_text = manager_text.replace(STRIP_VISIBILITY_OLD, STRIP_VISIBILITY_NEW, 1)
         else:
             raise SystemExit(f"Tab strip scene visibility anchor not found in {manager_path}")
-        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
+    if "            return (state & StripVisibilityState.OBSCURED) == 0;\n        }\n        return (state & StripVisibilityState.OBSCURED) == 0;" in manager_text:
+        manager_text = manager_text.replace(
+            "            return (state & StripVisibilityState.OBSCURED) == 0;\n        }\n        return (state & StripVisibilityState.OBSCURED) == 0;",
+            "            return true;\n        }\n        return (state & StripVisibilityState.OBSCURED) == 0;",
+            1,
+        )
         changed = True
     if "isOldAndroidTabStripInteractive() ? mStripFilterArea : null" not in manager_text:
         if STRIP_INTERACTIVE_OBSERVER_OLD not in manager_text:
             raise SystemExit(f"Tab strip interactive observer anchor not found in {manager_path}")
         manager_text = manager_text.replace(
             STRIP_INTERACTIVE_OBSERVER_OLD, STRIP_INTERACTIVE_OBSERVER_NEW, 1
+        )
+        changed = True
+    if "private boolean isOldAndroidTabStripInteractive()" in manager_text and "StripVisibilityState.OBSCURED\n                                | StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION" in manager_text:
+        manager_text = manager_text.replace(
+            "StripVisibilityState.OBSCURED\n                                | StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION",
+            "StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION",
+            1,
         )
         changed = True
     if "private boolean isOldAndroidTabStripInteractive()" not in manager_text:
