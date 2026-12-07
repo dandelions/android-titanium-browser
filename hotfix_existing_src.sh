@@ -26,7 +26,13 @@ if [ -n "$(git -C "$SCRIPT_DIR/vanadium" status --porcelain)" ]; then
     exit 1
 fi
 
-TARGET_VERSION="$(grep -m1 -o '[0-9]\+\(\.[0-9]\+\)\{3\}' "$VERSION_ARGS" || true)"
+if [ -n "${CHROMIUM_VERSION:-}" ]; then
+    TARGET_VERSION="$CHROMIUM_VERSION"
+elif [ -n "${VERSION:-}" ]; then
+    TARGET_VERSION="$VERSION"
+else
+    TARGET_VERSION="$(grep -m1 -o '[0-9]\+\(\.[0-9]\+\)\{3\}' "$VERSION_ARGS" || true)"
+fi
 
 if [ ! -d "$SRC_DIR" ]; then
     echo "Chromium source directory not found: $SRC_DIR" >&2
