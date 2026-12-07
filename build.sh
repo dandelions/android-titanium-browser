@@ -673,7 +673,8 @@ if [ "$SKIP_SYSTEM_DEPS" != "1" ]; then
     sudo apt-get update
     sudo apt-get install -y libgcc-s1:i386
 fi
-mkdir -p "$OUT_DIR_ARM" "$OUT_DIR_ARM64" out/tmp out/release
+RELEASE_DIR="$SCRIPT_DIR/chromium/src/out/release"
+mkdir -p "$OUT_DIR_ARM" "$OUT_DIR_ARM64" out/tmp "$RELEASE_DIR"
 echo "Build options: BUILD_ARM=$BUILD_ARM BUILD_ARM64=$BUILD_ARM64 BUILD_AAB=$BUILD_AAB BUILD_VERSION_INCREMENT=$BUILD_VERSION_INCREMENT NINJA_JOBS=${NINJA_JOBS:-auto} OUTPUT_PREFIX=$OUTPUT_VERSION_PREFIX OUT_DIR_ARM=$OUT_DIR_ARM OUT_DIR_ARM64=$OUT_DIR_ARM64"
 
 if [ "$BUILD_ARM" = "1" ]; then
@@ -704,25 +705,25 @@ export ANDROID_HOME=$PWD/third_party/android_sdk/public
 release_outputs=""
 if [ "$BUILD_ARM" = "1" ]; then
     if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
-        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
-    elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+    elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
     fi
 fi
 if [ "$BUILD_ARM64" = "1" ]; then
     if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
-        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
-    elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+    elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
     fi
     if [ "$BUILD_AAB" = "1" ]; then
         if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
-            sign_aab "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
-            release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
-        elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
-            release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+            sign_aab "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+            release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+        elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
+            release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
         fi
     fi
 fi
@@ -731,13 +732,13 @@ ls -lh $release_outputs
 
 if [ -n "$release_outputs" ]; then
     mkdir -p out/release
-    marker="out/release/.last_build_outputs"
+    marker="$RELEASE_DIR/.last_build_outputs"
     tmp_marker=$(mktemp)
     if [ "${RESET_BUILD_OUTPUTS:-0}" != "1" ] && [ -f "$marker" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
             bname=$(basename "$line")
             [ -n "$bname" ] || continue
-            [ -f "out/release/$bname" ] || continue
+            [ -f "$RELEASE_DIR/$bname" ] || continue
             case "$bname" in
                 "$VERSION"*) ;;
                 *) continue ;;
