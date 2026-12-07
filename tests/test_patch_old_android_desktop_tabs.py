@@ -62,7 +62,10 @@ public class ToolbarManager
                 + patch.TABSTRIP_BOTTOM_OLD
             ),
             patch.STRIP_MANAGER: (
-                patch.STRIP_VISIBILITY_OLD
+                patch.STRIP_MANAGER_NORMALIZED_FILTER
+                + patch.STRIP_EVENT_TOUCH_LOCAL_METHOD
+                + "                };\n\n        mIsHeaderCustomizationSupported ="
+                + patch.STRIP_VISIBILITY_OLD
                 + patch.STRIP_POSITION_FIELD_ANCHOR
                 + "    private float mSceneLayerYOffset;\n"
                 + patch.STRIP_POSITION_OFFSET_OLD
@@ -150,6 +153,9 @@ public class ToolbarManager
             self.assertIn("findViewById(R.id.tab_switcher_button)", toolbar_container)
             self.assertIn("tabButtonHit=%b", toolbar_container)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
+            self.assertIn("dispatch bottom tab strip events in strip-local coordinates", strip_manager)
+            self.assertIn("e.offsetLocation(0, -offsetPx);", strip_manager)
+            self.assertIn("return super.onTouchEventInternal(e);", strip_manager)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)

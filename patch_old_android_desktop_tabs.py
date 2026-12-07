@@ -944,6 +944,23 @@ STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
         float visibleHeightDp = visibleHeightPx / mDensity;
 """
 STRIP_MANAGER_NORMALIZED_MARKER = "Helium: normalize bottom tab strip touch routing."
+STRIP_EVENT_TOUCH_LOCAL_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
+STRIP_EVENT_TOUCH_LOCAL_METHOD = """                    // Helium: dispatch bottom tab strip events in strip-local coordinates.
+                    @Override
+                    public boolean onTouchEventInternal(MotionEvent e) {
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+                        if (offsetPx == 0) return super.onTouchEventInternal(e);
+                        e.offsetLocation(0, -offsetPx);
+                        try {
+                            return super.onTouchEventInternal(e);
+                        } finally {
+                            e.offsetLocation(0, offsetPx);
+                        }
+                    }
+"""
 STRIP_MANAGER_NORMALIZED_FILTER = """        // Helium: normalize bottom tab strip touch routing.
         mEventFilter =
                 new AreaMotionEventFilter(context, mTabStripEventHandler, null, false, false) {
@@ -985,6 +1002,21 @@ STRIP_MANAGER_NORMALIZED_FILTER = """        // Helium: normalize bottom tab str
                             }
                         }
                         return false;
+                    }
+
+                    @Override
+                    public boolean onTouchEventInternal(MotionEvent e) {
+                        boolean bottomToolbar =
+                                mBrowserControlsStateProvider.getControlsPosition()
+                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+                        float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
+                        if (offsetPx == 0) return super.onTouchEventInternal(e);
+                        e.offsetLocation(0, -offsetPx);
+                        try {
+                            return super.onTouchEventInternal(e);
+                        } finally {
+                            e.offsetLocation(0, offsetPx);
+                        }
                     }
                 };
 
@@ -1188,6 +1220,17 @@ def patch_source(root: Path) -> bool:
     if duplicate_position_update in strip_upgrade_text:
         strip_upgrade_text = strip_upgrade_text.replace(duplicate_position_update, "", 1)
         strip_changed = True
+    if STRIP_EVENT_TOUCH_LOCAL_MARKER not in strip_upgrade_text:
+        method_anchor = "                    }\n                };\n\n        mIsHeaderCustomizationSupported ="
+        if method_anchor in strip_upgrade_text:
+            strip_upgrade_text = strip_upgrade_text.replace(
+                method_anchor,
+                "                    }\n\n"
+                + STRIP_EVENT_TOUCH_LOCAL_METHOD
+                + "                };\n\n        mIsHeaderCustomizationSupported =",
+                1,
+            )
+            strip_changed = True
     if strip_changed:
         strip_upgrade_path.write_text(strip_upgrade_text, encoding="utf-8")
     if MANAGER_SUPPRESS_COORDINATOR_OLD in manager_upgrade_text:
