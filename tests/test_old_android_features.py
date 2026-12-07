@@ -47,6 +47,13 @@ class OldAndroidFeatureConfigurationTest(unittest.TestCase):
         self.assertNotIn('"$WINDOW_OPEN_TRAITS"', required_files)
         self.assertIn('if [ -f "$WINDOW_OPEN_TRAITS" ]; then', hotfix)
 
+    def test_hotfix_uses_explicit_version_for_new_vanadium(self):
+        hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
+        self.assertIn('if [ -n "${CHROMIUM_VERSION:-}" ]; then', hotfix)
+        self.assertIn('TARGET_VERSION="$CHROMIUM_VERSION"', hotfix)
+        self.assertIn('TARGET_VERSION="$VERSION"', hotfix)
+        self.assertIn('TARGET_VERSION="$(grep -m1 -o', hotfix)
+
     def test_hotfixes_require_extension_and_bottom_toolbar_markers(self):
         for name in ("patch.sh", "hotfix_existing_src.sh"):
             with self.subTest(script=name):
