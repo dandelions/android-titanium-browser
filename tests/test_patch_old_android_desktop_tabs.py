@@ -30,7 +30,7 @@ import org.chromium.base.DeviceInfo;
             patch.ADDRESS_BAR_XML: patch.XML_ANCHOR,
             patch.ADDRESS_BAR_PREFERENCE: patch.ADDRESS_BAR_SET_OLD,
             patch.POSITION_CONTROLLER: patch.POSITION_OLD,
-            patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BOTTOM_HIT_OLD,
+            patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD + patch.TOOLBAR_BOTTOM_HIT_OLD,
             patch.TOOLBAR_MANAGER: """import android.content.SharedPreferences;
 
 public class ToolbarManager
@@ -142,6 +142,13 @@ public class ToolbarManager
             toolbar_container = (root / patch.TOOLBAR_CONTAINER).read_text()
             self.assertIn("eventY >= top && eventY < top + tabStripHeight", toolbar_container)
             self.assertNotIn("eventY >= bottom - tabStripHeight", toolbar_container)
+            self.assertIn("private boolean mIsTabSwitcherButtonGesture;", toolbar_container)
+            self.assertIn("mIsTabSwitcherButtonGesture = isOnTabSwitcherButton(e);", toolbar_container)
+            self.assertIn("if (tabSwitcherButtonGesture) return false;", toolbar_container)
+            self.assertIn("boolean tabSwitcherButtonHit = bottomHit && isOnTabSwitcherButton(e);", toolbar_container)
+            self.assertIn("if (bottomHit && !tabSwitcherButtonHit) return true;", toolbar_container)
+            self.assertIn("findViewById(R.id.tab_switcher_button)", toolbar_container)
+            self.assertIn("tabButtonHit=%b", toolbar_container)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)
@@ -149,6 +156,23 @@ public class ToolbarManager
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn("requestLayout", manager)
             self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])
+            self.assertFalse(patch.patch_source(root))
+
+    def test_migrates_marked_legacy_toolbar_hit_test(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_sources(root)
+            patch.patch_source(root)
+            container_path = root / patch.TOOLBAR_CONTAINER
+            current = container_path.read_text(encoding="utf-8")
+            legacy = current.replace(patch.TOOLBAR_BOTTOM_HIT_NEW, patch.TOOLBAR_BOTTOM_HIT_LEGACY, 1)
+            container_path.write_text(legacy, encoding="utf-8")
+
+            self.assertTrue(patch.patch_source(root))
+            upgraded = container_path.read_text(encoding="utf-8")
+            self.assertIn("mIsTabSwitcherButtonGesture = isOnTabSwitcherButton(e);", upgraded)
+            self.assertIn("eventY >= top && eventY < top + tabStripHeight", upgraded)
+            self.assertNotIn("eventY >= bottom - tabStripHeight", upgraded)
             self.assertFalse(patch.patch_source(root))
 
     def test_migrates_previous_container_root_hotfix(self):

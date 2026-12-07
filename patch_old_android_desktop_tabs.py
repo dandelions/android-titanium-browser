@@ -299,10 +299,17 @@ TOOLBAR_CONTAINER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarControlContainer.java"
 )
+TOOLBAR_BUTTON_GESTURE_MARKER = "Helium: preserve tab-count button touch sequence."
+TOOLBAR_BUTTON_GESTURE_OLD = """    private boolean mIsTabStripInputViewGesture;
+"""
+TOOLBAR_BUTTON_GESTURE_NEW = """    private boolean mIsTabStripInputViewGesture;
+    // Helium: preserve a tab-count button gesture for normal child dispatch.
+    private boolean mIsTabSwitcherButtonGesture;
+"""
 TOOLBAR_BOTTOM_HIT_MARKER = "Helium: bottom toolbar tab-strip hit testing."
 TOOLBAR_BOTTOM_HIT_OLD = """        int tabStripHeight = mToolbar.getTabStripHeight();
         return tabStripHeight != 0 && e.getY() <= tabStripHeight;"""
-TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHeight();
+TOOLBAR_BOTTOM_HIT_PREVIOUS = """        int tabStripHeight = mToolbar.getTabStripHeight();
         if (tabStripHeight == 0) return false;
         int[] location = new int[2];
         getLocationOnScreen(location);
@@ -323,7 +330,116 @@ TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHei
                 bottomHit);
         // Helium: the bottom toolbar's tab strip is drawn at the container's top edge.
         if (bottomHit) return true;
-        return e.getY() <= tabStripHeight;"""
+        return e.getY() <= tabStripHeight;
+    }
+
+    private boolean isOnTabSwitcherButton(MotionEvent e) {
+        View button = findViewById(R.id.tab_switcher_button);
+        if (button == null
+                || button.getVisibility() != VISIBLE
+                || !button.isShown()
+                || !button.isClickable()) {
+            return false;
+        }
+        int[] location = new int[2];
+        button.getLocationOnScreen(location);
+        boolean hit = e.getRawX() >= location[0]
+                && e.getRawX() < location[0] + button.getWidth()
+                && e.getRawY() >= location[1]
+                && e.getRawY() < location[1] + button.getHeight();
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            Log.i(
+                    "HeliumToolbarTouch",
+                    "tab-button raw=%.1f,%.1f rect=%d,%d,%d,%d hit=%b clickable=%b",
+                    e.getRawX(),
+                    e.getRawY(),
+                    location[0],
+                    location[1],
+                    button.getWidth(),
+                    button.getHeight(),
+                    hit,
+                    button.isClickable());
+        }
+        return hit;
+    }"""
+TOOLBAR_BOTTOM_HIT_LEGACY = """        int tabStripHeight = mToolbar.getTabStripHeight();
+        if (tabStripHeight == 0) return false;
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        int top = location[1];
+        int bottom = top + getHeight();
+        int eventY = (int) e.getRawY();
+        // Helium: bottom toolbar tab strip is drawn at the lower edge of the container.
+        if (eventY >= bottom - tabStripHeight && eventY < bottom) return true;
+        return e.getY() <= tabStripHeight;
+    }
+"""
+TOOLBAR_BOTTOM_HIT_NEW = """        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            mIsTabSwitcherButtonGesture = isOnTabSwitcherButton(e);
+        }
+        boolean tabSwitcherButtonGesture = mIsTabSwitcherButtonGesture;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            mIsTabSwitcherButtonGesture = false;
+        }
+        if (tabSwitcherButtonGesture) return false;
+
+        int tabStripHeight = mToolbar.getTabStripHeight();
+        if (tabStripHeight == 0) return false;
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        int top = location[1];
+        int bottom = top + getHeight();
+        int eventY = (int) e.getRawY();
+        boolean bottomHit = eventY >= top && eventY < top + tabStripHeight;
+        boolean tabSwitcherButtonHit = bottomHit && isOnTabSwitcherButton(e);
+        Log.i(
+                "HeliumToolbarTouch",
+                "down=%b rawY=%d localY=%.1f containerTop=%d bottom=%d height=%d tabHeight=%d bottomHit=%b tabButtonHit=%b",
+                e.getActionMasked() == MotionEvent.ACTION_DOWN,
+                eventY,
+                e.getY(),
+                top,
+                bottom,
+                getHeight(),
+                tabStripHeight,
+                bottomHit,
+                tabSwitcherButtonHit);
+        // Helium: the bottom toolbar's tab strip is drawn at the container's top edge. Keep the
+        // tab-count button in normal View dispatch so it can open the tab switcher.
+        if (bottomHit && !tabSwitcherButtonHit) return true;
+        return e.getY() <= tabStripHeight;
+    }
+
+    private boolean isOnTabSwitcherButton(MotionEvent e) {
+        View button = findViewById(R.id.tab_switcher_button);
+        if (button == null
+                || button.getVisibility() != VISIBLE
+                || !button.isShown()
+                || !button.isClickable()) {
+            return false;
+        }
+        int[] location = new int[2];
+        button.getLocationOnScreen(location);
+        boolean hit = e.getRawX() >= location[0]
+                && e.getRawX() < location[0] + button.getWidth()
+                && e.getRawY() >= location[1]
+                && e.getRawY() < location[1] + button.getHeight();
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            Log.i(
+                    "HeliumToolbarTouch",
+                    "tab-button raw=%.1f,%.1f rect=%d,%d,%d,%d hit=%b clickable=%b",
+                    e.getRawX(),
+                    e.getRawY(),
+                    location[0],
+                    location[1],
+                    button.getWidth(),
+                    button.getHeight(),
+                    hit,
+                    button.isClickable());
+        }
+        return hit;
+    }"""
 COMPOSITOR_TOUCH_MARKER = "Helium: compositor touch dispatch diagnostics."
 COMPOSITOR_INTERCEPT_MARKER = "Helium: compositor touch intercept diagnostics."
 COMPOSITOR_TOUCH_NEW = """        // Helium: compositor touch dispatch diagnostics.
@@ -903,7 +1019,9 @@ STRING_MARKER = "IDS_HIDE_DESKTOP_TAB_STRIP_TITLE"
 
 
 def replace_once(text: str, old: str, new: str, path: Path, marker: str) -> tuple[str, bool]:
-    if marker in text or new in text:
+    if new in text:
+        return text, False
+    if marker in text and old not in text:
         return text, False
     if text.count(old) != 1:
         raise SystemExit(f"Expected one patch anchor in {path}: {marker}")
@@ -1317,7 +1435,40 @@ def patch_source(root: Path) -> bool:
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
     if (root / TOOLBAR_CONTAINER).is_file():
-        changed |= patch_file(root, TOOLBAR_CONTAINER, ((TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, TOOLBAR_BOTTOM_HIT_MARKER),))
+        toolbar_container_path = root / TOOLBAR_CONTAINER
+        toolbar_container_text = toolbar_container_path.read_text(encoding="utf-8")
+        toolbar_container_original = toolbar_container_text
+        if TOOLBAR_BUTTON_GESTURE_MARKER not in toolbar_container_text:
+            toolbar_container_text, _ = replace_once(
+                toolbar_container_text,
+                TOOLBAR_BUTTON_GESTURE_OLD,
+                TOOLBAR_BUTTON_GESTURE_NEW,
+                toolbar_container_path,
+                TOOLBAR_BUTTON_GESTURE_MARKER,
+            )
+        if TOOLBAR_BOTTOM_HIT_PREVIOUS in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_BOTTOM_HIT_PREVIOUS, TOOLBAR_BOTTOM_HIT_NEW, 1
+            )
+        elif TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_BOTTOM_HIT_LEGACY, TOOLBAR_BOTTOM_HIT_NEW, 1
+            )
+        elif TOOLBAR_BOTTOM_HIT_MARKER in toolbar_container_text and TOOLBAR_BOTTOM_HIT_OLD in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, 1
+            )
+        elif TOOLBAR_BOTTOM_HIT_NEW not in toolbar_container_text:
+            toolbar_container_text, _ = replace_once(
+                toolbar_container_text,
+                TOOLBAR_BOTTOM_HIT_OLD,
+                TOOLBAR_BOTTOM_HIT_NEW,
+                toolbar_container_path,
+                TOOLBAR_BOTTOM_HIT_MARKER,
+            )
+        if toolbar_container_text != toolbar_container_original:
+            toolbar_container_path.write_text(toolbar_container_text, encoding="utf-8")
+            changed = True
     compositor_path = root / COMPOSITOR_TOUCH_PATH
     if compositor_path.is_file():
         compositor_text = compositor_path.read_text(encoding="utf-8")
