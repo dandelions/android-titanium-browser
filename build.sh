@@ -701,7 +701,8 @@ if [ "$SKIP_SYSTEM_DEPS" != "1" ]; then
     sudo apt-get update
     sudo apt-get install -y libgcc-s1:i386
 fi
-mkdir -p "$OUT_DIR_ARM" "$OUT_DIR_ARM64" out/tmp out/release
+RELEASE_DIR="$SCRIPT_DIR/chromium/src/out/release"
+mkdir -p "$OUT_DIR_ARM" "$OUT_DIR_ARM64" out/tmp "$RELEASE_DIR"
 echo "Build options: BUILD_ARM=$BUILD_ARM BUILD_ARM64=$BUILD_ARM64 BUILD_AAB=$BUILD_AAB BUILD_VERSION_INCREMENT=$BUILD_VERSION_INCREMENT NINJA_JOBS=${NINJA_JOBS:-auto} OUTPUT_PREFIX=$OUTPUT_VERSION_PREFIX OUT_DIR_ARM=$OUT_DIR_ARM OUT_DIR_ARM64=$OUT_DIR_ARM64"
 
 if [ "$BUILD_ARM" = "1" ]; then
@@ -732,20 +733,20 @@ export ANDROID_HOME=$PWD/third_party/android_sdk/public
 release_outputs=""
 if [ "$BUILD_ARM" = "1" ]; then
     if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
-        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
-    elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
+        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+    elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" ]; then
         if [ "${CAR_COMPAT:-0}" = "1" ] || [ "${DISABLE_V3_SIGNING:-0}" = "1" ]; then
             local_apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -n 1 || true)
             local_aapt=$(find "$ANDROID_HOME" -name aapt -o -name aapt2 2>/dev/null | sort | tail -n 1 || true)
             local needs_update=0
             if [ -n "$local_apksigner" ] && [ -x "$local_apksigner" ]; then
-                if ! "$local_apksigner" verify --verbose "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" 2>&1 | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"; then
+                if ! "$local_apksigner" verify --verbose "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" 2>&1 | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"; then
                     needs_update=1
                 fi
             fi
             if [ -n "$local_aapt" ] && [ -x "$local_aapt" ]; then
-                dump_info="$("$local_aapt" dump badging "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" 2>/dev/null || true)"
+                dump_info="$("$local_aapt" dump badging "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" 2>/dev/null || true)"
                 if ! echo "$dump_info" | grep -qE "minSdkVersion:'(24|28)'"; then
                     needs_update=1
                 fi
@@ -754,29 +755,29 @@ if [ "$BUILD_ARM" = "1" ]; then
                 fi
             fi
             if [ "$needs_update" = "1" ]; then
-                echo "Notice: Existing out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk needs manifest patch or V2 signature; updating in place..."
-                sign_apk "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+                echo "Notice: Existing $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk needs manifest patch or V2 signature; updating in place..."
+                sign_apk "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
             fi
         fi
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-armeabi-v7a.apk"
     fi
 fi
 if [ "$BUILD_ARM64" = "1" ]; then
     if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
-        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
-    elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
+        sign_apk "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+    elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" ]; then
         if [ "${CAR_COMPAT:-0}" = "1" ] || [ "${DISABLE_V3_SIGNING:-0}" = "1" ]; then
             local_apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort | tail -n 1 || true)
             local_aapt=$(find "$ANDROID_HOME" -name aapt -o -name aapt2 2>/dev/null | sort | tail -n 1 || true)
             local needs_update=0
             if [ -n "$local_apksigner" ] && [ -x "$local_apksigner" ]; then
-                if ! "$local_apksigner" verify --verbose "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" 2>&1 | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"; then
+                if ! "$local_apksigner" verify --verbose "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" 2>&1 | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"; then
                     needs_update=1
                 fi
             fi
             if [ -n "$local_aapt" ] && [ -x "$local_aapt" ]; then
-                dump_info="$("$local_aapt" dump badging "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" 2>/dev/null || true)"
+                dump_info="$("$local_aapt" dump badging "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" 2>/dev/null || true)"
                 if ! echo "$dump_info" | grep -qE "minSdkVersion:'(24|28)'"; then
                     needs_update=1
                 fi
@@ -785,18 +786,18 @@ if [ "$BUILD_ARM64" = "1" ]; then
                 fi
             fi
             if [ "$needs_update" = "1" ]; then
-                echo "Notice: Existing out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk needs manifest patch or V2 signature; updating in place..."
-                sign_apk "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+                echo "Notice: Existing $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk needs manifest patch or V2 signature; updating in place..."
+                sign_apk "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
             fi
         fi
-        release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+        release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
     fi
     if [ "$BUILD_AAB" = "1" ]; then
         if [ -s "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
-            sign_aab "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
-            release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
-        elif [ -s "out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
-            release_outputs="$release_outputs out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+            sign_aab "out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+            release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
+        elif [ -s "$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab" ]; then
+            release_outputs="$release_outputs $RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.aab"
         fi
     fi
 fi
@@ -805,13 +806,13 @@ ls -lh $release_outputs
 
 if [ -n "$release_outputs" ]; then
     mkdir -p out/release
-    marker="out/release/.last_build_outputs"
+    marker="$RELEASE_DIR/.last_build_outputs"
     tmp_marker=$(mktemp)
     if [ "${RESET_BUILD_OUTPUTS:-0}" != "1" ] && [ -f "$marker" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
             bname=$(basename "$line")
             [ -n "$bname" ] || continue
-            [ -f "out/release/$bname" ] || continue
+            [ -f "$RELEASE_DIR/$bname" ] || continue
             case "$bname" in
                 "$VERSION"*) ;;
                 *) continue ;;
