@@ -207,7 +207,6 @@ TAB_STRIP_HEIGHT_FORCE_OLD = """    void suppressTabStrip(boolean suppress) {
 TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transition refresh.
     void forceVisibilityRefresh() {
         mForceUpdateHeight = true;
-        mForceFadeInStrip = true;
         if (mTabStripTransitionDelegateSupplier.get() != null) {
             maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);
         } else {
@@ -1060,6 +1059,28 @@ def replace_once(text: str, old: str, new: str, path: Path, marker: str) -> tupl
     return text.replace(old, new, 1), True
 
 
+def normalize_strip_touch_routing(manager_text: str) -> tuple[str, bool]:
+    method_with_comment = STRIP_EVENT_TOUCH_LOCAL_METHOD
+    method_without_comment = method_with_comment.replace(
+        "                    // Helium: dispatch bottom tab strip events in strip-local coordinates.\n",
+        "",
+        1,
+    )
+    positions = [
+        position
+        for method in (method_with_comment, method_without_comment)
+        for position in [manager_text.find(method)]
+        if position >= 0
+    ]
+    if not positions:
+        return manager_text, False
+    insertion = min(positions)
+    normalized = manager_text.replace(method_with_comment, "")
+    normalized = normalized.replace(method_without_comment, "")
+    normalized = normalized[:insertion] + method_with_comment + normalized[insertion:]
+    return normalized, normalized != manager_text
+
+
 def patch_file(root: Path, relative: Path, changes: tuple[tuple[str, str, str], ...]) -> bool:
     path = root / relative
     if not path.is_file():
@@ -1172,6 +1193,10 @@ def patch_source(root: Path) -> bool:
         changed = True
     height_path = root / TAB_STRIP_HEIGHT_PATH
     height_text = height_path.read_text(encoding="utf-8")
+    if "mForceFadeInStrip = true;" in height_text:
+        height_text = height_text.replace("        mForceFadeInStrip = true;\n", "", 1)
+        height_path.write_text(height_text, encoding="utf-8")
+        changed = True
     if TAB_STRIP_FORCE_MARKER in coordinator_text and "forceVisibilityRefresh()" not in height_text:
         height_text = height_text.replace(TAB_STRIP_HEIGHT_FORCE_OLD, TAB_STRIP_HEIGHT_FORCE_NEW, 1)
         height_path.write_text(height_text, encoding="utf-8")
@@ -1472,6 +1497,15 @@ def patch_source(root: Path) -> bool:
         )
         changed = True
 
+    manager_text, normalized = normalize_strip_touch_routing(manager_text)
+    changed |= normalized
+    if "    private float mBottomTabStripYOffsetDp;" not in manager_text:
+        manager_text = manager_text.replace(
+            STRIP_POSITION_FIELD_ANCHOR,
+            STRIP_POSITION_FIELD_ANCHOR + STRIP_POSITION_FIELD,
+            1,
+        )
+        changed = True
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
     changed |= patch_tab_strip_always_hidden(root)
@@ -1489,11 +1523,17 @@ def patch_source(root: Path) -> bool:
                 toolbar_container_path,
                 TOOLBAR_BUTTON_GESTURE_MARKER,
             )
+        if "    }\n    }\n\n    private boolean isOnTabStripInputView" in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                "    }\n    }\n\n    private boolean isOnTabStripInputView",
+                "    }\n\n    private boolean isOnTabStripInputView",
+                1,
+            )
         if TOOLBAR_BOTTOM_HIT_PREVIOUS in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_PREVIOUS, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
-        elif TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
+        if TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_LEGACY, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
@@ -1508,6 +1548,12 @@ def patch_source(root: Path) -> bool:
                 TOOLBAR_BOTTOM_HIT_NEW,
                 toolbar_container_path,
                 TOOLBAR_BOTTOM_HIT_MARKER,
+            )
+        while "    }\n    }\n\n    private boolean isOnTabStripInputView" in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                "    }\n    }\n\n    private boolean isOnTabStripInputView",
+                "    }\n\n    private boolean isOnTabStripInputView",
+                1,
             )
         if toolbar_container_text != toolbar_container_original:
             toolbar_container_path.write_text(toolbar_container_text, encoding="utf-8")
