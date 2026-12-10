@@ -175,24 +175,32 @@ MANAGER_NATIVE_INIT_NEW = """            mTabStripTopControlLayer.initializeWith
 """
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
 MANAGER_LAYOUT_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tab strip layout state."
-MANAGER_LAYOUT_DIAGNOSTIC = """        Log.i(
+MANAGER_LAYOUT_DIAGNOSTIC = """Log.i(
                 "HeliumTabLayout",
-                "Helium: diagnose old-android tab strip layout state. hide=%b bottom=%b suppress=%b target=%d "
-                        + "toolbarHeight=%d topLayer=%d topControls=%d bottomControls=%d "
-                        + "container=%d,%d..%d,%d visibility=%d",
-                hideTabStrip,
-                toolbarAtBottom,
-                suppressTabStrip,
-                targetHeight,
-                mToolbarLayout.getToolbarHeight(),
-                mTabStripTopControlLayer.get(),
-                mTopControlsStacker.getHeightFromLayerToTop(TopControlType.TOOLBAR),
-                mBrowserControlsSizer.getBottomControlsHeight(),
-                mControlContainer.getView().getLeft(),
-                mControlContainer.getView().getTop(),
-                mControlContainer.getView().getRight(),
-                mControlContainer.getView().getBottom(),
-                mControlContainer.getView().getVisibility());
+                "Helium: diagnose old-android tab strip layout state. hide="
+                        + hideTabStrip
+                        + " bottom="
+                        + toolbarAtBottom
+                        + " suppress="
+                        + suppressTabStrip
+                        + " target="
+                        + targetHeight
+                        + " toolbarHeight="
+                        + mToolbar.getHeight()
+                        + " topControls="
+                        + mBrowserControlsSizer.getTopControlsHeight()
+                        + " bottomControls="
+                        + mBrowserControlsSizer.getBottomControlsHeight()
+                        + " container="
+                        + mControlContainer.getView().getLeft()
+                        + ","
+                        + mControlContainer.getView().getTop()
+                        + ".."
+                        + mControlContainer.getView().getRight()
+                        + ","
+                        + mControlContainer.getView().getBottom()
+                        + " visibility="
+                        + mControlContainer.getView().getVisibility());
 """
 TAB_STRIP_COORDINATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/tab_strip/"
@@ -1202,6 +1210,28 @@ def patch_source(root: Path) -> bool:
     )
     manager_path = root / TOOLBAR_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    legacy_layout_log = '''                Log.i(
+                "HeliumTabLayout",
+                "Helium: diagnose old-android tab strip layout state. hide=%b bottom=%b suppress=%b target=%d "
+                        + "toolbarHeight=%d topLayer=%d topControls=%d bottomControls=%d "
+                        + "container=%d,%d..%d,%d visibility=%d",
+                hideTabStrip,
+                toolbarAtBottom,
+                suppressTabStrip,
+                targetHeight,
+                mToolbarLayout.getToolbarHeight(),
+                mTabStripTopControlLayer.get(),
+                mTopControlsStacker.getHeightFromLayerToTop(TopControlType.TOOLBAR),
+                mBrowserControlsSizer.getBottomControlsHeight(),
+                mControlContainer.getView().getLeft(),
+                mControlContainer.getView().getTop(),
+                mControlContainer.getView().getRight(),
+                mControlContainer.getView().getBottom(),
+                mControlContainer.getView().getVisibility());'''
+    if legacy_layout_log in manager_text:
+        manager_text = manager_text.replace(legacy_layout_log, MANAGER_LAYOUT_DIAGNOSTIC.rstrip(), 1)
+        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
     if "import org.chromium.base.Log;\n" not in manager_text:
         manager_text = manager_text.replace(
             "import org.chromium.base.ContextUtils;\n",
