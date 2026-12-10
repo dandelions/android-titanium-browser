@@ -74,6 +74,40 @@ TABLET_RUNTIME_LEGACY = """        // Helium: old-android tablet toolbar metrics
                     getBottom());
         }
 """
+TABLET_RUNTIME_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tablet toolbar layout."
+TABLET_RUNTIME_DIAGNOSTIC_OLD = """        if (!applyScrimOverlay) {
+            setMinimumHeight(toolbarAndTabStripHeight + getToolbarHairlineHeight());
+        }
+"""
+TABLET_RUNTIME_DIAGNOSTIC_NEW = """        if (!applyScrimOverlay) {
+            setMinimumHeight(toolbarAndTabStripHeight + getToolbarHairlineHeight());
+        }
+        if (mToolbar instanceof ToolbarTablet) {
+            // Helium: diagnose old-android tablet toolbar layout.
+            CoordinatorLayout.LayoutParams toolbarParams =
+                    (CoordinatorLayout.LayoutParams) mToolbarView.getLayoutParams();
+            CoordinatorLayout.LayoutParams hairlineParams =
+                    (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
+            Log.i(
+                    TAG,
+                    "Helium: diagnose old-android tablet toolbar layout. position=%s "
+                            + "rawTab=%d effectiveTab=%d toolbar=%d..%d container=%d..%d "
+                            + "toolbarTopMargin=%d hairlineTopMargin=%d hairlineAnchor=%d "
+                            + "minHeight=%d visibility=%d",
+                    hairlineParams.anchorGravity == Gravity.TOP ? "BOTTOM" : "TOP",
+                    tabStripHeight,
+                    mTabStripHeight,
+                    mToolbarView.getTop(),
+                    mToolbarView.getBottom(),
+                    getTop(),
+                    getBottom(),
+                    toolbarParams.topMargin,
+                    hairlineParams.topMargin,
+                    hairlineParams.anchorGravity,
+                    getMinimumHeight(),
+                    getVisibility());
+        }
+"""
 TABLET_BOTTOM_STRIP_MARKER = "Helium: remove tablet tab-strip space for old-android tablet toolbar."
 TABLET_BOTTOM_STRIP_LEGACY_MARKER = "Helium: remove tablet tab-strip space for bottom toolbar."
 TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
@@ -358,6 +392,12 @@ def patch_source(root: Path) -> bool:
             raise SystemExit(f"Expected tablet runtime metrics anchor in {toolbar_control_container_path}")
         container_text = container_text.replace(TABLET_RUNTIME_OLD, TABLET_RUNTIME_NEW, 1)
         container_changed = True
+    if TABLET_RUNTIME_DIAGNOSTIC_MARKER not in container_text:
+        if TABLET_RUNTIME_DIAGNOSTIC_OLD in container_text:
+            container_text = container_text.replace(
+                TABLET_RUNTIME_DIAGNOSTIC_OLD, TABLET_RUNTIME_DIAGNOSTIC_NEW, 1
+            )
+            container_changed = True
     if container_changed:
         toolbar_control_container_path.write_text(container_text, encoding="utf-8")
         changed = True

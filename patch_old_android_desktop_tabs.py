@@ -80,9 +80,13 @@ FRAGMENT_MARKER = "private void updateHideDesktopTabsPreference()"
 ADDRESS_BAR_SET_OLD = """        sharedPreferencesManager.writeInt(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, sharedPref);
 """
 ADDRESS_BAR_SET_NEW = """        sharedPreferencesManager.writeInt(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, sharedPref);
-        // Helium: address-bar position is independent of the separate bottom bar.
+        // Helium: synchronize the legacy toolbar preference with Chromium's local source of truth.
+        if (localPrefService != null) {
+            localPrefService.setBoolean(
+                    Pref.IS_OMNIBOX_IN_BOTTOM_POSITION, isToolbarAtBottom(sharedPref));
+        }
 """
-ADDRESS_BAR_SET_MARKER = "Helium: address-bar position is independent of the separate bottom bar."
+ADDRESS_BAR_SET_MARKER = "Helium: synchronize the legacy toolbar preference with Chromium's local source of truth."
 ADDRESS_BAR_SET_LEGACY_MARKER = "Helium: the address-bar choice also controls whether bottom controls are inflated."
 ADDRESS_BAR_SET_LEGACY = """        sharedPreferencesManager.writeInt(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, sharedPref);
         // Helium: the address-bar choice also controls whether bottom controls are inflated.
@@ -108,6 +112,8 @@ XML_MARKER = 'android:key="hide_desktop_tab_strip"'
 MANAGER_IMPORT_OLD = "import android.content.SharedPreferences;\n"
 MANAGER_IMPORT_NEW = """import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
+
+import org.chromium.base.Log;
 """
 MANAGER_CLASS_OLD = """                FuseboxControls {
 """
@@ -168,6 +174,26 @@ MANAGER_NATIVE_INIT_NEW = """            mTabStripTopControlLayer.initializeWith
             syncOldAndroidTabStripState();
 """
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
+MANAGER_LAYOUT_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tab strip layout state."
+MANAGER_LAYOUT_DIAGNOSTIC = """        Log.i(
+                "HeliumTabLayout",
+                "Helium: diagnose old-android tab strip layout state. hide=%b bottom=%b suppress=%b target=%d "
+                        + "toolbarHeight=%d topLayer=%d topControls=%d bottomControls=%d "
+                        + "container=%d,%d..%d,%d visibility=%d",
+                hideTabStrip,
+                toolbarAtBottom,
+                suppressTabStrip,
+                targetHeight,
+                mToolbarLayout.getToolbarHeight(),
+                mTabStripTopControlLayer.get(),
+                mTopControlsStacker.getHeightFromLayerToTop(TopControlType.TOOLBAR),
+                mBrowserControlsSizer.getBottomControlsHeight(),
+                mControlContainer.getView().getLeft(),
+                mControlContainer.getView().getTop(),
+                mControlContainer.getView().getRight(),
+                mControlContainer.getView().getBottom(),
+                mControlContainer.getView().getVisibility());
+"""
 TAB_STRIP_COORDINATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/tab_strip/"
     "TabStripTransitionCoordinator.java"
@@ -239,6 +265,7 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                 mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM;
         boolean suppressTabStrip = hideTabStrip;
         int targetHeight = suppressTabStrip ? 0 : mToolbarLayout.getTabStripHeightFromResource();
+        {MANAGER_LAYOUT_DIAGNOSTIC}
         if (mToolbar.getTabStripTransitionCoordinator() != null) {{
             mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
             if (!suppressTabStrip) {{
@@ -1175,6 +1202,14 @@ def patch_source(root: Path) -> bool:
     )
     manager_path = root / TOOLBAR_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if "import org.chromium.base.Log;\n" not in manager_text:
+        manager_text = manager_text.replace(
+            "import org.chromium.base.ContextUtils;\n",
+            "import org.chromium.base.ContextUtils;\nimport org.chromium.base.Log;\n",
+            1,
+        )
+        manager_path.write_text(manager_text, encoding="utf-8")
+        changed = True
     if MANAGER_NATIVE_INIT_NEW not in manager_text and MANAGER_NATIVE_INIT_OLD in manager_text:
         manager_text = manager_text.replace(MANAGER_NATIVE_INIT_OLD, MANAGER_NATIVE_INIT_NEW, 1)
         manager_path.write_text(manager_text, encoding="utf-8")

@@ -89,6 +89,67 @@ POSITION_REQUEST_LAYOUT_NEW = """        mBottomControlsStacker.updateLayerVisib
             mControlContainer.getView().requestLayout();
         }
 """
+POSITION_DIAGNOSTIC_MARKER = "Helium: diagnose old-android toolbar position layout."
+POSITION_DIAGNOSTIC_OLD = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
+"""
+POSITION_DIAGNOSTIC_NEW = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
+        // Helium: diagnose old-android toolbar position layout.
+        View positionView = mControlContainer.getView();
+        LayoutParams positionLayoutParams = mControlContainer.mutateLayoutParams();
+        CoordinatorLayout.LayoutParams positionHairlineParams =
+                mControlContainer.mutateHairlineLayoutParams();
+        Log.i(
+                TAG,
+                "old-android position target=%s current=%d browser=%d view=%d,%d..%d,%d "
+                        + "visibility=%d gravity=%d topMargin=%d bottomMargin=%d "
+                        + "hairlineAnchor=%d hairlineGravity=%d topHeight=%d bottomHeight=%d "
+                        + "bottomLayer=%d",
+                newControlsPosition == ControlsPosition.BOTTOM ? "BOTTOM" : "TOP",
+                mCurrentPosition.get(),
+                mBrowserControlsSizer.getControlsPosition(),
+                positionView.getLeft(),
+                positionView.getTop(),
+                positionView.getRight(),
+                positionView.getBottom(),
+                positionView.getVisibility(),
+                positionLayoutParams.gravity,
+                positionLayoutParams.topMargin,
+                positionLayoutParams.bottomMargin,
+                positionHairlineParams.anchorGravity,
+                positionHairlineParams.gravity,
+                mBrowserControlsSizer.getTopControlsHeight(),
+                mBrowserControlsSizer.getBottomControlsHeight(),
+                mBottomControlsStacker.getTotalHeight());
+"""
+POSITION_DIAGNOSTIC_AFTER_OLD = """        toolbarLayoutParams.bottomMargin =
+                newControlsPosition == ControlsPosition.BOTTOM ? 0 : mHairlineHeight;
+
+        // Set that the bottom omnibox has been used at least once now.
+"""
+POSITION_DIAGNOSTIC_AFTER_NEW = """        toolbarLayoutParams.bottomMargin =
+                newControlsPosition == ControlsPosition.BOTTOM ? 0 : mHairlineHeight;
+
+        Log.i(
+                TAG,
+                "old-android position applied target=%s view=%d,%d..%d,%d visibility=%d "
+                        + "gravity=%d topMargin=%d bottomMargin=%d hairlineAnchor=%d "
+                        + "hairlineGravity=%d toolbarTopMargin=%d toolbarBottomMargin=%d",
+                newControlsPosition == ControlsPosition.BOTTOM ? "BOTTOM" : "TOP",
+                positionView.getLeft(),
+                positionView.getTop(),
+                positionView.getRight(),
+                positionView.getBottom(),
+                positionView.getVisibility(),
+                positionLayoutParams.gravity,
+                positionLayoutParams.topMargin,
+                positionLayoutParams.bottomMargin,
+                positionHairlineParams.anchorGravity,
+                positionHairlineParams.gravity,
+                toolbarLayoutParams.topMargin,
+                toolbarLayoutParams.bottomMargin);
+
+        // Set that the bottom omnibox has been used at least once now.
+"""
 POSITION_CAPTURE_MARKER = "Helium: capture bottom toolbar after position layout."
 POSITION_CAPTURE_OLD = """        } else {
             maybeForceBottomToolbarLayoutUpdateAndCapture(ntpShowing);
@@ -140,6 +201,11 @@ BOTTOM_BAR_HOST_METHOD_OLD = """    private @Nullable BottomBarHostManager getBo
     }
 """
 BOTTOM_BAR_HOST_METHOD_NEW = """    private @Nullable BottomBarHostManager getBottomBarHostManager() {
+        android.util.Log.i(
+                "HeliumBottomBar",
+                "old-android bottom-host requested existing=%b feature=%b result=null",
+                mBottomBarHostManager != null,
+                BottomBarConfigUtils.isBottomBarEnabled(this));
         // Helium: old-android uses the address bar as the only bottom toolbar.
         return null;
     }
@@ -400,10 +466,8 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
     content = open(path, encoding="utf-8").read()
-    if POSITION_LAYOUT_MARKER in content:
-        return False
     changed = False
-    if POSITION_LAYOUT_OLD in content:
+    if POSITION_LAYOUT_MARKER not in content and POSITION_LAYOUT_OLD in content:
         content = content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1)
         changed = True
     if POSITION_CAPTURE_MARKER not in content:
@@ -415,11 +479,19 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if POSITION_REQUEST_LAYOUT_OLD in content:
         content = content.replace(POSITION_REQUEST_LAYOUT_OLD, POSITION_REQUEST_LAYOUT_NEW, 1)
         changed = True
+    if POSITION_DIAGNOSTIC_MARKER not in content:
+        if POSITION_DIAGNOSTIC_OLD not in content:
+            raise RuntimeError(f"toolbar position diagnostic anchor not found in {path}")
+        content = content.replace(POSITION_DIAGNOSTIC_OLD, POSITION_DIAGNOSTIC_NEW, 1)
+        if POSITION_DIAGNOSTIC_AFTER_OLD in content:
+            content = content.replace(POSITION_DIAGNOSTIC_AFTER_OLD, POSITION_DIAGNOSTIC_AFTER_NEW, 1)
+        changed = True
     if not changed:
         if (
             POSITION_LAYOUT_MARKER in content
             and POSITION_CAPTURE_MARKER in content
             and POSITION_REQUEST_LAYOUT_NEW in content
+            and POSITION_DIAGNOSTIC_MARKER in content
         ):
             return False
         raise RuntimeError(f"toolbar position layout anchor not found in {path}")

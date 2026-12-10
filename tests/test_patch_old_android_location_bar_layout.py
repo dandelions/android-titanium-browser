@@ -29,6 +29,7 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
         path.write_text(
             patch.TABLET_BOTTOM_STRIP_OLD
             + patch.TABLET_BOTTOM_MEASURE_OLD
+            + patch.TABLET_RUNTIME_DIAGNOSTIC_OLD
             + patch.TABLET_BOTTOM_CONTAINER_OLD
             + patch.TRANSITION_OLD
             + patch.TABLET_RUNTIME_OLD,

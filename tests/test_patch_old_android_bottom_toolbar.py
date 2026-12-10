@@ -103,6 +103,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
         paths[PATCH.TOOLBAR_POSITION_CONTROLLER].write_text(
             PATCH.POSITION_LAYOUT_OLD
                 + PATCH.POSITION_CAPTURE_OLD
+                + PATCH.POSITION_DIAGNOSTIC_OLD
                 + PATCH.POSITION_CAPTURE_INSERT_OLD
                 + PATCH.POSITION_REQUEST_LAYOUT_OLD
         )
@@ -125,6 +126,7 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             position.write_text(
                 PATCH.POSITION_LAYOUT_OLD
                 + PATCH.POSITION_CAPTURE_OLD
+                + PATCH.POSITION_DIAGNOSTIC_OLD
                 + PATCH.POSITION_CAPTURE_INSERT_OLD
                 + PATCH.POSITION_REQUEST_LAYOUT_OLD
             )
@@ -175,9 +177,10 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             self.assertNotIn("DeviceFormFactor", config)
             self.assertNotIn("DeviceInfo", config)
             self.assertIn(PATCH.BOTTOM_BAR_HOST_METHOD_MARKER, activity)
-            self.assertIn("private @Nullable BottomBarHostManager getBottomBarHostManager() {\n"
-                          "        // Helium: old-android uses the address bar as the only bottom toolbar.\n"
-                          "        return null;", activity)
+            self.assertIn("private @Nullable BottomBarHostManager getBottomBarHostManager() {", activity)
+            self.assertIn("// Helium: old-android uses the address bar as the only bottom toolbar.", activity)
+            self.assertIn("return null;", activity)
+            self.assertIn('"HeliumBottomBar"', activity)
             self.assertNotIn("mBottomBarHostManager = new BottomBarHostManager();", activity)
 
     def test_migrates_legacy_enabled_feature_flags(self):
@@ -203,8 +206,9 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
                 + DEFAULT_USER_ENABLED_SOURCE
             )
             paths[PATCH.TOOLBAR_POSITION_CONTROLLER].write_text(
-            PATCH.POSITION_LAYOUT_OLD
+                PATCH.POSITION_LAYOUT_OLD
                 + PATCH.POSITION_CAPTURE_OLD
+                + PATCH.POSITION_DIAGNOSTIC_OLD
                 + PATCH.POSITION_CAPTURE_INSERT_OLD
                 + PATCH.POSITION_REQUEST_LAYOUT_OLD
         )
