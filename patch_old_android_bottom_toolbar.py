@@ -234,6 +234,11 @@ BOTTOM_BAR_HOST_METHOD_NEW = """    private @Nullable BottomBarHostManager getBo
         return null;
     }
 """
+BOTTOM_BAR_HOST_LEGACY_LOG = """        android.util.Log.i(
+                "HeliumBottomBar",
+                "old-android bottom-host requested existing=%b feature=%b result=null",
+                mBottomBarHostManager != null,
+                BottomBarConfigUtils.isBottomBarEnabled(this));"""
 ELIGIBLE_OLD = """        return !DeviceFormFactor.isNonMultiDisplayContextOnTablet(context)
                 && !DeviceInfo.isAutomotive()
                 && ChromeFeatureList.sAndroidBottomBar.isEnabled();
@@ -577,7 +582,18 @@ def patch_source_tree(src_dir: str) -> bool:
     with open(activity_path, "r", encoding="utf-8") as handle:
         activity_content = handle.read()
     host_changed = False
-    if BOTTOM_BAR_HOST_METHOD_MARKER not in activity_content:
+    if BOTTOM_BAR_HOST_LEGACY_LOG in activity_content:
+        activity_content = activity_content.replace(
+            BOTTOM_BAR_HOST_LEGACY_LOG,
+            BOTTOM_BAR_HOST_METHOD_NEW.split("\n", 1)[1].split(
+                "        // Helium: old-android uses", 1
+            )[0].rstrip(),
+            1,
+        )
+        with open(activity_path, "w", encoding="utf-8") as handle:
+            handle.write(activity_content)
+        host_changed = True
+    elif BOTTOM_BAR_HOST_METHOD_MARKER not in activity_content:
         if BOTTOM_BAR_HOST_METHOD_OLD not in activity_content:
             raise RuntimeError(f"bottom bar host method anchor not found in {activity_path}")
         activity_content = activity_content.replace(
