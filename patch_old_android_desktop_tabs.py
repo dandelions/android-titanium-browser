@@ -241,6 +241,11 @@ TAB_STRIP_HEIGHT_FORCE_OLD = """    void suppressTabStrip(boolean suppress) {
 TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transition refresh.
     void forceVisibilityRefresh() {
         mForceUpdateHeight = true;
+        Log.i(
+                "HeliumTabLayout",
+                "Helium: tab strip refresh suppressed=" + mTabStripSuppressed
+                        + " height=" + mTabStripHeight
+                        + " resourceHeight=" + mTabStripHeightFromResource);
         if (mTabStripTransitionDelegateSupplier.get() != null) {
             maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);
         } else {
@@ -249,6 +254,11 @@ TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transiti
     }
 
     void suppressTabStrip(boolean suppress) {
+        Log.i(
+                "HeliumTabLayout",
+                "Helium: tab strip suppress request old=" + mTabStripSuppressed
+                        + " new=" + suppress
+                        + " height=" + mTabStripHeight);
         if (mTabStripSuppressed == suppress) {
             forceVisibilityRefresh();
             return;
