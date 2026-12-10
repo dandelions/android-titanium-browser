@@ -1268,6 +1268,16 @@ def patch_source(root: Path) -> bool:
         changed = True
     height_path = root / TAB_STRIP_HEIGHT_PATH
     height_text = height_path.read_text(encoding="utf-8")
+    if "import org.chromium.base.Log;\n" not in height_text:
+        import_anchor = "import android.view.View;\n"
+        if import_anchor in height_text:
+            height_text = height_text.replace(
+                import_anchor,
+                import_anchor + "import org.chromium.base.Log;\n",
+                1,
+            )
+            height_path.write_text(height_text, encoding="utf-8")
+            changed = True
     if "mForceFadeInStrip = true;" in height_text:
         height_text = height_text.replace("        mForceFadeInStrip = true;\n", "", 1)
         height_path.write_text(height_text, encoding="utf-8")

@@ -51,7 +51,7 @@ public class ToolbarManager
 """,
             patch.STRINGS: patch.STRING_ANCHOR,
             patch.TAB_STRIP_COORDINATOR: patch.TAB_STRIP_FORCE_OLD,
-            patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
+            patch.TAB_STRIP_HEIGHT_PATH: "import android.view.View;\n" + patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TAB_STRIP_HEIGHT_PATH: patch.TAB_STRIP_SIZE_GUARD_OLD + patch.TAB_STRIP_HEIGHT_FORCE_OLD,
             patch.TABSTRIP_LAYER: (
                 "    /** Destroy the instance and remove all dependencies. */\n"
