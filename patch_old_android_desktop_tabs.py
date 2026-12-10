@@ -268,6 +268,19 @@ TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transiti
         requestTransition(/* isVerticalTabToggle= */ true);
     }
 """
+MANAGER_SCENE_SUPPRESSION_MARKER = "Helium: suppress the top toolbar scene layer for bottom address bar."
+MANAGER_SCENE_SUPPRESSION_OLD = """    private void updateToolbarSceneLayerSuppression() {
+        mSuppressToolbarSceneLayerSupplier.set(mIsXrFsm || mIsVerticalTabsHiddenDueToNarrow);
+    }
+"""
+MANAGER_SCENE_SUPPRESSION_NEW = """    private void updateToolbarSceneLayerSuppression() {
+        // Helium: suppress the top toolbar scene layer for bottom address bar.
+        mSuppressToolbarSceneLayerSupplier.set(
+                mIsXrFsm
+                        || mIsVerticalTabsHiddenDueToNarrow
+                        || mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM);
+    }
+"""
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
@@ -1373,6 +1386,15 @@ def patch_source(root: Path) -> bool:
             (MANAGER_METHOD_ANCHOR, MANAGER_METHODS + MANAGER_METHOD_ANCHOR, MANAGER_MARKER),
         ),
     )
+    manager_path = root / TOOLBAR_MANAGER
+    manager_text = manager_path.read_text(encoding="utf-8")
+    if MANAGER_SCENE_SUPPRESSION_MARKER not in manager_text:
+        if MANAGER_SCENE_SUPPRESSION_OLD in manager_text:
+            manager_text = manager_text.replace(
+                MANAGER_SCENE_SUPPRESSION_OLD, MANAGER_SCENE_SUPPRESSION_NEW, 1
+            )
+            manager_path.write_text(manager_text, encoding="utf-8")
+            changed = True
     layer_path = root / TABSTRIP_LAYER
     layer_text = layer_path.read_text(encoding="utf-8")
     if TABSTRIP_BOTTOM_COORDINATE_OLD in layer_text:

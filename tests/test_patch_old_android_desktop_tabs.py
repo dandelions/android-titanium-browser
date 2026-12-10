@@ -46,6 +46,9 @@ public class ToolbarManager
         if (!BrowserControlsUtils.isForceTopChromeHeightAdjustmentOnStartupEnabled(mActivity)) {
             mTabStripTopControlLayer.set(mToolbar.getTabStripHeight());
         }
+    private void updateToolbarSceneLayerSuppression() {
+        mSuppressToolbarSceneLayerSupplier.set(mIsXrFsm || mIsVerticalTabsHiddenDueToNarrow);
+    }
         mTabStripTopControlLayer.destroy();
     /** Call to tear down all of the toolbar dependencies. */
 """,
@@ -100,6 +103,8 @@ public class ToolbarManager
             self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState();", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn(patch.MANAGER_SCENE_SUPPRESSION_MARKER, manager)
+            self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
             self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
