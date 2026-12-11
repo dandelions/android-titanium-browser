@@ -39,7 +39,7 @@ APP_MENU_DELEGATE_IMPL_REL = (
 EXTENSIONS_TOOLBAR_HTML_REL = "chrome/browser/resources/extensions/toolbar.html.ts"
 EXTENSIONS_TOOLBAR_TS_REL = "chrome/browser/resources/extensions/toolbar.ts"
 EXTENSIONS_TOOLBAR_HTML_MARKER = "Helium: old-android developer mode click fallback."
-EXTENSIONS_TOOLBAR_TS_MARKER = "Helium: old-android developer mode click fallback handler."
+EXTENSIONS_TOOLBAR_TS_MARKER = "Helium: old-android developer mode click handler."
 TAB_MODEL_OBSERVER_CC_REL = (
     "chrome/browser/ui/android/tab_model/tab_model_observer_jni_bridge.cc"
 )
@@ -634,18 +634,18 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
     if EXTENSIONS_TOOLBAR_HTML_MARKER not in html_text:
         old = '<div class="more-actions">\n'
         new = (
-            '<div class="more-actions" @click="${this.onDevModeClickFallback_}">\n'
+            '<div class="more-actions" @click="${this.onDevModeClick_}">\n'
             '    <!-- ' + EXTENSIONS_TOOLBAR_HTML_MARKER + ' -->\n'
         )
         if old not in html_text:
             raise SystemExit(f"developer mode toolbar anchor not found in {html_path}")
         html_text = html_text.replace(old, new, 1)
         html_path.write_text(html_text, encoding="utf-8")
-    elif '@click="${onDevModeClickFallback_}"' in html_text:
+    elif '@click="${onDevModeClick_}"' in html_text:
         html_path.write_text(
             html_text.replace(
-                '@click="${onDevModeClickFallback_}"',
-                '@click="${this.onDevModeClickFallback_}"',
+                '@click="${onDevModeClick_}"',
+                '@click="${this.onDevModeClick_}"',
                 1,
             ),
             encoding="utf-8",
@@ -654,7 +654,7 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
         old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
         new = (
             "  // " + EXTENSIONS_TOOLBAR_TS_MARKER + "\n"
-            "  protected onDevModeClickFallback_(e: Event) {\n"
+            "  protected onDevModeClick_(e: Event) {\n"
             "    if (this.shouldDisableDevMode_()) return;\n"
             "    const toggle = this.$.devMode;\n"
             "    if (e.target === toggle) {\n"
