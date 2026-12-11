@@ -641,12 +641,8 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
             raise SystemExit(f"developer mode toolbar anchor not found in {html_path}")
         html_text = html_text.replace(old, new, 1)
     html_text = html_text.replace(
-        '@click="${onDevModeClickFallback_}"',
-        '@click="${this.onDevModeClick_}"',
-    )
-    html_text = html_text.replace(
-        '@click="${onDevModeClick_}"',
-        '@click="${this.onDevModeClick_}"',
+        'onDevModeClickFallback_',
+        'onDevModeClick_',
     )
     html_path.write_text(html_text, encoding="utf-8")
 
