@@ -1661,6 +1661,21 @@ def patch_source(root: Path) -> bool:
                 TOOLBAR_BOTTOM_HIT_PREVIOUS, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
         elif (
+            "boolean bottomToolbar = mToolbarView != null" in toolbar_container_text
+            and '"tabButtonHit=%b"' in toolbar_container_text
+        ):
+            duplicate_height = (
+                "        if (tabSwitcherButtonGesture) return false;\n"
+                "\n"
+                "        int tabStripHeight = mToolbar.getTabStripHeight();\n"
+            )
+            if duplicate_height in toolbar_container_text:
+                toolbar_container_text = toolbar_container_text.replace(
+                    duplicate_height,
+                    "        if (tabSwitcherButtonGesture) return false;\n",
+                    1,
+                )
+        elif (
             "        int action = e.getActionMasked();\n"
             in toolbar_container_text
             and "boolean bottomToolbar = mToolbarView != null" not in toolbar_container_text
