@@ -436,8 +436,8 @@ TOOLBAR_BOTTOM_HIT_POSITION_OLD = """        int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
 """
 
-TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHeight();
-        boolean bottomToolbar = mToolbarView != null && mToolbarView.getTop() >= tabStripHeight;
+TOOLBAR_BOTTOM_HIT_NEW = """        boolean bottomToolbar = mToolbarView != null
+                && mToolbarView.getTop() >= mToolbar.getTabStripHeight();
         if (!bottomToolbar) return false;
 
         int action = e.getActionMasked();
@@ -1667,8 +1667,8 @@ def patch_source(root: Path) -> bool:
         ):
             toolbar_container_text = toolbar_container_text.replace(
                 "        int action = e.getActionMasked();\n",
-                "        int tabStripHeight = mToolbar.getTabStripHeight();\n"
-                "        boolean bottomToolbar = mToolbarView != null && mToolbarView.getTop() >= tabStripHeight;\n"
+                "        boolean bottomToolbar = mToolbarView != null\n"
+                "                && mToolbarView.getTop() >= mToolbar.getTabStripHeight();\n"
                 "        if (!bottomToolbar) return false;\n\n"
                 "        int action = e.getActionMasked();\n",
                 1,
