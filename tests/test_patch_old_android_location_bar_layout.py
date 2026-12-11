@@ -26,6 +26,9 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
         self._write_layout_sources(root)
         path = root / patch.TOOLBAR_CONTROL_CONTAINER
         path.parent.mkdir(parents=True, exist_ok=True)
+        top_coordinator = root / patch.TOP_TOOLBAR_COORDINATOR
+        top_coordinator.parent.mkdir(parents=True, exist_ok=True)
+        top_coordinator.write_text(patch.TOP_TOOLBAR_MARGIN_OLD + "\n", encoding="utf-8")
         path.write_text(
             patch.TABLET_BOTTOM_STRIP_OLD
             + patch.TABLET_BOTTOM_MEASURE_OLD
@@ -197,6 +200,9 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
+            coordinator_path = root / patch.TOP_TOOLBAR_COORDINATOR
+            coordinator_path.parent.mkdir(parents=True, exist_ok=True)
+            coordinator_path.write_text(patch.TOP_TOOLBAR_MARGIN_OLD + "\n", encoding="utf-8")
             container_path = root / patch.TOOLBAR_CONTROL_CONTAINER
             container_path.parent.mkdir(parents=True, exist_ok=True)
             container_path.write_text(
@@ -216,6 +222,9 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertIn("mToolbar.getTabStripHeight() == 0", container)
             self.assertIn("int toolbarViewTopMargin = 0;", container)
             self.assertNotIn("ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : effectiveTabStripHeight", container)
+            coordinator = (root / patch.TOP_TOOLBAR_COORDINATOR).read_text(encoding="utf-8")
+            self.assertIn(patch.TOP_TOOLBAR_MARGIN_MARKER, coordinator)
+            self.assertIn("mControlContainer.mutateToolbarLayoutParams().topMargin = 0;", coordinator)
             self.assertFalse(patch.patch_source(root))
 
     def test_restores_original_ntp_omnibox_lookup(self):

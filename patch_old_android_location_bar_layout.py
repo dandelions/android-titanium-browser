@@ -19,6 +19,10 @@ TOOLBAR_CONTROL_CONTAINER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarControlContainer.java"
 )
+TOP_TOOLBAR_COORDINATOR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
+    "TopToolbarCoordinator.java"
+)
 TOOLBAR_TABLET_LAYOUT = Path(
     "chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml"
 )
@@ -319,11 +323,15 @@ TOOLBAR_TABLET_MARGIN_GUARD = """        // Helium: skip transient desktop-mode 
         }
         var lp = (ViewGroup.MarginLayoutParams) toolbarTabletLayout.getLayoutParams();
 """
+TOP_TOOLBAR_MARGIN_MARKER = "Helium: keep old-android top toolbar child adjacent to tab strip."
+TOP_TOOLBAR_MARGIN_OLD = "mControlContainer.mutateToolbarLayoutParams().topMargin = getTabStripHeight();"
+TOP_TOOLBAR_MARGIN_NEW = "mControlContainer.mutateToolbarLayoutParams().topMargin = 0;"
 def patch_source(root: Path) -> bool:
     path = root / LOCATION_BAR_TABLET
     toolbar_path = root / TOOLBAR_MANAGER
     toolbar_phone_path = root / TOOLBAR_PHONE
     toolbar_control_container_path = root / TOOLBAR_CONTROL_CONTAINER
+    top_toolbar_coordinator_path = root / TOP_TOOLBAR_COORDINATOR
     toolbar_tablet_layout_path = root / TOOLBAR_TABLET_LAYOUT
     control_container_layout_path = root / CONTROL_CONTAINER_LAYOUT
     for expected in (
@@ -331,6 +339,7 @@ def patch_source(root: Path) -> bool:
         toolbar_path,
         toolbar_phone_path,
         toolbar_control_container_path,
+        top_toolbar_coordinator_path,
         toolbar_tablet_layout_path,
         control_container_layout_path,
     ):
@@ -400,6 +409,16 @@ def patch_source(root: Path) -> bool:
             container_changed = True
     if container_changed:
         toolbar_control_container_path.write_text(container_text, encoding="utf-8")
+        changed = True
+
+    top_toolbar_text = top_toolbar_coordinator_path.read_text(encoding="utf-8")
+    if TOP_TOOLBAR_MARGIN_MARKER not in top_toolbar_text and TOP_TOOLBAR_MARGIN_OLD in top_toolbar_text:
+        top_toolbar_text = top_toolbar_text.replace(
+            TOP_TOOLBAR_MARGIN_OLD,
+            "// " + TOP_TOOLBAR_MARGIN_MARKER + "\n                " + TOP_TOOLBAR_MARGIN_NEW,
+            1,
+        )
+        top_toolbar_coordinator_path.write_text(top_toolbar_text, encoding="utf-8")
         changed = True
 
     toolbar_text = toolbar_path.read_text(encoding="utf-8")
