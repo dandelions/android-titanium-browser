@@ -1008,6 +1008,13 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
                 | Gravity.CENTER_HORIZONTAL;
     }
 
+    private int popupTopMargin(@Nullable View anchorView) {
+        if (!isTopToolbarPosition(anchorView) || anchorView == null) return 0;
+        int[] location = new int[2];
+        anchorView.getLocationOnScreen(location);
+        return location[1] + anchorView.getHeight();
+    }
+
     private static final int ICON_SETTINGS_HEX = 1;
     private static final int ICON_BOOKMARKS_RIBBON = 2;
     private static final int ICON_HISTORY_CLOCK = 3;
@@ -1136,10 +1143,17 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
         GradientDrawable sheetBg = new GradientDrawable();
         sheetBg.setShape(GradientDrawable.RECTANGLE);
         float topRadius = dpToPx(26);
+        float bottomRadius = dpToPx(26);
+        boolean topPopup = isTopToolbarPosition(anchorView);
         sheetBg.setCornerRadii(
-                new float[] {
-                    topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f
-                });
+                topPopup
+                        ? new float[] {
+                            0f, 0f, 0f, 0f,
+                            bottomRadius, bottomRadius, bottomRadius, bottomRadius
+                        }
+                        : new float[] {
+                            topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f
+                        });
         sheetBg.setColor(sheetBgColor);
         sheet.setBackground(sheetBg);
         sheet.setElevation(dpToPx(16));
@@ -1156,6 +1170,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
                         sheetWidth,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         popupGravity(anchorView));
+        sheetLp.topMargin = popupTopMargin(anchorView);
         outerHost.addView(sheet, sheetLp);
 
         // Top row: Settings hexagon icon on the right (matches Screenshot 2)
@@ -1514,10 +1529,17 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
         GradientDrawable sheetBg = new GradientDrawable();
         sheetBg.setShape(GradientDrawable.RECTANGLE);
         float topRadius = dpToPx(26);
+        float bottomRadius = dpToPx(26);
+        boolean topPopup = isTopToolbarPosition(anchorView);
         sheetBg.setCornerRadii(
-                new float[] {
-                    topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f
-                });
+                topPopup
+                        ? new float[] {
+                            0f, 0f, 0f, 0f,
+                            bottomRadius, bottomRadius, bottomRadius, bottomRadius
+                        }
+                        : new float[] {
+                            topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f
+                        });
         sheetBg.setColor(sheetBgColor);
         sheet.setBackground(sheetBg);
         sheet.setElevation(dpToPx(16));
@@ -1534,6 +1556,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
                         sheetWidth,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         popupGravity(anchorView));
+        sheetLp.topMargin = popupTopMargin(anchorView);
         outerHost.addView(sheet, sheetLp);
 
         ScrollView scrollView = new ScrollView(mContext);
