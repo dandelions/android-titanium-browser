@@ -36,6 +36,10 @@ APP_MENU_DELEGATE_IMPL_REL = (
     "chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/"
     "AppMenuPropertiesDelegateImpl.java"
 )
+EXTENSIONS_TOOLBAR_HTML_REL = "chrome/browser/resources/extensions/toolbar.html.ts"
+EXTENSIONS_TOOLBAR_TS_REL = "chrome/browser/resources/extensions/toolbar.ts"
+EXTENSIONS_TOOLBAR_HTML_MARKER = "Helium: old-android developer mode click fallback."
+EXTENSIONS_TOOLBAR_TS_MARKER = "Helium: old-android developer mode click fallback handler."
 TAB_MODEL_OBSERVER_CC_REL = (
     "chrome/browser/ui/android/tab_model/tab_model_observer_jni_bridge.cc"
 )
@@ -618,6 +622,48 @@ def clean_ui_mode_from_standard_branches(src_dir: Path) -> None:
         dff_path.write_text(text, encoding="utf-8")
 
 
+def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
+    if not is_old_android_branch(src_dir):
+        return
+    html_path = src_dir / EXTENSIONS_TOOLBAR_HTML_REL
+    ts_path = src_dir / EXTENSIONS_TOOLBAR_TS_REL
+    if not html_path.exists() or not ts_path.exists():
+        return
+    html_text = html_path.read_text(encoding="utf-8")
+    ts_text = ts_path.read_text(encoding="utf-8")
+    if EXTENSIONS_TOOLBAR_HTML_MARKER not in html_text:
+        old = '<div class="more-actions">\n'
+        new = (
+            '<div class="more-actions" @click="${onDevModeClickFallback_}">\n'
+            '    <!-- ' + EXTENSIONS_TOOLBAR_HTML_MARKER + ' -->\n'
+        )
+        if old not in html_text:
+            raise SystemExit(f"developer mode toolbar anchor not found in {html_path}")
+        html_text = html_text.replace(old, new, 1)
+        html_path.write_text(html_text, encoding="utf-8")
+    if EXTENSIONS_TOOLBAR_TS_MARKER not in ts_text:
+        old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
+        new = (
+            "  // " + EXTENSIONS_TOOLBAR_TS_MARKER + "\n"
+            "  protected onDevModeClickFallback_(e: Event) {\n"
+            "    if (this.shouldDisableDevMode_()) return;\n"
+            "    const toggle = this.$.devMode;\n"
+            "    if (e.target === toggle) {\n"
+            "      queueMicrotask(() => {\n"
+            "        if (toggle.checked === this.inDevMode) {\n"
+            "          toggle.checked = !this.inDevMode;\n"
+            "          this.onDevModeToggleChange_({detail: toggle.checked} as CustomEvent<boolean>);\n"
+            "        }\n"
+            "      });\n"
+            "    }\n"
+            "  }\n\n"
+            + old
+        )
+        if old not in ts_text:
+            raise SystemExit(f"developer mode handler anchor not found in {ts_path}")
+        ts_path.write_text(ts_text.replace(old, new, 1), encoding="utf-8")
+
+
 def patch_extensions_visibility(src_dir: Path) -> None:
     # 1. ExtensionsToolbarCoordinatorImpl.java: ensure extensions button is pinned and visible
     ext_path = src_dir / EXT_TOOLBAR_COORD_IMPL_REL
@@ -729,6 +775,8 @@ def main() -> None:
         patch_extensions_visibility(src_dir)
         print(f"[patch_ui_mode] Applied extension visibility only to {src_dir}")
         return
+
+    patch_old_android_extensions_developer_mode(src_dir)
 
     # Core stability & extensions visibility patches apply to all branches
     patch_extensions_visibility(src_dir)
