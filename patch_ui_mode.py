@@ -657,6 +657,22 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
         html_path.write_text(html_text, encoding="utf-8")
     if "onDevModeClickFallback_" in ts_text:
         ts_text = ts_text.replace("onDevModeClickFallback_", "onDevModeClick_")
+    fallback_marker = "  // Helium: old-android developer mode click fallback handler.\n"
+    handler_marker = "  // Helium: old-android developer mode click handler.\n"
+    if fallback_marker in ts_text and handler_marker in ts_text:
+        fallback_start = ts_text.find(fallback_marker)
+        handler_start = ts_text.find(handler_marker)
+        if fallback_start < handler_start:
+            duplicate_start = handler_start
+            duplicate_end = ts_text.find(
+                "  protected onDevModeToggleChange_", duplicate_start
+            )
+            if duplicate_end > duplicate_start:
+                ts_text = ts_text[:duplicate_start] + ts_text[duplicate_end:]
+    if (
+        "onDevModeClickFallback_" not in ts_text
+        and ts_text.count("protected onDevModeClick_(e: Event)") == 1
+    ):
         ts_path.write_text(ts_text, encoding="utf-8")
     if EXTENSIONS_TOOLBAR_TS_MARKER not in ts_text:
         old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
