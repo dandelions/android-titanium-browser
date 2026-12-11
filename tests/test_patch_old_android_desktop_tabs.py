@@ -49,6 +49,10 @@ public class ToolbarManager
     private void updateToolbarSceneLayerSuppression() {
         mSuppressToolbarSceneLayerSupplier.set(mIsXrFsm || mIsVerticalTabsHiddenDueToNarrow);
     }
+                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
+                        Tab currentTab = mActivityTabProvider.get();
+                        applyIncognitoNtpAccessibilityOrder(currentTab);
+                    }
         mTabStripTopControlLayer.destroy();
     /** Call to tear down all of the toolbar dependencies. */
 """,
@@ -103,6 +107,8 @@ public class ToolbarManager
             self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState();", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("updateToolbarSceneLayerSuppression();", manager)
+            self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn(patch.MANAGER_SCENE_SUPPRESSION_MARKER, manager)
             self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
             self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)

@@ -164,6 +164,7 @@ MANAGER_POSITION_OBSERVER_OLD = """                    public void onControlsPos
 MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
                         Tab currentTab = mActivityTabProvider.get();
                         applyIncognitoNtpAccessibilityOrder(currentTab);
+                        updateToolbarSceneLayerSuppression();
                         syncOldAndroidTabStripState();
                     }
 """
@@ -1270,7 +1271,7 @@ def patch_source(root: Path) -> bool:
         manager_text = manager_text.replace(MANAGER_NATIVE_INIT_OLD, MANAGER_NATIVE_INIT_NEW, 1)
         manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
-    if MANAGER_POSITION_MARKER not in manager_text and MANAGER_POSITION_OBSERVER_OLD in manager_text:
+    if MANAGER_POSITION_OBSERVER_NEW not in manager_text and MANAGER_POSITION_OBSERVER_OLD in manager_text:
         manager_path.write_text(
             manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1),
             encoding="utf-8",
