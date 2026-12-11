@@ -116,8 +116,8 @@ TABLET_BOTTOM_STRIP_OLD = """        int toolbarViewTopMargin =
 
         int toolbarAndTabStripHeight = tabStripHeight + getToolbarHeight();
 """
-TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL = """        int toolbarViewTopMargin =
-                ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : effectiveTabStripHeight;
+TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL = """        // Helium: keep the toolbar child directly below the independent tab strip layer.
+        int toolbarViewTopMargin = 0;
         mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
 
         int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();

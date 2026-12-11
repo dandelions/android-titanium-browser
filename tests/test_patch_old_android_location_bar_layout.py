@@ -214,6 +214,8 @@ class OldAndroidLocationBarLayoutPatchTest(unittest.TestCase):
             self.assertEqual(container.count(patch.TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL), 1)
             self.assertEqual(container.count("int toolbarViewTopMargin ="), 1)
             self.assertIn("mToolbar.getTabStripHeight() == 0", container)
+            self.assertIn("int toolbarViewTopMargin = 0;", container)
+            self.assertNotIn("ChromeFeatureList.sToolbarSnapshotRefactor.isEnabled() ? 0 : effectiveTabStripHeight", container)
             self.assertFalse(patch.patch_source(root))
 
     def test_restores_original_ntp_omnibox_lookup(self):
