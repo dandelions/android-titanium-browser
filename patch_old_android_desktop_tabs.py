@@ -714,6 +714,10 @@ def patch_position_views(root: Path) -> bool:
     text = path.read_text(encoding="utf-8")
     original = text
     text = text.replace("@Nullable android.view.View", "android.view.@Nullable View")
+    if TABSTRIP_BOTTOM_COORDINATE_OLD in text:
+        text = text.replace(
+            TABSTRIP_BOTTOM_COORDINATE_OLD, TABSTRIP_BOTTOM_COORDINATE_NEW, 1
+        )
     if POSITION_OLD_COORDINATES in text:
         start = TABSTRIP_BOTTOM_NEW.index('            if (mPositionToolbar')
         end = TABSTRIP_BOTTOM_NEW.index('\n        }\n        Log.i(', start)
