@@ -980,6 +980,7 @@ TABBED_IMPORTS = [
     "import org.chromium.chrome.browser.tab.TabLaunchType;\n",
     "import org.chromium.chrome.browser.toolbar.ToolbarPositionController.ToolbarPositionAndSource;\n",
     "import org.chromium.chrome.browser.toolbar.extensions.ExtensionsToolbarCoordinator;\n",
+    "import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider.ControlsPosition;\n",
     "import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;\n",
     "import org.chromium.components.browser_ui.accessibility.PageZoomUtils;\n",
     "import org.chromium.components.browser_ui.settings.SettingsNavigation;\n",
@@ -993,6 +994,19 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
     private @Nullable Dialog mCustomAppMenuDialog;
     private @Nullable Dialog mCustomExtensionsDialog;
     private boolean mSuppressCustomDismissCallback;
+
+    private boolean isTopToolbarPosition(@Nullable View anchorView) {
+        if (anchorView == null) return false;
+        int[] location = new int[2];
+        anchorView.getLocationOnScreen(location);
+        int centerY = location[1] + anchorView.getHeight() / 2;
+        return centerY < mContext.getResources().getDisplayMetrics().heightPixels / 2;
+    }
+
+    private int popupGravity(@Nullable View anchorView) {
+        return (isTopToolbarPosition(anchorView) ? Gravity.TOP : Gravity.BOTTOM)
+                | Gravity.CENTER_HORIZONTAL;
+    }
 
     private static final int ICON_SETTINGS_HEX = 1;
     private static final int ICON_BOOKMARKS_RIBBON = 2;
@@ -1141,7 +1155,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
                 new FrameLayout.LayoutParams(
                         sheetWidth,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                        popupGravity(anchorView));
         outerHost.addView(sheet, sheetLp);
 
         // Top row: Settings hexagon icon on the right (matches Screenshot 2)
@@ -1425,7 +1439,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
             window.setLayout(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.setGravity(popupGravity(popupAnchorView));
             WindowManager.LayoutParams wlp = window.getAttributes();
             wlp.dimAmount = 0.45f;
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -1519,7 +1533,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
                 new FrameLayout.LayoutParams(
                         sheetWidth,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                        popupGravity(anchorView));
         outerHost.addView(sheet, sheetLp);
 
         ScrollView scrollView = new ScrollView(mContext);
@@ -1606,7 +1620,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
 
         if (extIds.length > 0 && extCoordinator != null) {
             GridLayout extGrid = new GridLayout(mContext);
-            extGrid.setColumnCount(5);
+            extGrid.setColumnCount(screenWidthPx < dpToPx(500) ? 4 : 5);
             extGrid.setUseDefaultMargins(false);
             extBodyContainer.addView(
                     extGrid,
@@ -1911,7 +1925,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
             window.setLayout(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.setGravity(popupGravity(popupAnchorView));
             WindowManager.LayoutParams wlp = window.getAttributes();
             wlp.dimAmount = 0.45f;
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -2148,10 +2162,10 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
         }
         iconBox.addView(
                 iconView,
-                new FrameLayout.LayoutParams(dpToPx(28), dpToPx(28), Gravity.CENTER));
+                new FrameLayout.LayoutParams(dpToPx(24), dpToPx(24), Gravity.CENTER));
 
         LinearLayout.LayoutParams boxLp =
-                new LinearLayout.LayoutParams(dpToPx(52), dpToPx(52));
+                new LinearLayout.LayoutParams(dpToPx(48), dpToPx(48));
         boxLp.bottomMargin = dpToPx(6);
         cell.addView(iconBox, boxLp);
 
