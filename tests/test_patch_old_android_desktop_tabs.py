@@ -157,6 +157,8 @@ public class ToolbarManager
             self.assertIn("eventY >= top && eventY < top + tabStripHeight", toolbar_container)
             self.assertNotIn("eventY >= bottom - tabStripHeight", toolbar_container)
             self.assertIn("private boolean mIsTabSwitcherButtonGesture;", toolbar_container)
+            self.assertIn("boolean bottomToolbar = mToolbarView != null", toolbar_container)
+            self.assertIn("if (!bottomToolbar) return false;", toolbar_container)
             self.assertIn("mIsTabSwitcherButtonGesture = isOnTabSwitcherButton(e);", toolbar_container)
             self.assertIn("if (tabSwitcherButtonGesture) return false;", toolbar_container)
             self.assertIn("boolean tabSwitcherButtonHit = bottomHit && isOnTabSwitcherButton(e);", toolbar_container)

@@ -432,7 +432,15 @@ TOOLBAR_BOTTOM_HIT_LEGACY = """        int tabStripHeight = mToolbar.getTabStrip
         return e.getY() <= tabStripHeight;
     }
 """
-TOOLBAR_BOTTOM_HIT_NEW = """        int action = e.getActionMasked();
+TOOLBAR_BOTTOM_HIT_POSITION_OLD = """        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+"""
+
+TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHeight();
+        boolean bottomToolbar = mToolbarView != null && mToolbarView.getTop() >= tabStripHeight;
+        if (!bottomToolbar) return false;
+
+        int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             mIsTabSwitcherButtonGesture = isOnTabSwitcherButton(e);
         }
@@ -1651,6 +1659,19 @@ def patch_source(root: Path) -> bool:
         if TOOLBAR_BOTTOM_HIT_PREVIOUS in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_PREVIOUS, TOOLBAR_BOTTOM_HIT_NEW, 1
+            )
+        elif (
+            "        int action = e.getActionMasked();\n"
+            in toolbar_container_text
+            and "boolean bottomToolbar = mToolbarView != null" not in toolbar_container_text
+        ):
+            toolbar_container_text = toolbar_container_text.replace(
+                "        int action = e.getActionMasked();\n",
+                "        int tabStripHeight = mToolbar.getTabStripHeight();\n"
+                "        boolean bottomToolbar = mToolbarView != null && mToolbarView.getTop() >= tabStripHeight;\n"
+                "        if (!bottomToolbar) return false;\n\n"
+                "        int action = e.getActionMasked();\n",
+                1,
             )
         if TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
