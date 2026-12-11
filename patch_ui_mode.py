@@ -634,7 +634,7 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
     if EXTENSIONS_TOOLBAR_HTML_MARKER not in html_text:
         old = '<div class="more-actions">\n'
         new = (
-            '<div class="more-actions" @click="${onDevModeClickFallback_}">\n'
+            '<div class="more-actions" @click="${this.onDevModeClickFallback_}">\n'
             '    <!-- ' + EXTENSIONS_TOOLBAR_HTML_MARKER + ' -->\n'
         )
         if old not in html_text:
