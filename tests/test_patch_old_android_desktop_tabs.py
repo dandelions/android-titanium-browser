@@ -186,7 +186,13 @@ public class ToolbarManager
             patch.patch_source(root)
             container_path = root / patch.TOOLBAR_CONTAINER
             current = container_path.read_text(encoding="utf-8")
-            legacy = current.replace(patch.TOOLBAR_BOTTOM_HIT_NEW, patch.TOOLBAR_BOTTOM_HIT_LEGACY, 1)
+            legacy = current.replace(
+                "        boolean bottomToolbar = mToolbarView != null\n"
+                "                && mToolbarView.getTop() >= tabStripHeight;\n"
+                "        if (!bottomToolbar) return false;\n",
+                patch.TOOLBAR_BOTTOM_HIT_LEGACY,
+                1,
+            )
             container_path.write_text(legacy, encoding="utf-8")
 
             self.assertTrue(patch.patch_source(root))

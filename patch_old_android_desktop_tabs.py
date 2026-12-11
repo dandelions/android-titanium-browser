@@ -436,7 +436,8 @@ TOOLBAR_BOTTOM_HIT_POSITION_OLD = """        int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
 """
 
-TOOLBAR_BOTTOM_HIT_NEW = """        boolean bottomToolbar = mToolbarView != null
+TOOLBAR_BOTTOM_HIT_NEW = """        int tabStripHeight = mToolbar.getTabStripHeight();
+        boolean bottomToolbar = mToolbarView != null
                 && mToolbarView.getTop() >= tabStripHeight;
         if (!bottomToolbar) return false;
 
@@ -1656,39 +1657,16 @@ def patch_source(root: Path) -> bool:
                 "    }\n\n    private boolean isOnTabStripInputView",
                 1,
             )
+        toolbar_touch_complete = (
+            "boolean bottomToolbar = mToolbarView != null" in toolbar_container_text
+            and "tabButtonHit=%b" in toolbar_container_text
+            and "mIsTabSwitcherButtonGesture" in toolbar_container_text
+        )
         if TOOLBAR_BOTTOM_HIT_PREVIOUS in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_PREVIOUS, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
-        elif (
-            "boolean bottomToolbar = mToolbarView != null" in toolbar_container_text
-            and '"tabButtonHit=%b"' in toolbar_container_text
-        ):
-            duplicate_height = (
-                "        if (tabSwitcherButtonGesture) return false;\n"
-                "\n"
-                "        int tabStripHeight = mToolbar.getTabStripHeight();\n"
-            )
-            if duplicate_height in toolbar_container_text:
-                toolbar_container_text = toolbar_container_text.replace(
-                    duplicate_height,
-                    "        if (tabSwitcherButtonGesture) return false;\n",
-                    1,
-                )
-        elif (
-            "        int action = e.getActionMasked();\n"
-            in toolbar_container_text
-            and "boolean bottomToolbar = mToolbarView != null" not in toolbar_container_text
-        ):
-            toolbar_container_text = toolbar_container_text.replace(
-                "        int action = e.getActionMasked();\n",
-                "        boolean bottomToolbar = mToolbarView != null\n"
-                "                && mToolbarView.getTop() >= tabStripHeight;\n"
-                "        if (!bottomToolbar) return false;\n\n"
-                "        int action = e.getActionMasked();\n",
-                1,
-            )
-        if TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
+        elif TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_LEGACY, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
@@ -1696,6 +1674,12 @@ def patch_source(root: Path) -> bool:
             toolbar_container_text = toolbar_container_text.replace(
                 TOOLBAR_BOTTOM_HIT_OLD, TOOLBAR_BOTTOM_HIT_NEW, 1
             )
+        elif TOOLBAR_BOTTOM_HIT_LEGACY in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_BOTTOM_HIT_LEGACY, TOOLBAR_BOTTOM_HIT_NEW, 1
+            )
+        elif toolbar_touch_complete:
+            pass
         elif TOOLBAR_BOTTOM_HIT_NEW not in toolbar_container_text:
             toolbar_container_text, _ = replace_once(
                 toolbar_container_text,
@@ -1704,6 +1688,18 @@ def patch_source(root: Path) -> bool:
                 toolbar_container_path,
                 TOOLBAR_BOTTOM_HIT_MARKER,
             )
+        duplicate_height = (
+            "        if (tabSwitcherButtonGesture) return false;\n"
+            "\n"
+            "        int tabStripHeight = mToolbar.getTabStripHeight();\n"
+        )
+        if "boolean bottomToolbar = mToolbarView != null" in toolbar_container_text:
+            while duplicate_height in toolbar_container_text:
+                toolbar_container_text = toolbar_container_text.replace(
+                    duplicate_height,
+                    "        if (tabSwitcherButtonGesture) return false;\n",
+                    1,
+                )
         while "    }\n    }\n\n    private boolean isOnTabStripInputView" in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 "    }\n    }\n\n    private boolean isOnTabStripInputView",
