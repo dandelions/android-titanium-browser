@@ -579,8 +579,8 @@ TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
         if (mTransitionState != null) {
 """
 TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip beside the bottom toolbar."
-TABSTRIP_BOTTOM_COORDINATE_OLD = "                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight;"
-TABSTRIP_BOTTOM_COORDINATE_NEW = "                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1];"
+TABSTRIP_BOTTOM_COORDINATE_OLD = "                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1];"
+TABSTRIP_BOTTOM_COORDINATE_NEW = "                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight;"
 TABSTRIP_BOTTOM_OLD = """        int effectiveHeight = getTopControlHeight();
 """
 TABSTRIP_BOTTOM_PREVIOUS = """        int effectiveHeight = getTopControlHeight();
@@ -604,7 +604,7 @@ TABSTRIP_BOTTOM_NEW = """        int effectiveHeight = getTopControlHeight();
                     && mPositionToolbar.isAttachedToWindow() && mPositionCompositor.isAttachedToWindow()) {
                 mPositionToolbar.getLocationOnScreen(mPositionToolbarLocation);
                 mPositionCompositor.getLocationOnScreen(mPositionCompositorLocation);
-                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1];
+                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight;
             }
         }
         Log.i(
@@ -731,7 +731,6 @@ def patch_position_views(root: Path) -> bool:
         text = text.replace(callback, callback + '        mPositionStackerOffset = layerYOffset;\n', 1)
     if (
         "mPositionToolbarLocation[1] - mPositionCompositorLocation[1] - effectiveHeight" not in text
-        and "mPositionToolbarLocation[1] - mPositionCompositorLocation[1];" not in text
         and "yOffset = toolbarLocation[1] - compositorLocation[1] - effectiveHeight;" not in text
     ):
         raise SystemExit(f"Position formula anchor not found in {path}")
