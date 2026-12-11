@@ -650,6 +650,10 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
     handler_marker = "  // Helium: old-android developer mode click handler.\n"
     if "onDevModeClickFallback_" in ts_text:
         ts_text = ts_text.replace("onDevModeClickFallback_", "onDevModeClick_")
+    ts_text = ts_text.replace(
+        "protected onDevModeClick_(e: Event)",
+        "protected onDevModeClick_()",
+    )
     if fallback_marker in ts_text and handler_marker in ts_text:
         fallback_start = ts_text.find(fallback_marker)
         handler_start = ts_text.find(handler_marker)
@@ -668,17 +672,15 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
         old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
         new = (
             "  // " + EXTENSIONS_TOOLBAR_TS_MARKER + "\n"
-            "  protected onDevModeClick_(e: Event) {\n"
+            "  protected onDevModeClick_() {\n"
             "    if (this.shouldDisableDevMode_()) return;\n"
             "    const toggle = this.$.devMode;\n"
-            "    if (e.target === toggle) {\n"
-            "      queueMicrotask(() => {\n"
-            "        if (toggle.checked === this.inDevMode) {\n"
-            "          toggle.checked = !this.inDevMode;\n"
-            "          this.onDevModeToggleChange_({detail: toggle.checked} as CustomEvent<boolean>);\n"
-            "        }\n"
-            "      });\n"
-            "    }\n"
+            "    queueMicrotask(() => {\n"
+            "      if (toggle.checked === this.inDevMode) {\n"
+            "        toggle.checked = !this.inDevMode;\n"
+            "        this.onDevModeToggleChange_({detail: toggle.checked} as CustomEvent<boolean>);\n"
+            "      }\n"
+            "    });\n"
             "  }\n\n"
             + old
         )
