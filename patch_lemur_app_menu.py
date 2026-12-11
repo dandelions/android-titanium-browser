@@ -1439,7 +1439,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
             window.setLayout(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setGravity(popupGravity(popupAnchorView));
+            window.setGravity(popupGravity(anchorView));
             WindowManager.LayoutParams wlp = window.getAttributes();
             wlp.dimAmount = 0.45f;
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
@@ -1925,7 +1925,7 @@ LEMUR_MENU_METHODS = """    // Helium: Lemur Browser-style rounded bottom popup 
             window.setLayout(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setGravity(popupGravity(popupAnchorView));
+            window.setGravity(popupGravity(anchorView));
             WindowManager.LayoutParams wlp = window.getAttributes();
             wlp.dimAmount = 0.45f;
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
