@@ -631,62 +631,24 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
         return
     html_text = html_path.read_text(encoding="utf-8")
     ts_text = ts_path.read_text(encoding="utf-8")
-    if EXTENSIONS_TOOLBAR_HTML_MARKER not in html_text:
-        old = '<div class="more-actions">\n'
-        new = (
-            '<div class="more-actions" @click="${this.onDevModeClick_}">\n'
-            '    <!-- ' + EXTENSIONS_TOOLBAR_HTML_MARKER + ' -->\n'
-        )
-        if old not in html_text:
-            raise SystemExit(f"developer mode toolbar anchor not found in {html_path}")
-        html_text = html_text.replace(old, new, 1)
     html_text = html_text.replace(
-        'onDevModeClickFallback_',
-        'onDevModeClick_',
+        ' @click="${this.onDevModeClick_}"',
+        '',
+    )
+    html_text = html_text.replace(
+        '    <!-- ' + EXTENSIONS_TOOLBAR_HTML_MARKER + ' -->\n',
+        '',
     )
     html_path.write_text(html_text, encoding="utf-8")
-
     fallback_marker = "  // Helium: old-android developer mode click fallback handler.\n"
     handler_marker = "  // Helium: old-android developer mode click handler.\n"
-    if "onDevModeClickFallback_" in ts_text:
-        ts_text = ts_text.replace("onDevModeClickFallback_", "onDevModeClick_")
-    ts_text = ts_text.replace(
-        "protected onDevModeClick_(e: Event)",
-        "protected onDevModeClick_()",
-    )
-    if fallback_marker in ts_text and handler_marker in ts_text:
-        fallback_start = ts_text.find(fallback_marker)
-        handler_start = ts_text.find(handler_marker)
-        if fallback_start < handler_start:
-            ts_text = ts_text[:fallback_start] + ts_text[handler_start:]
-    if ts_text.count("protected onDevModeClick_(e: Event)") > 1:
-        first = ts_text.find("  protected onDevModeClick_(e: Event)")
-        second = ts_text.find(
-            "  protected onDevModeClick_(e: Event)", first + 1
-        )
-        end = ts_text.find("  protected onDevModeToggleChange_", second)
-        if second >= 0 and end > second:
-            ts_text = ts_text[:second] + ts_text[end:]
+    for marker in (fallback_marker, handler_marker):
+        start = ts_text.find(marker)
+        if start >= 0:
+            end = ts_text.find("  protected onDevModeToggleChange_", start)
+            if end > start:
+                ts_text = ts_text[:start] + ts_text[end:]
     ts_path.write_text(ts_text, encoding="utf-8")
-    if EXTENSIONS_TOOLBAR_TS_MARKER not in ts_text:
-        old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
-        new = (
-            "  // " + EXTENSIONS_TOOLBAR_TS_MARKER + "\n"
-            "  protected onDevModeClick_() {\n"
-            "    if (this.shouldDisableDevMode_()) return;\n"
-            "    const toggle = this.$.devMode;\n"
-            "    queueMicrotask(() => {\n"
-            "      if (toggle.checked === this.inDevMode) {\n"
-            "        toggle.checked = !this.inDevMode;\n"
-            "        this.onDevModeToggleChange_({detail: toggle.checked} as CustomEvent<boolean>);\n"
-            "      }\n"
-            "    });\n"
-            "  }\n\n"
-            + old
-        )
-        if old not in ts_text:
-            raise SystemExit(f"developer mode handler anchor not found in {ts_path}")
-        ts_path.write_text(ts_text.replace(old, new, 1), encoding="utf-8")
 
 
 def patch_extensions_visibility(src_dir: Path) -> None:
