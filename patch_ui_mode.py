@@ -640,40 +640,34 @@ def patch_old_android_extensions_developer_mode(src_dir: Path) -> None:
         if old not in html_text:
             raise SystemExit(f"developer mode toolbar anchor not found in {html_path}")
         html_text = html_text.replace(old, new, 1)
-        html_path.write_text(html_text, encoding="utf-8")
-    elif '@click="${onDevModeClickFallback_}"' in html_text:
-        html_text = html_text.replace(
-            '@click="${onDevModeClickFallback_}"',
-            '@click="${this.onDevModeClick_}"',
-            1,
-        )
-        html_path.write_text(html_text, encoding="utf-8")
-    elif '@click="${onDevModeClick_}"' in html_text:
-        html_text = html_text.replace(
-            '@click="${onDevModeClick_}"',
-            '@click="${this.onDevModeClick_}"',
-            1,
-        )
-        html_path.write_text(html_text, encoding="utf-8")
-    if "onDevModeClickFallback_" in ts_text:
-        ts_text = ts_text.replace("onDevModeClickFallback_", "onDevModeClick_")
+    html_text = html_text.replace(
+        '@click="${onDevModeClickFallback_}"',
+        '@click="${this.onDevModeClick_}"',
+    )
+    html_text = html_text.replace(
+        '@click="${onDevModeClick_}"',
+        '@click="${this.onDevModeClick_}"',
+    )
+    html_path.write_text(html_text, encoding="utf-8")
+
     fallback_marker = "  // Helium: old-android developer mode click fallback handler.\n"
     handler_marker = "  // Helium: old-android developer mode click handler.\n"
+    if "onDevModeClickFallback_" in ts_text:
+        ts_text = ts_text.replace("onDevModeClickFallback_", "onDevModeClick_")
     if fallback_marker in ts_text and handler_marker in ts_text:
         fallback_start = ts_text.find(fallback_marker)
         handler_start = ts_text.find(handler_marker)
         if fallback_start < handler_start:
-            duplicate_start = handler_start
-            duplicate_end = ts_text.find(
-                "  protected onDevModeToggleChange_", duplicate_start
-            )
-            if duplicate_end > duplicate_start:
-                ts_text = ts_text[:duplicate_start] + ts_text[duplicate_end:]
-    if (
-        "onDevModeClickFallback_" not in ts_text
-        and ts_text.count("protected onDevModeClick_(e: Event)") == 1
-    ):
-        ts_path.write_text(ts_text, encoding="utf-8")
+            ts_text = ts_text[:fallback_start] + ts_text[handler_start:]
+    if ts_text.count("protected onDevModeClick_(e: Event)") > 1:
+        first = ts_text.find("  protected onDevModeClick_(e: Event)")
+        second = ts_text.find(
+            "  protected onDevModeClick_(e: Event)", first + 1
+        )
+        end = ts_text.find("  protected onDevModeToggleChange_", second)
+        if second >= 0 and end > second:
+            ts_text = ts_text[:second] + ts_text[end:]
+    ts_path.write_text(ts_text, encoding="utf-8")
     if EXTENSIONS_TOOLBAR_TS_MARKER not in ts_text:
         old = "  protected onDevModeToggleChange_(e: CustomEvent<boolean>) {\n"
         new = (
