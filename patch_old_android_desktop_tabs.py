@@ -437,7 +437,7 @@ TOOLBAR_BOTTOM_HIT_POSITION_OLD = """        int action = e.getActionMasked();
 """
 
 TOOLBAR_BOTTOM_HIT_NEW = """        boolean bottomToolbar = mToolbarView != null
-                && mToolbarView.getTop() >= mToolbar.getTabStripHeight();
+                && mToolbarView.getTop() >= tabStripHeight;
         if (!bottomToolbar) return false;
 
         int action = e.getActionMasked();
@@ -1668,7 +1668,7 @@ def patch_source(root: Path) -> bool:
             toolbar_container_text = toolbar_container_text.replace(
                 "        int action = e.getActionMasked();\n",
                 "        boolean bottomToolbar = mToolbarView != null\n"
-                "                && mToolbarView.getTop() >= mToolbar.getTabStripHeight();\n"
+                "                && mToolbarView.getTop() >= tabStripHeight;\n"
                 "        if (!bottomToolbar) return false;\n\n"
                 "        int action = e.getActionMasked();\n",
                 1,
