@@ -17,6 +17,10 @@ ADDRESS_BAR_PREFERENCE = Path(
     "AddressBarPreference.java"
 )
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
+MINI_ORIGIN_BAR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
+    "MiniOriginBarController.java"
+)
 STRINGS = Path("chrome/browser/ui/android/strings/android_chrome_strings.grd")
 
 MAIN_OLD = """        return !DeviceInfo.isAutomotive()
@@ -374,6 +378,9 @@ TOOLBAR_BUTTON_GESTURE_NEW = """    private boolean mIsTabStripInputViewGesture;
     private boolean mIsTabSwitcherButtonGesture;
 """
 TOOLBAR_TOP_TOUCH_MARKER = "Helium: pass touches below the top toolbar to WebContents."
+MINI_ORIGIN_SUPPRESSION_MARKER = "Helium: keep toolbar scene layer suppressed on old-android."
+MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
+MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
 TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
         if (mToolbarView == null || mToolbar == null) return false;
 
@@ -1211,8 +1218,27 @@ def patch_main_settings(root: Path) -> bool:
     return True
 
 
+def patch_mini_origin_scene_suppression(root: Path) -> bool:
+    path = root / MINI_ORIGIN_BAR
+    if not path.is_file():
+        raise SystemExit(f"Expected Chromium file not found: {path}")
+    text = path.read_text(encoding="utf-8")
+    if MINI_ORIGIN_SUPPRESSION_MARKER in text:
+        return False
+    if text.count(MINI_ORIGIN_SUPPRESSION_OLD) < 1:
+        raise SystemExit(f"Expected MiniOriginBarController scene suppression anchor in {path}")
+    text = text.replace(
+        MINI_ORIGIN_SUPPRESSION_OLD,
+        MINI_ORIGIN_SUPPRESSION_COMMENT
+        + "\n        mSuppressToolbarSceneLayerSupplier.set(true);",
+    )
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 def patch_source(root: Path) -> bool:
     changed = False
+    changed |= patch_mini_origin_scene_suppression(root)
     changed |= patch_main_settings(root)
     fragment_path = root / ADDRESS_BAR_FRAGMENT
     fragment_text = fragment_path.read_text(encoding="utf-8")

@@ -30,6 +30,16 @@ import org.chromium.base.DeviceInfo;
             patch.ADDRESS_BAR_XML: patch.XML_ANCHOR,
             patch.ADDRESS_BAR_PREFERENCE: patch.ADDRESS_BAR_SET_OLD,
             patch.POSITION_CONTROLLER: patch.POSITION_OLD,
+            patch.MINI_ORIGIN_BAR: """class MiniOriginBarController {
+    void hideMiniOriginBar() {
+        mSuppressToolbarSceneLayerSupplier.set(false);
+    }
+
+    void onEnd() {
+        mSuppressToolbarSceneLayerSupplier.set(false);
+    }
+}
+""",
             patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD
             + patch.TOOLBAR_BOTTOM_HIT_OLD
             + """
@@ -110,6 +120,9 @@ public class ToolbarManager
             self._write_sources(root)
             self.assertTrue(patch.patch_source(root))
             manager = (root / patch.TOOLBAR_MANAGER).read_text()
+            mini_origin = (root / patch.MINI_ORIGIN_BAR).read_text()
+            self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)
+            self.assertEqual(mini_origin.count("mSuppressToolbarSceneLayerSupplier.set(true);"), 2)
             coordinator = (root / patch.TAB_STRIP_COORDINATOR).read_text()
             height = (root / patch.TAB_STRIP_HEIGHT_PATH).read_text()
             self.assertIn('getBoolean("hide_desktop_tab_strip", false)', manager)
