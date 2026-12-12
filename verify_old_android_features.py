@@ -536,7 +536,7 @@ def verify_bottom_toolbar(root):
         "return true;" not in main_settings
         or "updateHideDesktopTabsPreference();" not in settings
         or "Helium: desktop mode can use the bottom address bar on old-android." not in position
-        or "Helium: address-bar position is independent of the separate bottom bar." not in address_pref
+        or "Helium: synchronize the legacy toolbar preference with Chromium's local source of truth." not in address_pref
         or "Helium: ZeroOmega and similar popups may report their auto-size after first paint." not in popup
         or "Helium: preserve the Android popup tab context without scrubbing." not in popup_context
         or "ExtensionTabUtil::kDontScrubTab" not in popup_context
