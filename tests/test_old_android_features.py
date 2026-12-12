@@ -54,6 +54,27 @@ class OldAndroidFeatureConfigurationTest(unittest.TestCase):
         self.assertIn('TARGET_VERSION="$VERSION"', hotfix)
         self.assertIn('TARGET_VERSION="$(grep -m1 -o', hotfix)
 
+    def test_hotfix_applies_toolbar_layout_presets_before_old_android_verification(self):
+        hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
+        old_android_block_start = hotfix.index(
+            'if [[ "$CURRENT_BRANCH" == old-* ]] ||',
+            hotfix.index('python3 "$SCRIPT_DIR/patch_startup_logcat.py" "$SRC_DIR"'),
+        )
+        old_android_block_end = hotfix.index(
+            "else\n    # Remove the legacy unfiltered car logger",
+            old_android_block_start,
+        )
+        old_android_block = hotfix[old_android_block_start:old_android_block_end]
+        self.assertLess(
+            old_android_block.index('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"'),
+            hotfix.index('verify_old_android_features.py" "$SRC_DIR"'),
+        )
+        self.assertNotIn(
+            'python3 "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"\n'
+            'python3 "$SCRIPT_DIR/patch_titanium_visibility.py"',
+            hotfix,
+        )
+
     def test_hotfixes_require_extension_and_bottom_toolbar_markers(self):
         for name in ("patch.sh", "hotfix_existing_src.sh"):
             with self.subTest(script=name):

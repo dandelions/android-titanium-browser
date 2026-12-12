@@ -119,7 +119,7 @@ DESKTOP_TAB_FILES = {
         "Helium: desktop mode can use the bottom address bar on old-android."
     ),
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/settings/"
-    "AddressBarPreference.java": "Helium: address-bar position is independent of the separate bottom bar.",
+    "AddressBarPreference.java": "Helium: synchronize the legacy toolbar preference with Chromium's local source of truth.",
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/"
     "ExtensionActionPopup.java": "Helium: ZeroOmega and similar popups may report their auto-size after first paint.",
     "chrome/browser/extensions/api/tabs/tabs_api.cc": (
