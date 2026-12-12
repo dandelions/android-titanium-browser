@@ -23,6 +23,10 @@ TOOLBAR_PHONE = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarPhone.java"
 )
+TOOLBAR_TABLET = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
+    "ToolbarTablet.java"
+)
 
 PREF_MARKER = "HELIUM_TOOLBAR_LAYOUT_PRESET"
 PREF_OLD = '    public static final String TOOLBAR_TOP_ANCHORED = "Chrome.Toolbar.TopAnchored";\n'
@@ -48,11 +52,21 @@ FRAGMENT_IMPORT_NEW = (
     "import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;\n"
     "import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;\n"
     "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;\n"
+    "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;\n"
 )
 FRAGMENT_LEGACY_IMPORT = (
     "import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;\n"
     "import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;\n"
     "import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;\n"
+)
+FRAGMENT_IMPORT_TABLET_OLD = (
+    "import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;\n"
+    "import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;\n"
+    "import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;\n"
+    "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;\n"
+)
+FRAGMENT_IMPORT_TABLET_NEW = FRAGMENT_IMPORT_TABLET_OLD + (
+    "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;\n"
 )
 FRAGMENT_CALL_OLD = "        updateHideDesktopTabsPreference();\n    }\n\n    @Override\n    public void onConfigurationChanged"
 FRAGMENT_CALL_NEW = (
@@ -118,6 +132,7 @@ FRAGMENT_METHODS_NEW = """    private void setupToolbarLayoutPreference() {
                             // The browser activity stays alive behind settings, so drive the
                             // toolbar directly instead of recreating this fragment.
                             ToolbarPhone.heliumRefreshLayoutPreset();
+                            ToolbarTablet.heliumRefreshLayoutPreset();
                         })
                 .setNegativeButton("取消", null)
                 .show();
@@ -126,6 +141,14 @@ FRAGMENT_METHODS_NEW = """    private void setupToolbarLayoutPreference() {
 """
 
 TOOLBAR_FIELDS_OLD = "    private View mToolbarBackButton;\n"
+TABLET_FIELDS_OLD = "    private View mToolbarTabletLayout;\n"
+TABLET_FIELDS_MARKER = "Helium: tablet toolbar button layout presets."
+TABLET_FIELDS_NEW = """    private ViewGroup mToolbarTabletLayout;
+    // Helium: tablet toolbar button layout presets.
+    private static @Nullable ToolbarTablet sHeliumActiveTabletToolbar;
+    private final java.util.ArrayList<View> mHeliumTabletChildren = new java.util.ArrayList<>();
+    private int mHeliumTabletAppliedPreset = -1;
+"""
 TOOLBAR_FIELDS_START = (
     "    // Helium: address-bar button layout presets for old-android.\n"
     "    private static final int HELIUM_LAYOUT_CURRENT = 0;\n"
@@ -204,6 +227,10 @@ TOOLBAR_METHODS_START = (
     "    private int heliumToolbarLayoutPreset() {\n"
 )
 TOOLBAR_METHODS_ANCHOR = "    private boolean isBottomToolbar() {\n"
+TOOLBAR_METHODS_MODERN_ANCHOR = (
+    "    @VisibleForTesting\n"
+    "    boolean isLocationBarShownInNtp() {\n"
+)
 TOOLBAR_METHODS_NEW = """    // Helium: address-bar button layout presets for old-android.
     private int heliumToolbarLayoutPreset() {
         int preset =
@@ -578,6 +605,11 @@ def patch_settings_fragment(root: Path) -> bool:
     elif "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;" not in text:
         text = text.replace(FRAGMENT_LEGACY_IMPORT, FRAGMENT_IMPORT_NEW, 1)
         changed = True
+    elif "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;" not in text:
+        text = text.replace(
+            FRAGMENT_IMPORT_TABLET_OLD, FRAGMENT_IMPORT_TABLET_NEW, 1
+        )
+        changed = True
     if FRAGMENT_MARKER not in text:
         if FRAGMENT_CALL_OLD in text:
             text = text.replace(FRAGMENT_CALL_OLD, FRAGMENT_CALL_NEW, 1)
@@ -681,15 +713,30 @@ def patch_toolbar_phone(root: Path) -> bool:
         changed = True
 
     if TOOLBAR_METHODS_START in text:
+        methods_end = (
+            TOOLBAR_METHODS_ANCHOR
+            if TOOLBAR_METHODS_ANCHOR in text[text.find(TOOLBAR_METHODS_START) :]
+            else TOOLBAR_METHODS_MODERN_ANCHOR
+        )
         text, updated = _replace_section(
-            text, TOOLBAR_METHODS_START, TOOLBAR_METHODS_ANCHOR, TOOLBAR_METHODS_NEW, path
+            text, TOOLBAR_METHODS_START, methods_end, TOOLBAR_METHODS_NEW, path
         )
         changed = changed or updated
     else:
-        if text.count(TOOLBAR_METHODS_ANCHOR) != 1:
+        if text.count(TOOLBAR_METHODS_ANCHOR) == 1:
+            text = text.replace(
+                TOOLBAR_METHODS_ANCHOR, TOOLBAR_METHODS_NEW + TOOLBAR_METHODS_ANCHOR, 1
+            )
+            changed = True
+        elif text.count(TOOLBAR_METHODS_MODERN_ANCHOR) == 1:
+            text = text.replace(
+                TOOLBAR_METHODS_MODERN_ANCHOR,
+                TOOLBAR_METHODS_NEW + TOOLBAR_METHODS_MODERN_ANCHOR,
+                1,
+            )
+            changed = True
+        else:
             raise RuntimeError(f"Expected one ToolbarPhone method anchor in {path}")
-        text = text.replace(TOOLBAR_METHODS_ANCHOR, TOOLBAR_METHODS_NEW + TOOLBAR_METHODS_ANCHOR, 1)
-        changed = True
 
     text, updated = _replace_section(
         text,
@@ -712,11 +759,115 @@ def patch_toolbar_phone(root: Path) -> bool:
     return changed
 
 
+def patch_toolbar_tablet(root: Path) -> bool:
+    path = root / TOOLBAR_TABLET
+    if not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8")
+    changed = False
+    if TABLET_FIELDS_MARKER not in text:
+        if TABLET_FIELDS_OLD not in text:
+            raise RuntimeError(f"ToolbarTablet field anchor not found in {path}")
+        text = text.replace(TABLET_FIELDS_OLD, TABLET_FIELDS_NEW, 1)
+        changed = True
+
+    inflate_anchor = "        mToolbarTabletLayout = findViewById(R.id.toolbar_tablet_layout);\n"
+    inflate_new = inflate_anchor + """        post(this::maybeApplyHeliumToolbarLayoutPreset);
+"""
+    if "post(this::maybeApplyHeliumToolbarLayoutPreset);" not in text:
+        if inflate_anchor not in text:
+            raise RuntimeError(f"ToolbarTablet inflate anchor not found in {path}")
+        text = text.replace(inflate_anchor, inflate_new, 1)
+        changed = True
+
+    methods_marker = "    // Helium: tablet toolbar button layout presets.\n    private static int heliumToolbarLayoutPreset()"
+    if methods_marker not in text:
+        method_anchor = "    @Override\n    public void onWindowFocusChanged"
+        methods = """    // Helium: tablet toolbar button layout presets.
+    private static int heliumToolbarLayoutPreset() {
+        int preset =
+                org.chromium.chrome.browser.preferences.ChromeSharedPreferences.getInstance()
+                        .readInt(
+                                org.chromium.chrome.browser.preferences.ChromePreferenceKeys
+                                        .HELIUM_TOOLBAR_LAYOUT_PRESET,
+                                0);
+        return (preset == 1 || preset == 2) ? preset : 0;
+    }
+
+    /** Re-applies the stored preset to the tablet toolbar that is currently on screen. */
+    public static void heliumRefreshLayoutPreset() {
+        ToolbarTablet toolbar = sHeliumActiveTabletToolbar;
+        if (toolbar != null) {
+            toolbar.applyHeliumToolbarLayoutPreset();
+        }
+    }
+
+    private void maybeApplyHeliumToolbarLayoutPreset() {
+        if (mToolbarTabletLayout == null) return;
+        if (mHeliumTabletAppliedPreset == heliumToolbarLayoutPreset()) return;
+        applyHeliumToolbarLayoutPreset();
+    }
+
+    private void applyHeliumToolbarLayoutPreset() {
+        if (mToolbarTabletLayout == null) return;
+        sHeliumActiveTabletToolbar = this;
+        int preset = heliumToolbarLayoutPreset();
+        View location = findViewById(R.id.location_bar_holder);
+        View tabs = findViewById(R.id.tab_switcher_button);
+        View menu = findViewById(R.id.menu_button_wrapper);
+        if (location == null || tabs == null || menu == null) return;
+
+        java.util.ArrayList<View> children = new java.util.ArrayList<>();
+        for (int i = 0; i < mToolbarTabletLayout.getChildCount(); i++) {
+            View child = mToolbarTabletLayout.getChildAt(i);
+            if (child != tabs && child != menu) children.add(child);
+        }
+        int locationIndex = children.indexOf(location);
+        if (locationIndex < 0) return;
+        if (preset == 1) {
+            children.add(locationIndex, tabs);
+            children.add(menu);
+        } else if (preset == 2) {
+            children.add(0, menu);
+            children.add(tabs);
+        } else {
+            children.add(locationIndex, tabs);
+            children.add(menu);
+        }
+
+        mToolbarTabletLayout.removeAllViews();
+        for (View child : children) mToolbarTabletLayout.addView(child);
+        mHeliumTabletAppliedPreset = preset;
+        requestLayout();
+    }
+
+"""
+        if method_anchor not in text:
+            method_anchor = "    @Override\n    public void updateMenuButtonVisibility()"
+        if method_anchor not in text:
+            raise RuntimeError(f"ToolbarTablet method anchor not found in {path}")
+        text = text.replace(method_anchor, methods + method_anchor, 1)
+        changed = True
+
+    destroy_anchor = "    public void destroy() {\n"
+    destroy_new = "    public void destroy() {\n        if (sHeliumActiveTabletToolbar == this) sHeliumActiveTabletToolbar = null;\n"
+    if "sHeliumActiveTabletToolbar == this" not in text:
+        if destroy_anchor not in text:
+            raise RuntimeError(f"ToolbarTablet destroy anchor not found in {path}")
+        text = text.replace(destroy_anchor, destroy_new, 1)
+        changed = True
+
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
+
+
 def patch_source_tree(root: Path) -> bool:
     changed = patch_preference_keys(root)
     changed |= patch_settings_xml(root)
     changed |= patch_settings_fragment(root)
     changed |= patch_toolbar_phone(root)
+    changed |= patch_toolbar_tablet(root)
     if changed:
         print(f"Patched old-android address-bar layout presets: {root}")
     return changed

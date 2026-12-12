@@ -294,6 +294,26 @@ class ToolbarLayoutPresetsPatchTest(unittest.TestCase):
             )
             self.assertFalse(patch.patch_source_tree(root))
 
+    def test_patches_modern_toolbar_method_shape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self._write_sources(root)
+            toolbar_path = root / patch.TOOLBAR_PHONE
+            toolbar_path.write_text(
+                TOOLBAR_PHONE_SOURCE.replace(
+                    "    private boolean isBottomToolbar() {\n        return false;\n    }\n\n",
+                    "    @VisibleForTesting\n"
+                    "    boolean isLocationBarShownInNtp() {\n"
+                    "        return false;\n"
+                    "    }\n\n",
+                )
+            )
+
+            self.assertTrue(patch.patch_source_tree(root))
+            result = toolbar_path.read_text(encoding="utf-8")
+            self.assertIn("public static void heliumRefreshLayoutPreset()", result)
+            self.assertFalse(patch.patch_source_tree(root))
+
     def test_patches_modern_address_bar_fragment_shape(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
