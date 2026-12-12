@@ -135,7 +135,9 @@ def patch_coordinator(path: Path) -> bool:
 
 
 def patch_source_tree(src_dir: Path) -> bool:
-    return patch_model(src_dir / MODEL_PATH) or patch_coordinator(src_dir / EXTENSIONS_COORDINATOR)
+    model_changed = patch_model(src_dir / MODEL_PATH)
+    coordinator_changed = patch_coordinator(src_dir / EXTENSIONS_COORDINATOR)
+    return model_changed or coordinator_changed
 
 
 if __name__ == "__main__":

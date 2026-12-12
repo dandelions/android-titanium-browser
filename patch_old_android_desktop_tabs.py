@@ -381,6 +381,7 @@ TOOLBAR_TOP_TOUCH_MARKER = "Helium: pass touches below the top toolbar to WebCon
 MINI_ORIGIN_SUPPRESSION_MARKER = "Helium: keep toolbar scene layer suppressed on old-android."
 MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
 MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
+MINI_ORIGIN_SUPPRESSION_STATE = "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());"
 TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
         if (mToolbarView == null || mToolbar == null) return false;
 
@@ -1223,17 +1224,36 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if MINI_ORIGIN_SUPPRESSION_MARKER in text:
-        return False
-    if text.count(MINI_ORIGIN_SUPPRESSION_OLD) < 1:
-        raise SystemExit(f"Expected MiniOriginBarController scene suppression anchor in {path}")
-    text = text.replace(
-        MINI_ORIGIN_SUPPRESSION_OLD,
-        MINI_ORIGIN_SUPPRESSION_COMMENT
-        + "\n        mSuppressToolbarSceneLayerSupplier.set(true);",
+    changed = False
+    if MINI_ORIGIN_SUPPRESSION_MARKER not in text:
+        if text.count(MINI_ORIGIN_SUPPRESSION_OLD) < 1:
+            raise SystemExit(f"Expected MiniOriginBarController scene suppression anchor in {path}")
+        text = text.replace(
+            MINI_ORIGIN_SUPPRESSION_OLD,
+            MINI_ORIGIN_SUPPRESSION_COMMENT
+            + "\n        mSuppressToolbarSceneLayerSupplier.set(true);",
+        )
+        changed = True
+    if MINI_ORIGIN_SUPPRESSION_STATE in text:
+        replacement = (
+            MINI_ORIGIN_SUPPRESSION_COMMENT
+            + "\n            mSuppressToolbarSceneLayerSupplier.set(true);"
+        )
+        text = text.replace(MINI_ORIGIN_SUPPRESSION_STATE, replacement)
+        changed = True
+    animation_end_assignment = (
+        "            mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());"
     )
-    path.write_text(text, encoding="utf-8")
-    return True
+    if animation_end_assignment in text:
+        text = text.replace(
+            animation_end_assignment,
+            MINI_ORIGIN_SUPPRESSION_COMMENT
+            + "\n            mSuppressToolbarSceneLayerSupplier.set(true);",
+        )
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
 
 
 def patch_source(root: Path) -> bool:

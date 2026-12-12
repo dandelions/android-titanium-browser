@@ -91,6 +91,35 @@ class OldAndroidZeroOmegaToolbarPatchTest(unittest.TestCase):
             self.assertIn("keep pinned ZeroOmega visible", result)
             self.assertFalse(PATCH.patch_coordinator(path))
 
+    def test_patch_source_tree_applies_model_and_coordinator_patches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            model_path = root / PATCH.MODEL_PATH
+            coordinator_path = root / PATCH.EXTENSIONS_COORDINATOR
+            model_path.parent.mkdir(parents=True, exist_ok=True)
+            coordinator_path.parent.mkdir(parents=True, exist_ok=True)
+
+            model_source = FIXTURE.read_text(encoding="utf-8") + PATCH.OLD_INITIALIZE
+            model_path.write_text(model_source, encoding="utf-8")
+            coordinator_path.write_text(
+                "        String[] all = mExtensionsToolbarBridge.getAllActionIds();\n"
+                "        if (all == null || all.length == 0) {\n"
+                "            return new String[0];\n"
+                "        }\n",
+                encoding="utf-8",
+            )
+
+            self.assertTrue(PATCH.patch_source_tree(root))
+            self.assertIn(
+                "ZeroOmega remains available in the extensions panel",
+                model_path.read_text(encoding="utf-8"),
+            )
+            self.assertIn(
+                "keep pinned ZeroOmega visible",
+                coordinator_path.read_text(encoding="utf-8"),
+            )
+            self.assertFalse(PATCH.patch_source_tree(root))
+
     def test_fails_when_upstream_anchors_change(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "toolbar_actions_model.cc"

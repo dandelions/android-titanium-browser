@@ -311,6 +311,25 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             self.assertIn("second 40dp layer", updated)
             self.assertFalse(PATCH.patch_source_tree(temp))
 
+    def test_migrates_existing_tab_group_bottom_controls(self):
+        with tempfile.TemporaryDirectory() as temp:
+            paths = self._write_sources(Path(temp))
+            old_content = (
+                PATCH.ENABLE_BOTTOM_CONTROLS_START
+                + "        enableTabGroupUiControls();\n"
+                + "    }\n"
+                + PATCH.ENABLE_BOTTOM_CONTROLS_END
+            )
+            manager = paths[PATCH.TOOLBAR_MANAGER]
+            manager.write_text(old_content, encoding="utf-8")
+
+            self.assertTrue(PATCH.patch_source_tree(temp))
+            updated = manager.read_text(encoding="utf-8")
+            self.assertIn(PATCH.ENABLE_BOTTOM_CONTROLS_MARKER, updated)
+            self.assertNotIn("enableTabGroupUiControls();", updated)
+            self.assertIn("second 40dp layer", updated)
+            self.assertFalse(PATCH.patch_source_tree(temp))
+
     def test_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temp:
             paths = self._write_sources(Path(temp))

@@ -123,6 +123,13 @@ public class ToolbarManager
             mini_origin = (root / patch.MINI_ORIGIN_BAR).read_text()
             self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)
             self.assertEqual(mini_origin.count("mSuppressToolbarSceneLayerSupplier.set(true);"), 2)
+            self.assertNotIn(patch.MINI_ORIGIN_SUPPRESSION_STATE, mini_origin)
+            self.assertNotIn(
+                "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());",
+                mini_origin,
+            )
+            self.assertFalse(patch.patch_mini_origin_scene_suppression(root))
+
             coordinator = (root / patch.TAB_STRIP_COORDINATOR).read_text()
             height = (root / patch.TAB_STRIP_HEIGHT_PATH).read_text()
             self.assertIn('getBoolean("hide_desktop_tab_strip", false)', manager)
