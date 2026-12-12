@@ -382,6 +382,8 @@ MINI_ORIGIN_SUPPRESSION_MARKER = "Helium: keep toolbar scene layer suppressed on
 MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
 MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
 MINI_ORIGIN_SUPPRESSION_STATE = "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());"
+MINI_ORIGIN_ANIMATION_SUPPRESSION_STATE = """            mSuppressToolbarSceneLayerSupplier.set(
+                    translation != 0 || mShowingMiniOriginBar.getAsBoolean());"""
 TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
         if (mToolbarView == null || mToolbar == null) return false;
 
@@ -1247,6 +1249,13 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
     if animation_end_assignment in text:
         text = text.replace(
             animation_end_assignment,
+            MINI_ORIGIN_SUPPRESSION_COMMENT
+            + "\n            mSuppressToolbarSceneLayerSupplier.set(true);",
+        )
+        changed = True
+    if MINI_ORIGIN_ANIMATION_SUPPRESSION_STATE in text:
+        text = text.replace(
+            MINI_ORIGIN_ANIMATION_SUPPRESSION_STATE,
             MINI_ORIGIN_SUPPRESSION_COMMENT
             + "\n            mSuppressToolbarSceneLayerSupplier.set(true);",
         )

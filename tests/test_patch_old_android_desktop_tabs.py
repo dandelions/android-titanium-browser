@@ -128,6 +128,7 @@ public class ToolbarManager
                 "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());",
                 mini_origin,
             )
+            self.assertNotIn("translation != 0 || mShowingMiniOriginBar.getAsBoolean()", mini_origin)
             self.assertFalse(patch.patch_mini_origin_scene_suppression(root))
 
             coordinator = (root / patch.TAB_STRIP_COORDINATOR).read_text()
