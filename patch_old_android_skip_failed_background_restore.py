@@ -55,24 +55,21 @@ def patch_source_tree(src_dir: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"TabPersistentStoreImpl not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if MARKER in text and BACKGROUND_RESTORE_MARKER in text:
-        return False
     changed = False
-    if BACKGROUND_RESTORE_MARKER not in text:
-        if BACKGROUND_RESTORE_STALE_BLOCK in text:
-            text = text.replace(
-                BACKGROUND_RESTORE_STALE_BLOCK, BACKGROUND_RESTORE_REPLACEMENT, 1
+    if BACKGROUND_RESTORE_STALE_BLOCK in text:
+        text = text.replace(
+            BACKGROUND_RESTORE_STALE_BLOCK, BACKGROUND_RESTORE_REPLACEMENT, 1
+        )
+        changed = True
+    elif BACKGROUND_RESTORE_MARKER not in text:
+        if text.count(BACKGROUND_RESTORE_ANCHOR) != 1:
+            raise SystemExit(
+                f"Remaining background restore anchor not found exactly once: {path}"
             )
-            changed = True
-        else:
-            if text.count(BACKGROUND_RESTORE_ANCHOR) != 1:
-                raise SystemExit(
-                    f"Remaining background restore anchor not found exactly once: {path}"
-                )
-            text = text.replace(
-                BACKGROUND_RESTORE_ANCHOR, BACKGROUND_RESTORE_REPLACEMENT, 1
-            )
-            changed = True
+        text = text.replace(
+            BACKGROUND_RESTORE_ANCHOR, BACKGROUND_RESTORE_REPLACEMENT, 1
+        )
+        changed = True
     if MARKER not in text and text.count(ANCHOR) != 1:
         raise SystemExit(f"Tab restore model anchor not found exactly once: {path}")
     if MARKER not in text:

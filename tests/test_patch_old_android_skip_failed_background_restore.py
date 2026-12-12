@@ -6,6 +6,23 @@ import patch_old_android_skip_failed_background_restore as patch
 
 
 class SkipFailedBackgroundRestoreTest(unittest.TestCase):
+    def test_migrates_legacy_early_return_to_complete_method(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / patch.TARGET
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                patch.MARKER + "\n" + patch.BACKGROUND_RESTORE_STALE_BLOCK,
+                encoding="utf-8",
+            )
+
+            self.assertTrue(patch.patch_source_tree(root))
+            result = path.read_text(encoding="utf-8")
+            self.assertIn(patch.BACKGROUND_RESTORE_REPLACEMENT, result)
+            self.assertNotIn("return;", result)
+            self.assertNotIn("BackgroundTabRestorationHelper.restoreRemainingBackgroundTabs", result)
+            self.assertFalse(patch.patch_source_tree(root))
+
     def test_skips_background_state_during_startup(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
