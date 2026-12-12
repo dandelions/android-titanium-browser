@@ -111,6 +111,7 @@ public class ToolbarManager
             self.assertIn("syncOldAndroidTabStripState();", manager)
             self.assertIn(patch.MANAGER_SCENE_SUPPRESSION_MARKER, manager)
             self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("|| mIsTablet);", manager)
             self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)

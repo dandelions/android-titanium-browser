@@ -269,17 +269,26 @@ TAB_STRIP_HEIGHT_FORCE_NEW = """    // Helium: force old-android height transiti
         requestTransition(/* isVerticalTabToggle= */ true);
     }
 """
-MANAGER_SCENE_SUPPRESSION_MARKER = "Helium: suppress the top toolbar scene layer for bottom address bar."
+MANAGER_SCENE_SUPPRESSION_MARKER = "Helium: suppress the duplicate top toolbar scene layer on old-android."
 MANAGER_SCENE_SUPPRESSION_OLD = """    private void updateToolbarSceneLayerSuppression() {
         mSuppressToolbarSceneLayerSupplier.set(mIsXrFsm || mIsVerticalTabsHiddenDueToNarrow);
     }
 """
-MANAGER_SCENE_SUPPRESSION_NEW = """    private void updateToolbarSceneLayerSuppression() {
+MANAGER_SCENE_SUPPRESSION_LEGACY = """    private void updateToolbarSceneLayerSuppression() {
         // Helium: suppress the top toolbar scene layer for bottom address bar.
         mSuppressToolbarSceneLayerSupplier.set(
                 mIsXrFsm
                         || mIsVerticalTabsHiddenDueToNarrow
                         || mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM);
+    }
+"""
+MANAGER_SCENE_SUPPRESSION_NEW = """    private void updateToolbarSceneLayerSuppression() {
+        // Helium: suppress the duplicate top toolbar scene layer on old-android.
+        mSuppressToolbarSceneLayerSupplier.set(
+                mIsXrFsm
+                        || mIsVerticalTabsHiddenDueToNarrow
+                        || mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM
+                        || mIsTablet);
     }
 """
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
@@ -1405,6 +1414,12 @@ def patch_source(root: Path) -> bool:
         if MANAGER_SCENE_SUPPRESSION_OLD in manager_text:
             manager_text = manager_text.replace(
                 MANAGER_SCENE_SUPPRESSION_OLD, MANAGER_SCENE_SUPPRESSION_NEW, 1
+            )
+            manager_path.write_text(manager_text, encoding="utf-8")
+            changed = True
+        elif MANAGER_SCENE_SUPPRESSION_LEGACY in manager_text:
+            manager_text = manager_text.replace(
+                MANAGER_SCENE_SUPPRESSION_LEGACY, MANAGER_SCENE_SUPPRESSION_NEW, 1
             )
             manager_path.write_text(manager_text, encoding="utf-8")
             changed = True
