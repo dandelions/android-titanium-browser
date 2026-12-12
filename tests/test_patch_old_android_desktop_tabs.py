@@ -30,7 +30,24 @@ import org.chromium.base.DeviceInfo;
             patch.ADDRESS_BAR_XML: patch.XML_ANCHOR,
             patch.ADDRESS_BAR_PREFERENCE: patch.ADDRESS_BAR_SET_OLD,
             patch.POSITION_CONTROLLER: patch.POSITION_OLD,
-            patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD + patch.TOOLBAR_BOTTOM_HIT_OLD,
+            patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD
+            + patch.TOOLBAR_BOTTOM_HIT_OLD
+            + """
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        // Don't eat the event if we don't have a handler.
+        return false;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return false;
+    }
+
+    private boolean isOnTabStripInputView(MotionEvent e) {
+        return false;
+    }
+""",
             patch.TOOLBAR_MANAGER: """import android.content.SharedPreferences;
 
 public class ToolbarManager
@@ -164,6 +181,9 @@ public class ToolbarManager
             self.assertIn("if (tabSwitcherButtonGesture) return false;", toolbar_container)
             self.assertIn("boolean tabSwitcherButtonHit = bottomHit && isOnTabSwitcherButton(e);", toolbar_container)
             self.assertIn("if (bottomHit && !tabSwitcherButtonHit) return true;", toolbar_container)
+            self.assertIn(patch.TOOLBAR_TOP_TOUCH_MARKER, toolbar_container)
+            self.assertIn("if (isOutsideTopToolbarView(event)) return false;", toolbar_container)
+            self.assertIn("mToolbarView.getLocationOnScreen(location);", toolbar_container)
             self.assertNotIn("    }\n    }\n\n    private boolean isOnTabStripInputView", toolbar_container)
             self.assertIn("findViewById(R.id.tab_switcher_button)", toolbar_container)
             self.assertIn("tabButtonHit=%b", toolbar_container)

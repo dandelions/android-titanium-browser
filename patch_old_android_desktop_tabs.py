@@ -373,6 +373,20 @@ TOOLBAR_BUTTON_GESTURE_NEW = """    private boolean mIsTabStripInputViewGesture;
     // Helium: preserve a tab-count button gesture for normal child dispatch.
     private boolean mIsTabSwitcherButtonGesture;
 """
+TOOLBAR_TOP_TOUCH_MARKER = "Helium: pass touches below the top toolbar to WebContents."
+TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
+        if (mToolbarView == null || mToolbar == null) return false;
+
+        int tabStripHeight = mToolbar.getTabStripHeight();
+        boolean bottomToolbar = mToolbarView.getTop() >= tabStripHeight;
+        if (bottomToolbar) return false;
+
+        int[] location = new int[2];
+        mToolbarView.getLocationOnScreen(location);
+        float rawY = e.getRawY();
+        return rawY < location[1] || rawY >= location[1] + mToolbarView.getHeight();
+    }
+"""
 TOOLBAR_BOTTOM_HIT_MARKER = "Helium: bottom toolbar tab-strip hit testing."
 TOOLBAR_BOTTOM_HIT_OLD = """        int tabStripHeight = mToolbar.getTabStripHeight();
         return tabStripHeight != 0 && e.getY() <= tabStripHeight;"""
@@ -1665,6 +1679,40 @@ def patch_source(root: Path) -> bool:
                 TOOLBAR_BUTTON_GESTURE_NEW,
                 toolbar_container_path,
                 TOOLBAR_BUTTON_GESTURE_MARKER,
+            )
+        if TOOLBAR_TOP_TOUCH_MARKER not in toolbar_container_text:
+            touch_anchor = "    @Override\n    public boolean onTouchEvent(MotionEvent event) {\n"
+            intercept_anchor = "    @Override\n    public boolean onInterceptTouchEvent(MotionEvent event) {\n"
+            helper_anchor = "    private boolean isOnTabStripInputView(MotionEvent e) {\n"
+            if touch_anchor not in toolbar_container_text or intercept_anchor not in toolbar_container_text:
+                raise SystemExit(
+                    f"Expected ToolbarControlContainer touch anchors in {toolbar_container_path}"
+                )
+            toolbar_container_text = toolbar_container_text.replace(
+                touch_anchor,
+                touch_anchor
+                + "        // " + TOOLBAR_TOP_TOUCH_MARKER + "\n"
+                + "        if (isOutsideTopToolbarView(event)) return false;\n\n",
+                1,
+            )
+            toolbar_container_text = toolbar_container_text.replace(
+                intercept_anchor,
+                intercept_anchor
+                + "        // " + TOOLBAR_TOP_TOUCH_MARKER + "\n"
+                + "        if (isOutsideTopToolbarView(event)) return false;\n",
+                1,
+            )
+            if helper_anchor not in toolbar_container_text:
+                raise SystemExit(
+                    f"Expected ToolbarControlContainer helper anchor in {toolbar_container_path}"
+                )
+            toolbar_container_text = toolbar_container_text.replace(
+                helper_anchor,
+                "    // " + TOOLBAR_TOP_TOUCH_MARKER + "\n"
+                + TOOLBAR_TOP_TOUCH_METHOD
+                + "\n"
+                + helper_anchor,
+                1,
             )
         if "    }\n    }\n\n    private boolean isOnTabStripInputView" in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
