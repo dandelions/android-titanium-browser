@@ -377,14 +377,16 @@ TOOLBAR_TOP_TOUCH_MARKER = "Helium: pass touches below the top toolbar to WebCon
 TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
         if (mToolbarView == null || mToolbar == null) return false;
 
-        int tabStripHeight = mToolbar.getTabStripHeight();
-        boolean bottomToolbar = mToolbarView.getTop() >= tabStripHeight;
-        if (bottomToolbar) return false;
+        int[] containerLocation = new int[2];
+        int[] toolbarLocation = new int[2];
+        getLocationOnScreen(containerLocation);
+        mToolbarView.getLocationOnScreen(toolbarLocation);
+        boolean toolbarAtBottom = toolbarLocation[1] > containerLocation[1];
+        if (toolbarAtBottom) return false;
 
-        int[] location = new int[2];
-        mToolbarView.getLocationOnScreen(location);
         float rawY = e.getRawY();
-        return rawY < location[1] || rawY >= location[1] + mToolbarView.getHeight();
+        return rawY < toolbarLocation[1]
+                || rawY >= toolbarLocation[1] + mToolbarView.getHeight();
     }
 """
 TOOLBAR_BOTTOM_HIT_MARKER = "Helium: bottom toolbar tab-strip hit testing."
