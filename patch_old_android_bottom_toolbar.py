@@ -196,24 +196,24 @@ POSITION_CAPTURE_INSERT_NEW = """        toolbarLayoutParams.bottomMargin =
 
         // Set that the bottom omnibox has been used at least once now.
 """
-ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: keep tab-group UI initialization while the separate bottom bar stays disabled."
+ENABLE_BOTTOM_CONTROLS_MARKER = "Helium: keep the address bar as the only old-android bottom control."
 ENABLE_BOTTOM_CONTROLS_START = "    public void enableBottomControls() {\n"
 ENABLE_BOTTOM_CONTROLS_END = "    /**\n     * Shows the bottom bar's startup promo, if any:"
 ENABLE_BOTTOM_CONTROLS_REPLACEMENT = """    public void enableBottomControls() {
-        // Helium: keep tab-group UI initialization while the separate bottom bar stays disabled.
-        enableTabGroupUiControls();
+        // Helium: keep the address bar as the only old-android bottom control.
+        // The tab-group bottom controls add a second 40dp layer below the 56dp address bar.
     }
 """
 ENABLE_BOTTOM_CONTROLS_PREVIOUS = """    public void enableBottomControls() {
-        // Helium: old-android uses the address bar as the only toolbar row.
-        enableTabGroupUiControls();
-    }
-"""
-LEGACY_ENABLE_BOTTOM_CONTROLS_REPLACEMENT = """    public void enableBottomControls() {
         // Helium: keep tab-group UI initialization while the separate bottom bar stays disabled.
         enableTabGroupUiControls();
     }
 """
+ENABLE_BOTTOM_CONTROLS_OLD = """    public void enableBottomControls() {
+        // Helium: old-android uses the address bar as the only toolbar row.
+    }
+"""
+LEGACY_ENABLE_BOTTOM_CONTROLS_REPLACEMENT = ENABLE_BOTTOM_CONTROLS_REPLACEMENT
 BOTTOM_BAR_HOST_METHOD_MARKER = "Helium: old-android uses the address bar as the only bottom toolbar."
 BOTTOM_BAR_HOST_METHOD_OLD = """    private @Nullable BottomBarHostManager getBottomBarHostManager() {
         if (mBottomBarHostManager == null && BottomBarConfigUtils.isBottomBarEnabled(this)) {
@@ -547,12 +547,28 @@ def patch_source_tree(src_dir: str) -> bool:
     with open(toolbar_manager_path, "r", encoding="utf-8") as handle:
         toolbar_manager_content = handle.read()
     controls_changed = False
-    if ENABLE_BOTTOM_CONTROLS_PREVIOUS in toolbar_manager_content:
+    if ENABLE_BOTTOM_CONTROLS_MARKER not in toolbar_manager_content:
+        method_start = toolbar_manager_content.find(ENABLE_BOTTOM_CONTROLS_START)
+        method_end = toolbar_manager_content.find(ENABLE_BOTTOM_CONTROLS_END, method_start)
+        if method_start < 0 or method_end < 0:
+            raise RuntimeError(f"bottom controls enable method not found in {toolbar_manager_path}")
+        toolbar_manager_content = (
+            toolbar_manager_content[:method_start]
+            + ENABLE_BOTTOM_CONTROLS_REPLACEMENT
+            + toolbar_manager_content[method_end:]
+        )
+        controls_changed = True
+    elif ENABLE_BOTTOM_CONTROLS_PREVIOUS in toolbar_manager_content:
         toolbar_manager_content = toolbar_manager_content.replace(
             ENABLE_BOTTOM_CONTROLS_PREVIOUS, ENABLE_BOTTOM_CONTROLS_REPLACEMENT, 1
         )
         controls_changed = True
-    elif ENABLE_BOTTOM_CONTROLS_MARKER not in toolbar_manager_content:
+    elif ENABLE_BOTTOM_CONTROLS_OLD in toolbar_manager_content:
+        toolbar_manager_content = toolbar_manager_content.replace(
+            ENABLE_BOTTOM_CONTROLS_OLD, ENABLE_BOTTOM_CONTROLS_REPLACEMENT, 1
+        )
+        controls_changed = True
+    elif "enableBottomBar();" in toolbar_manager_content:
         method_start = toolbar_manager_content.find(ENABLE_BOTTOM_CONTROLS_START)
         method_end = toolbar_manager_content.find(ENABLE_BOTTOM_CONTROLS_END, method_start)
         if method_start < 0 or method_end < 0:
