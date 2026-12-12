@@ -6,7 +6,7 @@ import patch_old_android_skip_failed_background_restore as patch
 
 
 class SkipFailedBackgroundRestoreTest(unittest.TestCase):
-    def test_skips_broken_background_state(self):
+    def test_skips_background_state_during_startup(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             path = root / patch.TARGET
@@ -16,7 +16,8 @@ class SkipFailedBackgroundRestoreTest(unittest.TestCase):
             result = path.read_text(encoding="utf-8")
             self.assertIn(patch.MARKER, result)
             self.assertIn("!setAsActive", result)
-            self.assertIn("Skipping broken background TabState", result)
+            self.assertIn("mLoadInProgress", result)
+            self.assertIn("Skipping startup background TabState", result)
             self.assertFalse(patch.patch_source_tree(root))
 
 

@@ -7,16 +7,17 @@ import sys
 TARGET = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java"
 )
-MARKER = "Helium: skip broken background TabState instead of creating a fallback WebContents."
+MARKER = "Helium: skip background TabState restore during old-android startup."
 ANCHOR = """        TabModel model = mTabModelSelector.getModel(isIncognito);
 """
-INSERT = """        if (tabState == null
-                && !setAsActive
+INSERT = """        if (!setAsActive
+                && mLoadInProgress
                 && !tabToRestore.fromMerge
                 && !isTabReparenting(tabToRestore.id, isIncognito)) {
-            // Helium: skip broken background TabState instead of creating a fallback WebContents.
-            // The active tab still uses the normal last-known-URL fallback above.
-            Log.w(TAG, "Skipping broken background TabState: id=" + tabToRestore.id);
+            // Helium: skip background TabState restore during old-android startup.
+            // Creating several background WebContents in single-process Android 9 can crash the
+            // browser after the active tab has already produced its first frame.
+            Log.w(TAG, "Skipping startup background TabState: id=" + tabToRestore.id);
             return;
         }
 
