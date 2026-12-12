@@ -15,7 +15,24 @@ BACKGROUND_RESTORE_REPLACEMENT = """    private void restoreRemainingBackgroundT
         // Helium: skip remaining background WebContents on old-android startup.
         // Android 9 single-process mode cannot safely create these tabs after the first frame.
         mRemainingBackgroundTabIds = Collections.emptySet();
+    }
+"""
+BACKGROUND_RESTORE_STALE_BLOCK = """    private void restoreRemainingBackgroundTabs() {
+        // Helium: skip remaining background WebContents on old-android startup.
+        // Android 9 single-process mode cannot safely create these tabs after the first frame.
+        mRemainingBackgroundTabIds = Collections.emptySet();
         return;
+        List<Tab> remainingTabs =
+                BackgroundTabRestorationHelper.restoreRemainingBackgroundTabs(
+                        mOrchestratorType,
+                        mTabModelSelector,
+                        mRemainingBackgroundTabIds,
+                        mIsAuthoritative);
+        for (Tab tab : remainingTabs) {
+            mSeenTabIds.add(tab.getId());
+        }
+        mRemainingBackgroundTabIds = Collections.emptySet();
+    }
 """
 ANCHOR = """        TabModel model = mTabModelSelector.getModel(isIncognito);
 """
@@ -42,14 +59,20 @@ def patch_source_tree(src_dir: Path) -> bool:
         return False
     changed = False
     if BACKGROUND_RESTORE_MARKER not in text:
-        if text.count(BACKGROUND_RESTORE_ANCHOR) != 1:
-            raise SystemExit(
-                f"Remaining background restore anchor not found exactly once: {path}"
+        if BACKGROUND_RESTORE_STALE_BLOCK in text:
+            text = text.replace(
+                BACKGROUND_RESTORE_STALE_BLOCK, BACKGROUND_RESTORE_REPLACEMENT, 1
             )
-        text = text.replace(
-            BACKGROUND_RESTORE_ANCHOR, BACKGROUND_RESTORE_REPLACEMENT, 1
-        )
-        changed = True
+            changed = True
+        else:
+            if text.count(BACKGROUND_RESTORE_ANCHOR) != 1:
+                raise SystemExit(
+                    f"Remaining background restore anchor not found exactly once: {path}"
+                )
+            text = text.replace(
+                BACKGROUND_RESTORE_ANCHOR, BACKGROUND_RESTORE_REPLACEMENT, 1
+            )
+            changed = True
     if MARKER not in text and text.count(ANCHOR) != 1:
         raise SystemExit(f"Tab restore model anchor not found exactly once: {path}")
     if MARKER not in text:
