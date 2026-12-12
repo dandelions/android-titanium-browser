@@ -8,6 +8,15 @@ TARGET = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java"
 )
 MARKER = "Helium: skip background TabState restore during old-android startup."
+BACKGROUND_RESTORE_MARKER = "Helium: skip remaining background WebContents on old-android startup."
+BACKGROUND_RESTORE_ANCHOR = """    private void restoreRemainingBackgroundTabs() {
+"""
+BACKGROUND_RESTORE_REPLACEMENT = """    private void restoreRemainingBackgroundTabs() {
+        // Helium: skip remaining background WebContents on old-android startup.
+        // Android 9 single-process mode cannot safely create these tabs after the first frame.
+        mRemainingBackgroundTabIds = Collections.emptySet();
+        return;
+"""
 ANCHOR = """        TabModel model = mTabModelSelector.getModel(isIncognito);
 """
 INSERT = """        if (!setAsActive
@@ -29,12 +38,26 @@ def patch_source_tree(src_dir: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"TabPersistentStoreImpl not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if MARKER in text:
+    if MARKER in text and BACKGROUND_RESTORE_MARKER in text:
         return False
-    if text.count(ANCHOR) != 1:
+    changed = False
+    if BACKGROUND_RESTORE_MARKER not in text:
+        if text.count(BACKGROUND_RESTORE_ANCHOR) != 1:
+            raise SystemExit(
+                f"Remaining background restore anchor not found exactly once: {path}"
+            )
+        text = text.replace(
+            BACKGROUND_RESTORE_ANCHOR, BACKGROUND_RESTORE_REPLACEMENT, 1
+        )
+        changed = True
+    if MARKER not in text and text.count(ANCHOR) != 1:
         raise SystemExit(f"Tab restore model anchor not found exactly once: {path}")
-    path.write_text(text.replace(ANCHOR, INSERT + ANCHOR, 1), encoding="utf-8")
-    return True
+    if MARKER not in text:
+        text = text.replace(ANCHOR, INSERT + ANCHOR, 1)
+        changed = True
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    return changed
 
 
 if __name__ == "__main__":

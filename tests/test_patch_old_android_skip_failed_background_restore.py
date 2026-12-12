@@ -11,13 +11,20 @@ class SkipFailedBackgroundRestoreTest(unittest.TestCase):
             root = Path(directory)
             path = root / patch.TARGET
             path.parent.mkdir(parents=True)
-            path.write_text(patch.ANCHOR, encoding="utf-8")
+            path.write_text(
+                patch.ANCHOR
+                + "\n"
+                + patch.BACKGROUND_RESTORE_ANCHOR,
+                encoding="utf-8",
+            )
             self.assertTrue(patch.patch_source_tree(root))
             result = path.read_text(encoding="utf-8")
             self.assertIn(patch.MARKER, result)
             self.assertIn("!setAsActive", result)
             self.assertIn("mLoadInProgress", result)
             self.assertIn("Skipping startup background TabState", result)
+            self.assertIn(patch.BACKGROUND_RESTORE_MARKER, result)
+            self.assertIn("mRemainingBackgroundTabIds = Collections.emptySet();", result)
             self.assertFalse(patch.patch_source_tree(root))
 
 
