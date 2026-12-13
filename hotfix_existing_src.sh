@@ -933,7 +933,7 @@ replace_if_missing(
     """    // Helium: the real omnibox is the NTP search entry when the toolbar is at the bottom.
     private void updateSearchBoxVisibilityForToolbarPosition() {
         boolean showFakeSearchBox =
-                mIsTablet || AddressBarPreference.isToolbarConfiguredToShowOnTop();
+                AddressBarPreference.isToolbarConfiguredToShowOnTop();
         if (mShowFakeSearchBoxForToolbarPosition != null
                 && mShowFakeSearchBoxForToolbarPosition == showFakeSearchBox
                 && mToolbarPositionTopInset == mTopInset) {
@@ -999,10 +999,10 @@ if measure_marker not in coordinator_text:
     coordinator.write_text(coordinator_text.replace(old_measure, new_measure, 1))
 
 coordinator_text = coordinator.read_text()
-if "private final boolean mIsLff;" in coordinator_text:
+if "mIsTablet || AddressBarPreference.isToolbarConfiguredToShowOnTop()" in coordinator_text:
     coordinator_text = coordinator_text.replace(
         "mIsTablet || AddressBarPreference.isToolbarConfiguredToShowOnTop()",
-        "mIsLff || AddressBarPreference.isToolbarConfiguredToShowOnTop()",
+        "AddressBarPreference.isToolbarConfiguredToShowOnTop()",
     )
     coordinator.write_text(coordinator_text)
 replace_if_missing(
@@ -4434,5 +4434,9 @@ fi
 
 python3 "$SCRIPT_DIR/patch_omnibox_dropdown.py" "$SRC_DIR"
 python3 "$SCRIPT_DIR/patch_toolbar_phone.py" "$SRC_DIR"
+if [[ "$CURRENT_BRANCH" == old-* ]] || [ "${OLD_VERSION:-0}" = "1" ] || [ "${OLD_ANDROID:-0}" = "1" ] || [ "${CAR_COMPAT:-0}" = "1" ]; then
+    # Reapply after later toolbar/layout hotfixes so the effective tab-strip height guard wins.
+    python3 "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" "$SRC_DIR"
+fi
 python3 "$SCRIPT_DIR/patch_titanium_visibility.py" "$SRC_DIR"
 python3 "$SCRIPT_DIR/extensions/patch_android_asset_group.py" "$SRC_DIR/chrome/android/BUILD.gn"
