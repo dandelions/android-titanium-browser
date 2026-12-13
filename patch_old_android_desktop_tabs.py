@@ -1795,11 +1795,12 @@ def patch_source(root: Path) -> bool:
                 raise SystemExit(
                     f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
                 )
-            if "&& (mToolbar.getTabStripHeight() == 0" in toolbar_container_text:
-                toolbar_container_text = toolbar_container_text.replace(
-                    "&& (mToolbar.getTabStripHeight() == 0",
-                    "&& (mTabStripHeight == 0",
-                    1,
+            if "mToolbar.getTabStripHeight() == 0" in toolbar_container_text:
+                toolbar_container_text = re.sub(
+                    r"mToolbar\.getTabStripHeight\(\) == 0",
+                    "mTabStripHeight == 0",
+                    toolbar_container_text,
+                    count=1,
                 )
             elif TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
                 toolbar_container_text = toolbar_container_text.replace(
