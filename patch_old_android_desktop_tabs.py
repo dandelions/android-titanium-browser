@@ -1789,7 +1789,6 @@ def patch_source(root: Path) -> bool:
             toolbar_container_text = toolbar_container_text.replace(
                 "mToolbar.getTabStripHeight() == 0",
                 "mTabStripHeight == 0",
-                1,
             )
         if (TOOLBAR_HEIGHT_MARKER not in toolbar_container_text
                 or TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text
