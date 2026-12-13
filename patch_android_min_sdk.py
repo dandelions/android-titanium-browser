@@ -2463,6 +2463,18 @@ def patch_accessibility_contrast_api28_compat(src_dir: str) -> None:
         patched,
     )
 
+    # M159 keeps the same API 34 code but changed indentation and comments. Remove
+    # the remaining guarded blocks by their method-local statements.
+    patched = re.sub(
+        r"[ \t]*if \(Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.UPSIDE_DOWN_CAKE\) \{\n"
+        r"(?:(?!\n[ \t]*\}).)*?"
+        r"[ \t]*UiModeManager uiModeManager =.*?"
+        r"[ \t]*\}\n",
+        "",
+        patched,
+        flags=re.DOTALL,
+    )
+
     for leftover in (
         "UiModeManager",
         "ContrastChangeListener",
