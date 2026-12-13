@@ -2790,14 +2790,32 @@ replace_if_present(
     ".getInsets(WindowInsetsCompat.Type.statusBars())",
     ".getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())",
 )
-replace_if_missing(
-    embedder,
-    "// Helium: keep bottom-toolbar suggestions below the status bar.",
-    """        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
+embedder_text = embedder.read_text()
+if "// Helium: keep bottom-toolbar suggestions below the status bar." not in embedder_text:
+    embedder_anchor = "        int paddingTop = controlsPosition == ControlsPosition.BOTTOM ? mTopPaddingForEdgeToEdge : 0;\n"
+    embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
+        if (controlsPosition == ControlsPosition.BOTTOM
+                && contentView != null
+                && contentView.getRootWindowInsets() != null) {
+            int statusBarInset =
+                    WindowInsetsCompat.toWindowInsetsCompat(
+                                    contentView.getRootWindowInsets(), contentView)
+                            .getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+                            .top;
+            paddingTop = Math.max(paddingTop, statusBarInset);
+        }
+"""
+    if embedder_anchor in embedder_text:
+        embedder.write_text(embedder_text.replace(embedder_anchor, embedder_anchor + embedder_insert, 1))
+    else:
+        replace_if_missing(
+            embedder,
+            "// Helium: keep bottom-toolbar suggestions below the status bar.",
+            """        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
         // the previous alignment value.
         OmniboxAlignment omniboxAlignment =
 """,
-    """        // Helium: keep bottom-toolbar suggestions below the status bar.
+            """        // Helium: keep bottom-toolbar suggestions below the status bar.
         int paddingTop = mTopPaddingForEdgeToEdge;
         if (controlsPosition == ControlsPosition.BOTTOM
                 && contentView != null
@@ -2814,25 +2832,7 @@ replace_if_missing(
         // the previous alignment value.
         OmniboxAlignment omniboxAlignment =
 """,
-)
-if "// Helium: keep bottom-toolbar suggestions below the status bar." not in embedder.read_text():
-    embedder_text = embedder.read_text()
-    embedder_anchor = "        int paddingTop = controlsPosition == ControlsPosition.BOTTOM ? mTopPaddingForEdgeToEdge : 0;\n"
-    embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
-        if (controlsPosition == ControlsPosition.BOTTOM
-                && contentView != null
-                && contentView.getRootWindowInsets() != null) {
-            int statusBarInset =
-                    WindowInsetsCompat.toWindowInsetsCompat(
-                                    contentView.getRootWindowInsets(), contentView)
-                            .getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-                            .top;
-            paddingTop = Math.max(paddingTop, statusBarInset);
-        }
-"""
-    if embedder_anchor not in embedder_text:
-        raise SystemExit(f"NTP bottom toolbar pattern not found in {embedder}: paddingTop anchor")
-    embedder.write_text(embedder_text.replace(embedder_anchor, embedder_anchor + embedder_insert, 1))
+        )
 replace_if_present(
     embedder,
     "                        paddingTop,\n                        paddingBottom);",
