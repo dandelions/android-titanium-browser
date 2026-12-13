@@ -378,6 +378,36 @@ TOOLBAR_BUTTON_GESTURE_NEW = """    private boolean mIsTabStripInputViewGesture;
     private boolean mIsTabSwitcherButtonGesture;
 """
 TOOLBAR_TOP_TOUCH_MARKER = "Helium: pass touches below the top toolbar to WebContents."
+TOOLBAR_HEIGHT_MARKER = "Helium: constrain old-android bottom toolbar to one row."
+TOOLBAR_HEIGHT_ON_MEASURE_OLD = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+
+        if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
+TOOLBAR_HEIGHT_ON_MEASURE_NEW = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        // Helium: constrain old-android bottom toolbar to one row.
+        if (mToolbar instanceof ToolbarTablet
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
+            int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+            setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
+            setMinimumHeight(oneRowHeight);
+        }
+
+        if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
+TOOLBAR_HEIGHT_ON_SIZE_OLD = """        if (newH != oldH && mHeightChangedSupplier != null) {
+            mHeightChangedSupplier.set(newH);
+        }
+"""
+TOOLBAR_HEIGHT_ON_SIZE_NEW = """        if (newH != oldH && mHeightChangedSupplier != null) {
+            int reportedHeight = newH;
+            if (mToolbar instanceof ToolbarTablet
+                    && mToolbarHairline != null
+                    && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                            == Gravity.TOP) {
+                reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+            }
+            mHeightChangedSupplier.set(reportedHeight);
+        }
+"""
 MINI_ORIGIN_SUPPRESSION_MARKER = "Helium: keep toolbar scene layer suppressed on old-android."
 MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
 MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
@@ -1729,6 +1759,25 @@ def patch_source(root: Path) -> bool:
         toolbar_container_path = root / TOOLBAR_CONTAINER
         toolbar_container_text = toolbar_container_path.read_text(encoding="utf-8")
         toolbar_container_original = toolbar_container_text
+        if TOOLBAR_HEIGHT_MARKER not in toolbar_container_text:
+            if TOOLBAR_HEIGHT_ON_MEASURE_OLD not in toolbar_container_text:
+                raise SystemExit(
+                    f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
+                )
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_HEIGHT_ON_MEASURE_OLD,
+                TOOLBAR_HEIGHT_ON_MEASURE_NEW,
+                1,
+            )
+            if TOOLBAR_HEIGHT_ON_SIZE_OLD not in toolbar_container_text:
+                raise SystemExit(
+                    f"Expected ToolbarControlContainer size callback anchor in {toolbar_container_path}"
+                )
+            toolbar_container_text = toolbar_container_text.replace(
+                TOOLBAR_HEIGHT_ON_SIZE_OLD,
+                TOOLBAR_HEIGHT_ON_SIZE_NEW,
+                1,
+            )
         if TOOLBAR_BUTTON_GESTURE_MARKER not in toolbar_container_text:
             toolbar_container_text, _ = replace_once(
                 toolbar_container_text,

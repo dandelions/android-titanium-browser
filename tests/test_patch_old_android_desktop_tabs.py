@@ -42,6 +42,8 @@ import org.chromium.base.DeviceInfo;
 """,
             patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD
             + patch.TOOLBAR_BOTTOM_HIT_OLD
+            + patch.TOOLBAR_HEIGHT_ON_MEASURE_OLD
+            + patch.TOOLBAR_HEIGHT_ON_SIZE_OLD
             + """
     @Override
     public boolean onTouchEvent(MotionEvent event) {
@@ -130,6 +132,9 @@ public class ToolbarManager
             )
             self.assertNotIn("translation != 0 || mShowingMiniOriginBar.getAsBoolean()", mini_origin)
             self.assertFalse(patch.patch_mini_origin_scene_suppression(root))
+            toolbar_container = (root / patch.TOOLBAR_CONTAINER).read_text()
+            self.assertIn(patch.TOOLBAR_HEIGHT_MARKER, toolbar_container)
+            self.assertIn("reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();", toolbar_container)
 
             coordinator = (root / patch.TAB_STRIP_COORDINATOR).read_text()
             height = (root / patch.TAB_STRIP_HEIGHT_PATH).read_text()
