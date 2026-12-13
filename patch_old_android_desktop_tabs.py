@@ -1789,15 +1789,33 @@ def patch_source(root: Path) -> bool:
                     TOOLBAR_HEIGHT_ON_MEASURE_NEW,
                     1,
                 )
-            if TOOLBAR_HEIGHT_ON_SIZE_OLD not in toolbar_container_text:
-                raise SystemExit(
-                    f"Expected ToolbarControlContainer size callback anchor in {toolbar_container_path}"
+            if TOOLBAR_HEIGHT_ON_SIZE_OLD in toolbar_container_text:
+                toolbar_container_text = toolbar_container_text.replace(
+                    TOOLBAR_HEIGHT_ON_SIZE_OLD,
+                    TOOLBAR_HEIGHT_ON_SIZE_NEW,
+                    1,
                 )
-            toolbar_container_text = toolbar_container_text.replace(
-                TOOLBAR_HEIGHT_ON_SIZE_OLD,
-                TOOLBAR_HEIGHT_ON_SIZE_NEW,
-                1,
-            )
+            else:
+                current_size_callback = """        if (newH != oldH && mHeightChangedSupplier != null) {
+            int reportedHeight = newH;
+            if (mToolbar instanceof ToolbarTablet
+                    && mToolbarHairline != null
+                    && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                            == Gravity.TOP) {
+                reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+            }
+            mHeightChangedSupplier.set(reportedHeight);
+        }
+"""
+                if current_size_callback not in toolbar_container_text:
+                    raise SystemExit(
+                        f"Expected ToolbarControlContainer size callback anchor in {toolbar_container_path}"
+                    )
+                toolbar_container_text = toolbar_container_text.replace(
+                    current_size_callback,
+                    TOOLBAR_HEIGHT_ON_SIZE_NEW,
+                    1,
+                )
         if TOOLBAR_BUTTON_GESTURE_MARKER not in toolbar_container_text:
             toolbar_container_text, _ = replace_once(
                 toolbar_container_text,
