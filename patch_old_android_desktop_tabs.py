@@ -395,6 +395,17 @@ TOOLBAR_HEIGHT_ON_MEASURE_NEW = """        super.onMeasure(widthMeasureSpec, hei
         }
 
         if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
+TOOLBAR_HEIGHT_ON_MEASURE_CURRENT = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        // Helium: constrain old-android bottom toolbar to one row.
+        if (mToolbar instanceof ToolbarTablet
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
+            int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+            setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
+            setMinimumHeight(oneRowHeight);
+        }
+
+        if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
 TOOLBAR_HEIGHT_ON_SIZE_OLD = """        if (newH != oldH && mHeightChangedSupplier != null) {
             mHeightChangedSupplier.set(newH);
         }
@@ -1766,11 +1777,18 @@ def patch_source(root: Path) -> bool:
                 raise SystemExit(
                     f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
                 )
-            toolbar_container_text = toolbar_container_text.replace(
-                TOOLBAR_HEIGHT_ON_MEASURE_OLD,
-                TOOLBAR_HEIGHT_ON_MEASURE_NEW,
-                1,
-            )
+            if TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
+                toolbar_container_text = toolbar_container_text.replace(
+                    TOOLBAR_HEIGHT_ON_MEASURE_CURRENT,
+                    TOOLBAR_HEIGHT_ON_MEASURE_NEW,
+                    1,
+                )
+            else:
+                toolbar_container_text = toolbar_container_text.replace(
+                    TOOLBAR_HEIGHT_ON_MEASURE_OLD,
+                    TOOLBAR_HEIGHT_ON_MEASURE_NEW,
+                    1,
+                )
             if TOOLBAR_HEIGHT_ON_SIZE_OLD not in toolbar_container_text:
                 raise SystemExit(
                     f"Expected ToolbarControlContainer size callback anchor in {toolbar_container_path}"
