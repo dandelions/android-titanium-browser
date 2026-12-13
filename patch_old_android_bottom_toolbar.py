@@ -62,6 +62,14 @@ POSITION_LAYOUT_OLD = """        if (newControlsPosition == mCurrentPosition.get
         int newTopHeight;
 """
 POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout.
+        if (mCurrentPosition.get() == ControlsPosition.BOTTOM
+                && mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
+                && mBrowserControlsSizer.getBottomControlsHeight()
+                        != mBottomControlsStacker.getTotalHeight()) {
+            mBrowserControlsSizer.setBottomControlsHeight(
+                    mBottomControlsStacker.getTotalHeight(),
+                    mBottomControlsStacker.getTotalMinHeight());
+        }
         boolean layoutMatchesPosition =
                 (mControlContainer.mutateLayoutParams().gravity & Gravity.VERTICAL_GRAVITY_MASK)
                                 == (newControlsPosition == ControlsPosition.TOP
