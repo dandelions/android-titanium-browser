@@ -73,9 +73,13 @@ POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout
                                         : Gravity.TOP);
         boolean browserControlsPositionMatches =
                 mBrowserControlsSizer.getControlsPosition() == newControlsPosition;
+        boolean browserControlsHeightMatches =
+                mBrowserControlsSizer.getBottomControlsHeight()
+                        == mBottomControlsStacker.getTotalHeight();
         if (newControlsPosition == mCurrentPosition.get()
                 && layoutMatchesPosition
-                && browserControlsPositionMatches) return;
+                && browserControlsPositionMatches
+                && browserControlsHeightMatches) return;
 
         int newTopHeight;
 """
