@@ -3954,6 +3954,71 @@ if start >= 0:
         raise SystemExit(f"query block end not found in {path}")
     text = text[:start] + robust_if + text[end:]
 
+v159_build_start = text.find("base::ListValue TabsQueryFunction::BuildTabList(")
+v159_return_pos = text.find("  return result;", v159_build_start)
+if (
+    "HeliumAndroidBuildTabListIncognitoModels" not in text
+    and v159_build_start >= 0
+    and v159_return_pos >= 0
+):
+    v159_incognito_loop = """  // HeliumAndroidBuildTabListIncognitoModels: include OTR TabModels when
+  // querying tabs on Android.
+#if BUILDFLAG(IS_ANDROID)
+  Profile* calling_profile = Profile::FromBrowserContext(browser_context());
+  for (TabModel* model : TabModelList::models()) {
+    if (!model || !model->IsOffTheRecord() || !model->GetProfile()) {
+      continue;
+    }
+    if (!calling_profile->IsSameOrParent(model->GetProfile())) {
+      continue;
+    }
+    if (!include_incognito_information() &&
+        calling_profile != model->GetProfile()) {
+      continue;
+    }
+    for (int i = 0; i < model->GetTabCount(); ++i) {
+      if (tab_index > -1 && i != tab_index) {
+        continue;
+      }
+      ::tabs::TabInterface* tab = model->GetTab(i);
+      if (!tab || !tab->GetContents()) {
+        continue;
+      }
+      bool is_active_in_window =
+          model->IsActiveModel() && i == model->GetActiveIndex();
+      if (query_info_.active.has_value() &&
+          *query_info_.active != is_active_in_window) {
+        continue;
+      }
+      std::optional<bool> saved_active = query_info_.active;
+      query_info_.active.reset();
+      bool matched = MatchesTab(tab, url_patterns);
+      query_info_.active = saved_active;
+      if (!matched) {
+        continue;
+      }
+      ExtensionTabUtil::ScrubTabBehavior scrub_tab_behavior =
+          ExtensionTabUtil::GetScrubTabBehavior(
+              extension(), source_context_type(), tab->GetContents());
+      base::DictValue tab_val =
+          ExtensionTabUtil::CreateTabObject(tab->GetContents(),
+                                            scrub_tab_behavior, extension(),
+                                            model, i)
+              .ToValue();
+      tab_val.Set(tabs_constants::kActiveKey, is_active_in_window);
+      tab_val.Set(tabs_constants::kSelectedKey, is_active_in_window);
+      result.Append(std::move(tab_val));
+    }
+  }
+#endif
+"""
+    text = text[:v159_return_pos] + v159_incognito_loop + text[v159_return_pos:]
+    text = text.replace(
+        "    }\nif (!tab_list) { continue; }\n    for (int i = 0; i < tab_list->GetTabCount(); ++i) {",
+        "    }\n    for (int i = 0; i < tab_list->GetTabCount(); ++i) {",
+        1,
+    )
+
 if "HeliumAndroidBuildTabListIncognitoModels" not in text:
     has_tabs_internal = "tabs_internal::CreateTabObjectHelper" in text
     helper_name = (
