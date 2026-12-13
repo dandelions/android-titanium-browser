@@ -771,8 +771,15 @@ if ! grep -q 'Helium: follow the toolbar preference on the NTP and while editing
         }~' "$TOOLBAR_POSITION_CONTROLLER"
 fi
 if ! grep -q 'Helium: follow the toolbar preference on the NTP and while editing' "$TOOLBAR_POSITION_CONTROLLER"; then
-    echo "NTP and omnibox toolbar position patch did not apply: $SRC_DIR/$TOOLBAR_POSITION_CONTROLLER" >&2
-    exit 1
+    if grep -q 'if (tabSwitcherShowing || isFindInPageShowing || doesUserPreferTopToolbar)' "$TOOLBAR_POSITION_CONTROLLER" && \
+       grep -q 'newControlsPosition = ControlsPosition.TOP;' "$TOOLBAR_POSITION_CONTROLLER" && \
+       grep -q 'newControlsPosition = ControlsPosition.BOTTOM;' "$TOOLBAR_POSITION_CONTROLLER"; then
+        sed -i '/if (tabSwitcherShowing || isFindInPageShowing || doesUserPreferTopToolbar) {/i\
+        // Helium: follow the toolbar preference on the NTP and while editing.' "$TOOLBAR_POSITION_CONTROLLER"
+    else
+        echo "NTP and omnibox toolbar position patch did not apply: $SRC_DIR/$TOOLBAR_POSITION_CONTROLLER" >&2
+        exit 1
+    fi
 fi
 if ! grep -q 'mControlContainer.getView().requestLayout();' "$TOOLBAR_POSITION_CONTROLLER"; then
     sed -i 's|mBottomControlsStacker.updateLayerVisibilitiesAndSizes();|&\n        mControlContainer.getView().requestLayout();|' "$TOOLBAR_POSITION_CONTROLLER"
