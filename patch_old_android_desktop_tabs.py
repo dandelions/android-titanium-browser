@@ -385,7 +385,7 @@ TOOLBAR_HEIGHT_ON_MEASURE_OLD = """        super.onMeasure(widthMeasureSpec, hei
 TOOLBAR_HEIGHT_ON_MEASURE_NEW = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         // Helium: constrain old-android bottom toolbar to one row.
         if (mToolbar instanceof ToolbarTablet
-                && (mToolbar.getTabStripHeight() == 0
+                && (mTabStripHeight == 0
                         || ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams())
                                         .anchorGravity
                                 == Gravity.TOP)) {
