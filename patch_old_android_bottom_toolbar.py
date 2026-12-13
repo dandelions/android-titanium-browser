@@ -521,6 +521,23 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if POSITION_LAYOUT_MARKER not in content and POSITION_LAYOUT_OLD in content:
         content = content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1)
         changed = True
+    elif POSITION_LAYOUT_MARKER in content and "browserControlsHeightMatches" not in content:
+        stale_height_check = """        if (newControlsPosition == mCurrentPosition.get()
+                && layoutMatchesPosition
+                && browserControlsPositionMatches) return;
+"""
+        replacement_height_check = """        boolean browserControlsHeightMatches =
+                mBrowserControlsSizer.getBottomControlsHeight()
+                        == mBottomControlsStacker.getTotalHeight();
+        if (newControlsPosition == mCurrentPosition.get()
+                && layoutMatchesPosition
+                && browserControlsPositionMatches
+                && browserControlsHeightMatches) return;
+"""
+        if stale_height_check not in content:
+            raise RuntimeError(f"stale toolbar position early-return anchor not found in {path}")
+        content = content.replace(stale_height_check, replacement_height_check, 1)
+        changed = True
     if POSITION_CAPTURE_MARKER not in content:
         if POSITION_CAPTURE_OLD not in content or POSITION_CAPTURE_INSERT_OLD not in content:
             raise RuntimeError(f"toolbar bottom capture anchors not found in {path}")

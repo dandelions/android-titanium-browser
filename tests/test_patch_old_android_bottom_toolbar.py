@@ -334,6 +334,20 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             self.assertIn("mControlContainer.getToolbarHeight() + mHairlineHeight", position)
             self.assertIn("browserControlsHeightMatches", position)
             self.assertIn("mBrowserControlsSizer.getBottomControlsHeight()", position)
+            stale = position.replace(
+                "        boolean browserControlsHeightMatches =\n"
+                "                mBrowserControlsSizer.getBottomControlsHeight()\n"
+                "                        == mBottomControlsStacker.getTotalHeight();\n",
+                "",
+            ).replace(
+                "                && browserControlsPositionMatches\n"
+                "                && browserControlsHeightMatches) return;",
+                "                && browserControlsPositionMatches) return;",
+            )
+            position_path = paths[PATCH.TOOLBAR_POSITION_CONTROLLER]
+            position_path.write_text(stale, encoding="utf-8")
+            self.assertTrue(PATCH.patch_source_tree(temp))
+            self.assertIn("browserControlsHeightMatches", position_path.read_text(encoding="utf-8"))
             self.assertFalse(PATCH.patch_source_tree(temp))
 
     def test_is_idempotent(self):
