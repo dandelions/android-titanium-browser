@@ -155,7 +155,7 @@ public class ToolbarManager
             self.assertIn(patch.MANAGER_SCENE_SUPPRESSION_MARKER, manager)
             self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
             self.assertIn("|| mIsTablet);", manager)
-            self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
+            self.assertIn("boolean suppressTabStrip = hideTabStrip || toolbarAtBottom;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertEqual(manager.count("mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);"), 2)
