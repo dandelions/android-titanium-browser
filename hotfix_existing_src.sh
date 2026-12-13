@@ -1227,31 +1227,7 @@ replace_if_present(
     ".getInsets(WindowInsetsCompat.Type.statusBars())",
     ".getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())",
 )
-replace_if_missing(
-    embedder,
-    "// Helium: keep bottom-toolbar suggestions below the status bar.",
-    """        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
-        // the previous alignment value.
-        OmniboxAlignment omniboxAlignment =
-""",
-    """        // Helium: keep bottom-toolbar suggestions below the status bar.
-        int paddingTop = mTopPaddingForEdgeToEdge;
-        if (controlsPosition == ControlsPosition.BOTTOM
-                && contentView != null
-                && contentView.getRootWindowInsets() != null) {
-            int statusBarInset =
-                    WindowInsetsCompat.toWindowInsetsCompat(
-                                    contentView.getRootWindowInsets(), contentView)
-                            .getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
-                            .top;
-            paddingTop = Math.max(paddingTop, statusBarInset);
-        }
-
-        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
-        // the previous alignment value.
-        OmniboxAlignment omniboxAlignment =
-""",
-)
+# v159 already applies the status-bar geometry in the unified layout block below.
 replace_if_present(
     embedder,
     "                        paddingTop,\n                        paddingBottom);",
