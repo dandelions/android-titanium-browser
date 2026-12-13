@@ -1794,10 +1794,11 @@ def patch_source(root: Path) -> bool:
         if (TOOLBAR_HEIGHT_MARKER not in toolbar_container_text
                 or TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text
                 or TOOLBAR_HEIGHT_ON_MEASURE_STALE in toolbar_container_text
-                or "&& (mToolbar.getTabStripHeight() == 0" in toolbar_container_text):
+                or "mTabStripHeight == 0" not in toolbar_container_text):
             if (TOOLBAR_HEIGHT_ON_MEASURE_OLD not in toolbar_container_text
                     and TOOLBAR_HEIGHT_ON_MEASURE_CURRENT not in toolbar_container_text
-                    and TOOLBAR_HEIGHT_ON_MEASURE_STALE not in toolbar_container_text):
+                    and TOOLBAR_HEIGHT_ON_MEASURE_STALE not in toolbar_container_text
+                    and "mTabStripHeight == 0" not in toolbar_container_text):
                 raise SystemExit(
                     f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
                 )
@@ -1808,6 +1809,8 @@ def patch_source(root: Path) -> bool:
                     toolbar_container_text,
                     count=1,
                 )
+            elif "mTabStripHeight == 0" in toolbar_container_text:
+                pass
             elif TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
                 toolbar_container_text = toolbar_container_text.replace(
                     TOOLBAR_HEIGHT_ON_MEASURE_CURRENT,
