@@ -409,7 +409,7 @@ TOOLBAR_HEIGHT_ON_MEASURE_CURRENT = """        super.onMeasure(widthMeasureSpec,
 TOOLBAR_HEIGHT_ON_MEASURE_STALE = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         // Helium: constrain old-android bottom toolbar to one row.
         if (mToolbar instanceof ToolbarTablet
-                && (mToolbar.getTabStripHeight() == 0
+                && (mTabStripHeight == 0
                         || ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams())
                                         .anchorGravity
                                 == Gravity.TOP)) {
@@ -1787,12 +1787,21 @@ def patch_source(root: Path) -> bool:
         toolbar_container_original = toolbar_container_text
         if (TOOLBAR_HEIGHT_MARKER not in toolbar_container_text
                 or TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text
-                or TOOLBAR_HEIGHT_ON_MEASURE_STALE in toolbar_container_text):
-            if TOOLBAR_HEIGHT_ON_MEASURE_OLD not in toolbar_container_text and TOOLBAR_HEIGHT_ON_MEASURE_CURRENT not in toolbar_container_text:
+                or TOOLBAR_HEIGHT_ON_MEASURE_STALE in toolbar_container_text
+                or "&& (mToolbar.getTabStripHeight() == 0" in toolbar_container_text):
+            if (TOOLBAR_HEIGHT_ON_MEASURE_OLD not in toolbar_container_text
+                    and TOOLBAR_HEIGHT_ON_MEASURE_CURRENT not in toolbar_container_text
+                    and TOOLBAR_HEIGHT_ON_MEASURE_STALE not in toolbar_container_text):
                 raise SystemExit(
                     f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
                 )
-            if TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
+            if "&& (mToolbar.getTabStripHeight() == 0" in toolbar_container_text:
+                toolbar_container_text = toolbar_container_text.replace(
+                    "&& (mToolbar.getTabStripHeight() == 0",
+                    "&& (mTabStripHeight == 0",
+                    1,
+                )
+            elif TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
                 toolbar_container_text = toolbar_container_text.replace(
                     TOOLBAR_HEIGHT_ON_MEASURE_CURRENT,
                     TOOLBAR_HEIGHT_ON_MEASURE_NEW,
