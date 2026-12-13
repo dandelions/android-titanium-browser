@@ -91,7 +91,11 @@ DEVTOOLS_WINDOW_ANDROID_JAVA=chrome/browser/devtools/android/java/src/org/chromi
 DEVTOOLS_WINDOW_ANDROID_CC=chrome/browser/devtools/android/devtools_window_android.cc
 DEVTOOLS_WINDOW_CC=chrome/browser/devtools/devtools_window.cc
 JS_DIALOG_MANAGER=components/javascript_dialogs/app_modal_dialog_manager.cc
-UNDO_BAR=chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java
+if [ -f "$SRC_DIR/chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java" ]; then
+    UNDO_BAR=chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java
+else
+    UNDO_BAR=chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java
+fi
 UNGOOGLED_FLAGS=chrome/browser/ungoogled_flag_entries.h
 ABOUT_FLAGS=chrome/browser/about_flags.cc
 NAV_POLICY=content/renderer/render_frame_impl.cc
