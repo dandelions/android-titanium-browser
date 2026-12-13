@@ -90,6 +90,21 @@ POSITION_REQUEST_LAYOUT_NEW = """        mBottomControlsStacker.updateLayerVisib
         }
 """
 POSITION_DIAGNOSTIC_MARKER = "Helium: diagnose old-android toolbar position layout."
+BOTTOM_LAYER_HEIGHT_MARKER = "Helium: keep bottom toolbar layer height to one row."
+BOTTOM_LAYER_HEIGHT_OLD = """                    @Override
+                    public int getHeight() {
+                        return mControlContainerHeight;
+                    }
+"""
+BOTTOM_LAYER_HEIGHT_NEW = """                    @Override
+                    public int getHeight() {
+                        if (mCurrentPosition.get() == ControlsPosition.BOTTOM) {
+                            // Helium: keep bottom toolbar layer height to one row.
+                            return mControlContainer.getToolbarHeight() + mHairlineHeight;
+                        }
+                        return mControlContainerHeight;
+                    }
+"""
 POSITION_DIAGNOSTIC_OLD = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
 """
 POSITION_DIAGNOSTIC_NEW = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
@@ -496,6 +511,9 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
         raise FileNotFoundError(path)
     content = open(path, encoding="utf-8").read()
     changed = False
+    if BOTTOM_LAYER_HEIGHT_MARKER not in content and BOTTOM_LAYER_HEIGHT_OLD in content:
+        content = content.replace(BOTTOM_LAYER_HEIGHT_OLD, BOTTOM_LAYER_HEIGHT_NEW, 1)
+        changed = True
     if POSITION_LAYOUT_MARKER not in content and POSITION_LAYOUT_OLD in content:
         content = content.replace(POSITION_LAYOUT_OLD, POSITION_LAYOUT_NEW, 1)
         changed = True

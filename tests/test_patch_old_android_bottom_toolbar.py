@@ -101,7 +101,8 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
         paths[PATCH.CONFIG_UTILS].write_text(CONFIG_SOURCE + V158_MOVE_TOOLBAR_SOURCE)
         paths[PATCH.CHROME_TABBED_ACTIVITY].write_text(ACTIVITY_SOURCE + HOST_METHOD_SOURCE)
         paths[PATCH.TOOLBAR_POSITION_CONTROLLER].write_text(
-            PATCH.POSITION_LAYOUT_OLD
+            PATCH.BOTTOM_LAYER_HEIGHT_OLD
+            + PATCH.POSITION_LAYOUT_OLD
                 + PATCH.POSITION_CAPTURE_OLD
                 + PATCH.POSITION_DIAGNOSTIC_OLD
                 + PATCH.POSITION_CAPTURE_INSERT_OLD
@@ -328,6 +329,9 @@ class OldAndroidBottomToolbarPatchTest(unittest.TestCase):
             self.assertIn(PATCH.ENABLE_BOTTOM_CONTROLS_MARKER, updated)
             self.assertNotIn("enableTabGroupUiControls();", updated)
             self.assertIn("second 40dp layer", updated)
+            position = paths[PATCH.TOOLBAR_POSITION_CONTROLLER].read_text(encoding="utf-8")
+            self.assertIn(PATCH.BOTTOM_LAYER_HEIGHT_MARKER, position)
+            self.assertIn("mControlContainer.getToolbarHeight() + mHairlineHeight", position)
             self.assertFalse(PATCH.patch_source_tree(temp))
 
     def test_is_idempotent(self):
