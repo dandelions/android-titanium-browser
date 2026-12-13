@@ -2815,6 +2815,24 @@ replace_if_missing(
         OmniboxAlignment omniboxAlignment =
 """,
 )
+if "// Helium: keep bottom-toolbar suggestions below the status bar." not in embedder.read_text():
+    embedder_text = embedder.read_text()
+    embedder_anchor = "        int paddingTop = controlsPosition == ControlsPosition.BOTTOM ? mTopPaddingForEdgeToEdge : 0;\n"
+    embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
+        if (controlsPosition == ControlsPosition.BOTTOM
+                && contentView != null
+                && contentView.getRootWindowInsets() != null) {
+            int statusBarInset =
+                    WindowInsetsCompat.toWindowInsetsCompat(
+                                    contentView.getRootWindowInsets(), contentView)
+                            .getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
+                            .top;
+            paddingTop = Math.max(paddingTop, statusBarInset);
+        }
+"""
+    if embedder_anchor not in embedder_text:
+        raise SystemExit(f"NTP bottom toolbar pattern not found in {embedder}: paddingTop anchor")
+    embedder.write_text(embedder_text.replace(embedder_anchor, embedder_anchor + embedder_insert, 1))
 replace_if_present(
     embedder,
     "                        paddingTop,\n                        paddingBottom);",
