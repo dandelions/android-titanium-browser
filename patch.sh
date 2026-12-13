@@ -2793,7 +2793,17 @@ replace_if_present(
 embedder_text = embedder.read_text()
 if "// Helium: keep bottom-toolbar suggestions below the status bar." not in embedder_text:
     embedder_anchor = "        int paddingTop = controlsPosition == ControlsPosition.BOTTOM ? mTopPaddingForEdgeToEdge : 0;\n"
-    embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
+    if "int statusBarInset = 0;" in embedder_text:
+        embedder_replacement = """        // Helium: keep bottom-toolbar suggestions below the status bar.
+        int paddingTop = Math.max(
+                controlsPosition == ControlsPosition.BOTTOM ? mTopPaddingForEdgeToEdge : 0,
+                statusBarInset);
+"""
+        if embedder_anchor not in embedder_text:
+            raise SystemExit(f"NTP bottom toolbar pattern not found in {embedder}: paddingTop anchor")
+        embedder.write_text(embedder_text.replace(embedder_anchor, embedder_replacement, 1))
+    elif embedder_anchor in embedder_text:
+        embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
         if (controlsPosition == ControlsPosition.BOTTOM
                 && contentView != null
                 && contentView.getRootWindowInsets() != null) {
@@ -2805,7 +2815,6 @@ if "// Helium: keep bottom-toolbar suggestions below the status bar." not in emb
             paddingTop = Math.max(paddingTop, statusBarInset);
         }
 """
-    if embedder_anchor in embedder_text:
         embedder.write_text(embedder_text.replace(embedder_anchor, embedder_anchor + embedder_insert, 1))
     else:
         replace_if_missing(
