@@ -729,6 +729,15 @@ def patch_gpu_video_encode_accelerator_factory(src_dir: str) -> None:
             "      base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));\n"
             "}"
         )
+        old_m159_fn = (
+            "std::unique_ptr<VideoEncodeAccelerator> CreateAndroidVEA(\n"
+            "    const gpu::GpuPreferences&,\n"
+            "    const gpu::GpuDriverBugWorkarounds& gpu_workarounds,\n"
+            "    const gpu::GPUInfo::GPUDevice&) {\n"
+            "  return base::WrapUnique<VideoEncodeAccelerator>(new NdkVideoEncodeAccelerator(\n"
+            "      base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));\n"
+            "}"
+        )
         new_fn = (
             "std::unique_ptr<VideoEncodeAccelerator> CreateAndroidVEA(\n"
             "    const gpu::GpuDriverBugWorkarounds& gpu_workarounds) {\n"
@@ -741,12 +750,19 @@ def patch_gpu_video_encode_accelerator_factory(src_dir: str) -> None:
         )
         if old_fn in new_content:
             new_content = new_content.replace(old_fn, new_fn, 1)
-        elif "__builtin_available(android 29, *)" not in new_content and "CreateAndroidVEA" in new_content:
-            new_content = re.sub(
-                r'(std::unique_ptr<VideoEncodeAccelerator>\s+CreateAndroidVEA\s*\([^)]*\)\s*\{)([\s\S]*?return\s+base::WrapUnique[^\;]+;\s*\})',
-                r'\1\n  if (__builtin_available(android 29, *)) {\2\n  }\n  return nullptr;\n}',
-                new_content,
-                count=1,
+        elif old_m159_fn in new_content:
+            new_content = new_content.replace(
+                old_m159_fn,
+                old_m159_fn.replace(
+                    "  return base::WrapUnique<VideoEncodeAccelerator>(new NdkVideoEncodeAccelerator(\n"
+                    "      base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));",
+                    "  if (__builtin_available(android 29, *)) {\n"
+                    "    return base::WrapUnique<VideoEncodeAccelerator>(new NdkVideoEncodeAccelerator(\n"
+                    "        base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));\n"
+                    "  }\n"
+                    "  return nullptr;",
+                ),
+                1,
             )
 
         if new_content != content:
