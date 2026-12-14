@@ -1583,6 +1583,20 @@ def patch_source(root: Path) -> bool:
             changed = True
     layer_path = root / TABSTRIP_LAYER
     layer_text = layer_path.read_text(encoding="utf-8")
+    if (
+        "public int getTopControlVisibility()" in layer_text
+        and "public void updateOffsetTag" not in layer_text
+    ):
+        import subprocess
+        restored = subprocess.run(
+            ["git", "checkout", "--", str(TABSTRIP_LAYER)],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        layer_text = layer_path.read_text(encoding="utf-8")
+        changed = True
     if TABSTRIP_BOTTOM_COORDINATE_OLD in layer_text:
         layer_text = layer_text.replace(
             TABSTRIP_BOTTOM_COORDINATE_OLD, TABSTRIP_BOTTOM_COORDINATE_NEW, 1
