@@ -314,7 +314,8 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                 positionOverride != null
                         ? positionOverride == ControlsPosition.BOTTOM
                         : mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM;
-        boolean suppressTabStrip = hideTabStrip || toolbarAtBottom;
+        // Bottom-toolbar mode changes the tab strip position, not its visibility.
+        boolean suppressTabStrip = hideTabStrip;
         int targetHeight = suppressTabStrip ? 0 : mToolbarLayout.getTabStripHeightFromResource();
         {MANAGER_LAYOUT_DIAGNOSTIC}
         if (mToolbar.getTabStripTransitionCoordinator() != null) {{
