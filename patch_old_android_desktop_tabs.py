@@ -685,6 +685,16 @@ TABSTRIP_VISIBILITY_OLD = """    public int getTopControlVisibility() {
 TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
         // Bottom-toolbar mode still renders the tab strip; its layer is repositioned below.
         if (mTransitionState != null) {
+            return mTransitionState.visibility;
+        }
+
+        // The tab strip adds to the total height of the top controls regardless of whether or
+        // not it is visible to the user, except when hidden by height transition.
+        boolean isTabStripVisibleAsLayer = getTopControlHeight() > 0;
+        return isTabStripVisibleAsLayer
+                ? TopControlVisibility.VISIBLE
+                : TopControlVisibility.HIDDEN;
+    }
 """
 TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip beside the bottom toolbar."
 TABSTRIP_BOTTOM_COORDINATE_OLD = "                yOffset = mPositionToolbarLocation[1] - mPositionCompositorLocation[1];"
@@ -1662,15 +1672,22 @@ def patch_source(root: Path) -> bool:
             changed = True
     height_start = layer_text.find("    public int getTopControlHeight() {\n")
     visibility_start = layer_text.find("    public int getTopControlVisibility() {\n")
-    prep_start = layer_text.find("    @Override\n    public void prepForHeightAdjustmentAnimation", visibility_start)
-    if height_start >= 0 and visibility_start > height_start and prep_start > visibility_start:
-        normalized_layer = (
-            layer_text[:height_start]
-            + TABSTRIP_TOP_HEIGHT_NEW
-            + layer_text[visibility_start:visibility_start]
-            + TABSTRIP_VISIBILITY_NEW
-            + layer_text[prep_start:]
-        )
+    offset_tag_start = layer_text.find(
+        "    @Override\n    public void updateOffsetTag", visibility_start
+    )
+    if height_start >= 0 and visibility_start > height_start:
+        height_end = visibility_start
+        normalized_layer = layer_text[:height_start] + TABSTRIP_TOP_HEIGHT_NEW + layer_text[height_end:]
+        if normalized_layer != layer_text:
+            layer_text = normalized_layer
+            changed = True
+    visibility_start = layer_text.find("    public int getTopControlVisibility() {\n")
+    offset_tag_start = layer_text.find(
+        "    @Override\n    public void updateOffsetTag", visibility_start
+    )
+    if visibility_start >= 0 and offset_tag_start > visibility_start:
+        visibility_method = TABSTRIP_VISIBILITY_NEW + "\n"
+        normalized_layer = layer_text[:visibility_start] + visibility_method + layer_text[offset_tag_start:]
         if normalized_layer != layer_text:
             layer_text = normalized_layer
             changed = True
