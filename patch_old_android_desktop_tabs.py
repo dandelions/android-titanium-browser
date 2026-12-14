@@ -1660,15 +1660,23 @@ def patch_source(root: Path) -> bool:
                 1,
             )
             changed = True
-    if TABSTRIP_TOP_HEIGHT_MARKER not in layer_text:
-        if TABSTRIP_TOP_HEIGHT_OLD not in layer_text:
-            raise SystemExit(f"Tab strip top height anchor not found in {layer_path}")
-        layer_text = layer_text.replace(TABSTRIP_TOP_HEIGHT_OLD, TABSTRIP_TOP_HEIGHT_NEW, 1)
+    top_height_method = re.compile(
+        r"    public int getTopControlHeight\(\) \{[\s\S]*?\n    \}\n"
+    )
+    normalized_height, height_count = top_height_method.subn(
+        TABSTRIP_TOP_HEIGHT_NEW, layer_text, count=1
+    )
+    if height_count and normalized_height != layer_text:
+        layer_text = normalized_height
         changed = True
-    if TABSTRIP_VISIBILITY_MARKER not in layer_text:
-        if TABSTRIP_VISIBILITY_OLD not in layer_text:
-            raise SystemExit(f"Tab strip visibility anchor not found in {layer_path}")
-        layer_text = layer_text.replace(TABSTRIP_VISIBILITY_OLD, TABSTRIP_VISIBILITY_NEW, 1)
+    visibility_method = re.compile(
+        r"    public int getTopControlVisibility\(\) \{[\s\S]*?\n    \}\n"
+    )
+    normalized_visibility, visibility_count = visibility_method.subn(
+        TABSTRIP_VISIBILITY_NEW, layer_text, count=1
+    )
+    if visibility_count and normalized_visibility != layer_text:
+        layer_text = normalized_visibility
         changed = True
     if changed:
         layer_path.write_text(layer_text, encoding="utf-8")
