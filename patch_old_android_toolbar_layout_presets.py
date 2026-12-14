@@ -605,9 +605,14 @@ def patch_settings_fragment(root: Path) -> bool:
     elif "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;" not in text:
         text = text.replace(FRAGMENT_LEGACY_IMPORT, FRAGMENT_IMPORT_NEW, 1)
         changed = True
-    elif "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;" not in text:
+    if "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;" not in text:
+        tablet_import_anchor = "import org.chromium.chrome.browser.toolbar.top.ToolbarPhone;\n"
+        if tablet_import_anchor not in text:
+            raise RuntimeError(f"ToolbarPhone import anchor not found in {path}")
         text = text.replace(
-            FRAGMENT_IMPORT_TABLET_OLD, FRAGMENT_IMPORT_TABLET_NEW, 1
+            tablet_import_anchor,
+            tablet_import_anchor + "import org.chromium.chrome.browser.toolbar.top.ToolbarTablet;\n",
+            1,
         )
         changed = True
     if FRAGMENT_MARKER not in text:
