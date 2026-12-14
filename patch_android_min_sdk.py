@@ -782,7 +782,7 @@ def patch_gpu_video_encode_accelerator_factory(src_dir: str) -> None:
                 "        base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));\n"
                 "  }\n"
                 "  return nullptr;\n"
-                "}"
+                "}\n"
             )
             new_content, count = m159_function.subn(canonical_m159_fn, new_content, count=1)
             if count == 0:
