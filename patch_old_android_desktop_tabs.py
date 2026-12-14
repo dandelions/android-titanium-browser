@@ -169,7 +169,7 @@ MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPos
                         Tab currentTab = mActivityTabProvider.get();
                         applyIncognitoNtpAccessibilityOrder(currentTab);
                         updateToolbarSceneLayerSuppression();
-                        syncOldAndroidTabStripState();
+                        syncOldAndroidTabStripState(controlsPosition);
                     }
 """
 MANAGER_NATIVE_INIT_MARKER = "syncOldAndroidTabStripState();"
@@ -304,10 +304,12 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                         .getBoolean("{MANAGER_PREF_KEY}", false);
     }}
 
-    private void syncOldAndroidTabStripState() {{
+    private void syncOldAndroidTabStripState(@Nullable @ControlsPosition Integer positionOverride) {{
         boolean hideTabStrip = shouldHideDesktopTabStrip();
         boolean toolbarAtBottom =
-                mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM;
+                positionOverride != null
+                        ? positionOverride == ControlsPosition.BOTTOM
+                        : mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM;
         boolean suppressTabStrip = hideTabStrip || toolbarAtBottom;
         int targetHeight = suppressTabStrip ? 0 : mToolbarLayout.getTabStripHeightFromResource();
         {MANAGER_LAYOUT_DIAGNOSTIC}
