@@ -2670,14 +2670,13 @@ replace_if_present(
     ".getInsets(WindowInsetsCompat.Type.statusBars())",
     ".getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())",
 )
-replace_if_missing(
-    embedder,
-    "// Helium: keep bottom-toolbar suggestions below the status bar.",
-    """        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
+if "// Helium: keep bottom-toolbar suggestions below the status bar." not in embedder.read_text():
+    embedder_text = embedder.read_text()
+    embedder_anchor = """        // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
         // the previous alignment value.
         OmniboxAlignment omniboxAlignment =
-""",
-    """        // Helium: keep bottom-toolbar suggestions below the status bar.
+"""
+    embedder_insert = """        // Helium: keep bottom-toolbar suggestions below the status bar.
         int paddingTop = mTopPaddingForEdgeToEdge;
         if (controlsPosition == ControlsPosition.BOTTOM
                 && contentView != null
@@ -2693,8 +2692,12 @@ replace_if_missing(
         // TODO(pnoland@, https://crbug.com/40257117): avoid pushing changes that are identical to
         // the previous alignment value.
         OmniboxAlignment omniboxAlignment =
-""",
-)
+"""
+    if embedder_anchor in embedder_text:
+        embedder.write_text(embedder_text.replace(embedder_anchor, embedder_insert, 1))
+    elif "int paddingTop = controlsPosition == ControlsPosition.BOTTOM" not in embedder_text:
+        raise SystemExit(f"NTP bottom toolbar pattern not found in {embedder}: paddingTop anchor")
+# Chromium 159 already applies the status-bar geometry in the unified layout block.
 replace_if_present(
     embedder,
     "                        paddingTop,\n                        paddingBottom);",
