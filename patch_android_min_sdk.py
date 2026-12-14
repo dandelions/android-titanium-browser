@@ -764,6 +764,34 @@ def patch_gpu_video_encode_accelerator_factory(src_dir: str) -> None:
                 ),
                 1,
             )
+        else:
+            m159_function = re.compile(
+                r"std::unique_ptr<VideoEncodeAccelerator> CreateAndroidVEA\(\n"
+                r"    const gpu::GpuPreferences&,\n"
+                r"    const gpu::GpuDriverBugWorkarounds& gpu_workarounds,\n"
+                r"    const gpu::GPUInfo::GPUDevice&\) \{.*?\n\}\n(?=#endif)",
+                re.DOTALL,
+            )
+            canonical_m159_fn = (
+                "std::unique_ptr<VideoEncodeAccelerator> CreateAndroidVEA(\n"
+                "    const gpu::GpuPreferences&,\n"
+                "    const gpu::GpuDriverBugWorkarounds& gpu_workarounds,\n"
+                "    const gpu::GPUInfo::GPUDevice&) {\n"
+                "  if (__builtin_available(android 29, *)) {\n"
+                "    return base::WrapUnique<VideoEncodeAccelerator>(new NdkVideoEncodeAccelerator(\n"
+                "        base::SequencedTaskRunner::GetCurrentDefault(), gpu_workarounds));\n"
+                "  }\n"
+                "  return nullptr;\n"
+                "}"
+            )
+            new_content, count = m159_function.subn(canonical_m159_fn, new_content, count=1)
+            if count == 0:
+                legacy_function = re.compile(
+                    r"std::unique_ptr<VideoEncodeAccelerator> CreateAndroidVEA\(\n"
+                    r"    const gpu::GpuDriverBugWorkarounds& gpu_workarounds\) \{.*?\n\}\n(?=#endif)",
+                    re.DOTALL,
+                )
+                new_content, count = legacy_function.subn(new_fn, new_content, count=1)
 
         if new_content != content:
             with open(target, "w", encoding="utf-8") as f:
