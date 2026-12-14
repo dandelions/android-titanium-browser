@@ -2474,6 +2474,14 @@ def patch_accessibility_contrast_api28_compat(src_dir: str) -> None:
         patched,
         flags=re.DOTALL,
     )
+    patched = patched.replace(
+        "        // We want to be notified if the user changes their colour contrast settings.\n"
+        "        }\n"
+        "    }\n\n"
+        "    private void onObserversRegistered() {",
+        "    }\n\n"
+        "    private void onObserversRegistered() {",
+    )
 
     for leftover in (
         "UiModeManager",
