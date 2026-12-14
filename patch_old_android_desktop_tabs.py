@@ -1660,24 +1660,20 @@ def patch_source(root: Path) -> bool:
                 1,
             )
             changed = True
-    top_height_method = re.compile(
-        r"    public int getTopControlHeight\(\) \{[\s\S]*?\n    \}\n"
-    )
-    normalized_height, height_count = top_height_method.subn(
-        TABSTRIP_TOP_HEIGHT_NEW, layer_text, count=1
-    )
-    if height_count and normalized_height != layer_text:
-        layer_text = normalized_height
-        changed = True
-    visibility_method = re.compile(
-        r"    public int getTopControlVisibility\(\) \{[\s\S]*?\n    \}\n"
-    )
-    normalized_visibility, visibility_count = visibility_method.subn(
-        TABSTRIP_VISIBILITY_NEW, layer_text, count=1
-    )
-    if visibility_count and normalized_visibility != layer_text:
-        layer_text = normalized_visibility
-        changed = True
+    height_start = layer_text.find("    public int getTopControlHeight() {\n")
+    visibility_start = layer_text.find("    public int getTopControlVisibility() {\n")
+    prep_start = layer_text.find("    @Override\n    public void prepForHeightAdjustmentAnimation", visibility_start)
+    if height_start >= 0 and visibility_start > height_start and prep_start > visibility_start:
+        normalized_layer = (
+            layer_text[:height_start]
+            + TABSTRIP_TOP_HEIGHT_NEW
+            + layer_text[visibility_start:visibility_start]
+            + TABSTRIP_VISIBILITY_NEW
+            + layer_text[prep_start:]
+        )
+        if normalized_layer != layer_text:
+            layer_text = normalized_layer
+            changed = True
     if changed:
         layer_path.write_text(layer_text, encoding="utf-8")
     changed |= patch_position_views(root)
