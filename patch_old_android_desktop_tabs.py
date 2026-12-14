@@ -360,11 +360,18 @@ def patch_tab_strip_always_hidden(root: Path) -> bool:
     method_end = text.find(MANAGER_METHOD_ANCHOR, method_start)
     if method_end < 0:
         raise SystemExit(f"Expected shouldHideDesktopTabStrip end anchor in {path}")
-    if text[method_start:method_end] == MANAGER_METHODS:
+    changed = False
+    if text[method_start:method_end] != MANAGER_METHODS:
+        text = text[:method_start] + MANAGER_METHODS + text[method_end:]
+        changed = True
+    no_arg_method = "    private void syncOldAndroidTabStripState() {\n        syncOldAndroidTabStripState(null);\n    }\n\n"
+    parameter_method = "    private void syncOldAndroidTabStripState(@Nullable @ControlsPosition Integer positionOverride) {\n"
+    if no_arg_method not in text and parameter_method in text:
+        text = text.replace(parameter_method, no_arg_method + parameter_method, 1)
+        changed = True
+    if not changed:
         return False
-    path.write_text(
-        text[:method_start] + MANAGER_METHODS + text[method_end:], encoding="utf-8"
-    )
+    path.write_text(text, encoding="utf-8")
     return True
 
 
