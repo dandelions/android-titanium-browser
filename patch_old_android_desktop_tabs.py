@@ -1946,6 +1946,12 @@ def patch_source(root: Path) -> bool:
                     "        if (tabSwitcherButtonGesture) return false;\n",
                     1,
                 )
+        while "    }\n    }\n\n    private boolean isOutsideTopToolbarView" in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                "    }\n    }\n\n    private boolean isOutsideTopToolbarView",
+                "    }\n\n    private boolean isOutsideTopToolbarView",
+                1,
+            )
         while "    }\n    }\n\n    private boolean isOnTabStripInputView" in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 "    }\n    }\n\n    private boolean isOnTabStripInputView",
