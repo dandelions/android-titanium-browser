@@ -1532,6 +1532,19 @@ def patch_source(root: Path) -> bool:
             "shouldHideDesktopTabStrip()",
         )
         manager_changed = True
+    position_callback = re.compile(
+        r"(public void onControlsPositionChanged\(@ControlsPosition int controlsPosition\) \{"
+        r"[\s\S]*?syncOldAndroidTabStripState\()([^)]*)(\);)"
+    )
+    manager_upgrade_text, callback_count = position_callback.subn(
+        lambda match: match.group(1) + "controlsPosition" + match.group(3)
+        if match.group(2) != "controlsPosition"
+        else match.group(0),
+        manager_upgrade_text,
+        count=1,
+    )
+    if callback_count:
+        manager_changed = True
     if manager_changed:
         manager_upgrade_path.write_text(manager_upgrade_text, encoding="utf-8")
     changed |= manager_changed
