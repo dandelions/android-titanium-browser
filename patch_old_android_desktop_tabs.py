@@ -1946,6 +1946,12 @@ def patch_source(root: Path) -> bool:
                     "        if (tabSwitcherButtonGesture) return false;\n",
                     1,
                 )
+        while "    }\n    }\n\n    // Helium: pass touches below the top toolbar to WebContents." in toolbar_container_text:
+            toolbar_container_text = toolbar_container_text.replace(
+                "    }\n    }\n\n    // Helium: pass touches below the top toolbar to WebContents.",
+                "    }\n\n    // Helium: pass touches below the top toolbar to WebContents.",
+                1,
+            )
         while "    }\n    }\n\n    private boolean isOutsideTopToolbarView" in toolbar_container_text:
             toolbar_container_text = toolbar_container_text.replace(
                 "    }\n    }\n\n    private boolean isOutsideTopToolbarView",
