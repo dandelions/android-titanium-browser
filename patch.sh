@@ -3964,7 +3964,12 @@ if "HeliumAndroidBuildTabListIncognitoModels" not in text:
     elif build_pattern.search(text):
         text = build_pattern.sub(lambda _: new_build, text, count=1)
     else:
-        raise SystemExit(f"BuildTabList pattern not found in {path}")
+        build_start = text.find("base::ListValue TabsQueryFunction::BuildTabList(")
+        return_pos = text.find("  return result;", build_start)
+        tab_list_pos = text.find("    TabListInterface* tab_list = TabListInterface::From(browser);", build_start)
+        if build_start < 0 or tab_list_pos < 0 or return_pos < tab_list_pos:
+            raise SystemExit(f"BuildTabList pattern not found in {path}")
+        text = text[:tab_list_pos] + new_build + text[return_pos + len("  return result;"):]
 
 # Keep reruns safe for Chromium trees patched by an older script revision.
 # Rename only the outer cached WebContents variable and leave the later
