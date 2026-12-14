@@ -404,6 +404,10 @@ TABSTRIP_LAYER = Path(
     "chrome/browser/ui/android/tabstrip/java/src/org/chromium/chrome/browser/tabstrip/"
     "TabStripTopControlLayer.java"
 )
+TABSTRIP_SCENE_LAYER = Path(
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/scene_layer/"
+    "TabStripSceneLayer.java"
+)
 TOOLBAR_CONTAINER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
     "ToolbarControlContainer.java"
@@ -781,6 +785,13 @@ POSITIONING_FIELDS = """    // Helium: observe real view coordinates rather than
             if (y != mPositionLastY || mSupplier.get() != mPositionLastHeight) {
                 mPositionLastY = y;
                 mPositionLastHeight = mSupplier.get();
+                org.chromium.base.Log.i(
+                        "TabStripLayer",
+                        "position toolbarY=" + mPositionToolbarLocation[1]
+                                + " compositorY=" + mPositionCompositorLocation[1]
+                                + " y=" + y + " height=" + mSupplier.get()
+                                + " stacker=" + mPositionStackerOffset
+                                + " bottom=" + (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM));
                 updateSceneLayerOffset(mPositionStackerOffset);
             }
         }
@@ -1732,6 +1743,23 @@ def patch_source(root: Path) -> bool:
     if changed:
         layer_path.write_text(layer_text, encoding="utf-8")
     changed |= patch_position_views(root)
+    scene_path = root / TABSTRIP_SCENE_LAYER
+    scene_text = scene_path.read_text(encoding="utf-8")
+    scene_marker = "Helium: log tab strip scene frame state."
+    if scene_marker not in scene_text:
+        scene_text = scene_text.replace(
+            "        final boolean visible = yOffset > -layoutHelper.getHeight();\n",
+            "        final boolean visible = yOffset > -layoutHelper.getHeight();\n"
+            "        // Helium: log tab strip scene frame state.\n"
+            "        org.chromium.base.Log.i(\"TabStripLayer\",\n"
+            "                \"scene visible=\" + visible + \" yOffset=\" + yOffset\n"
+            "                        + \" layoutHeight=\" + layoutHelper.getHeight()\n"
+            "                        + \" tabs=\" + stripLayoutTabsToRender.length\n"
+            "                        + \" selected=\" + selectedTabId);\n",
+            1,
+        )
+        scene_path.write_text(scene_text, encoding="utf-8")
+        changed = True
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
     if STRIP_VISIBILITY_MARKER not in manager_text:
