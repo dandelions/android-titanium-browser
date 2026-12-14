@@ -176,7 +176,7 @@ MANAGER_NATIVE_INIT_MARKER = "syncOldAndroidTabStripState();"
 MANAGER_NATIVE_INIT_OLD = """            mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);
 """
 MANAGER_NATIVE_INIT_NEW = """            mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);
-            syncOldAndroidTabStripState();
+            syncOldAndroidTabStripState(null);
 """
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
 MANAGER_LAYOUT_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tab strip layout state."
@@ -337,7 +337,7 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, @Nullable String key) {{
         if ("{MANAGER_PREF_KEY}".equals(key)) {{
-            syncOldAndroidTabStripState();
+            syncOldAndroidTabStripState(null);
         }}
     }}
 
