@@ -348,6 +348,30 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
 
 """
 MANAGER_MARKER = "private boolean shouldHideDesktopTabStrip()"
+TAB_OR_MODEL_CHANGED_MARKER = "Helium: resync old-android tab strip after tab or NTP change."
+TAB_OR_MODEL_CHANGED_OLD = """    private void onTabOrModelChanged() {
+        mToolbar.onTabOrModelChanged();
+        checkIfNtpLoaded();
+    }
+"""
+TAB_OR_MODEL_CHANGED_NEW = """    private void onTabOrModelChanged() {
+        mToolbar.onTabOrModelChanged();
+        checkIfNtpLoaded();
+        // Helium: resync old-android tab strip after tab or NTP change.
+        syncOldAndroidTabStripState(null);
+    }
+"""
+
+
+def patch_tab_or_model_changed(root: Path) -> bool:
+    path = root / TOOLBAR_MANAGER
+    text = path.read_text(encoding="utf-8")
+    if TAB_OR_MODEL_CHANGED_MARKER in text:
+        return False
+    if TAB_OR_MODEL_CHANGED_OLD not in text:
+        raise SystemExit(f"Toolbar tab/model change anchor not found in {path}")
+    path.write_text(text.replace(TAB_OR_MODEL_CHANGED_OLD, TAB_OR_MODEL_CHANGED_NEW, 1), encoding="utf-8")
+    return True
 
 
 def patch_tab_strip_always_hidden(root: Path) -> bool:
@@ -1834,6 +1858,7 @@ def patch_source(root: Path) -> bool:
         changed = True
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
+    changed |= patch_tab_or_model_changed(root)
     changed |= patch_tab_strip_always_hidden(root)
     changed |= patch_file(root, STRINGS, ((STRING_ANCHOR, STRING_NEW, STRING_MARKER),))
     changed |= patch_file(root, POSITION_CONTROLLER, ((POSITION_OLD, POSITION_NEW, POSITION_MARKER),))
