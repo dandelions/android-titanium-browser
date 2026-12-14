@@ -674,10 +674,7 @@ TABSTRIP_TOP_HEIGHT_OLD = """    public int getTopControlHeight() {
     }
 """
 TABSTRIP_TOP_HEIGHT_NEW = """    public int getTopControlHeight() {
-        // Helium: exclude the bottom tab strip from top controls height.
-        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
-            return 0;
-        }
+        // Bottom-toolbar mode repositions the tab strip; it does not hide it.
         return mSupplier.get();
     }
 """
@@ -686,10 +683,7 @@ TABSTRIP_VISIBILITY_OLD = """    public int getTopControlVisibility() {
         if (mTransitionState != null) {
 """
 TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
-        // Helium: bottom tab strip is not a top control.
-        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
-            return TopControlVisibility.HIDDEN;
-        }
+        // Bottom-toolbar mode still renders the tab strip; its layer is repositioned below.
         if (mTransitionState != null) {
 """
 TABSTRIP_BOTTOM_MARKER = "Helium: old-android positions the visible tab strip beside the bottom toolbar."
