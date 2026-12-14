@@ -3170,19 +3170,28 @@ PYCODE
 fi
 
 # crbug.com/helium: disable tab close undo snackbar
-grep -q 'Helium: disable tab close undo snackbar' chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java || sed -i '/if (closedTabs.isEmpty() && savedTabGroupSyncIds.isEmpty()) return;/a\
+if [ -f chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java ]; then
+    UNDO_BAR_CONTROLLER=chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/undo_tab_close_snackbar/UndoBarController.java
+elif [ -f chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java ]; then
+    UNDO_BAR_CONTROLLER=chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java
+else
+    UNDO_BAR_CONTROLLER=""
+fi
+if [ -n "$UNDO_BAR_CONTROLLER" ]; then
+    grep -q 'Helium: disable tab close undo snackbar' "$UNDO_BAR_CONTROLLER" || sed -i '/if (closedTabs.isEmpty() && savedTabGroupSyncIds.isEmpty()) return;/a\
         if (shouldDisableUndoSnackbar()) {\
             for (Tab closedTab : closedTabs) {\
                 commitTabClosure(closedTab.getId());\
             }\
             return;\
-        }' chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java
-grep -q 'private static boolean shouldDisableUndoSnackbar' chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java || sed -i '/private void showUndoBar(/i\
+        }' "$UNDO_BAR_CONTROLLER"
+    grep -q 'private static boolean shouldDisableUndoSnackbar' "$UNDO_BAR_CONTROLLER" || sed -i '/private void showUndoBar(/i\
     private static boolean shouldDisableUndoSnackbar() {\
         // Helium: disable tab close undo snackbar.\
         return true;\
     }\
-' chrome/android/java/src/org/chromium/chrome/browser/undo_tab_close_snackbar/UndoBarController.java
+' "$UNDO_BAR_CONTROLLER"
+fi
 
 # crbug.com/helium: startup blank-screen recovery guards
 sed -i '/import org.chromium.components.embedder_support.util.UrlUtilities;/i\
