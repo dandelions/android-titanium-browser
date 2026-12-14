@@ -304,6 +304,10 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
                         .getBoolean("{MANAGER_PREF_KEY}", false);
     }}
 
+    private void syncOldAndroidTabStripState() {{
+        syncOldAndroidTabStripState(null);
+    }}
+
     private void syncOldAndroidTabStripState(@Nullable @ControlsPosition Integer positionOverride) {{
         boolean hideTabStrip = shouldHideDesktopTabStrip();
         boolean toolbarAtBottom =
