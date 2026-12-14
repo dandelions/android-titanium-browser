@@ -29,6 +29,22 @@ CHANNEL_PRECURSOR_NEW = """  if (precursor_origin.scheme() == kExtensionScheme &
            ->Contains(precursor_origin.host(), process.GetID())) {
 """
 MARKER = "RenderProcessHost::run_renderer_in_process() &&"
+NEW_LAYOUT_MARKER = "// Helium: allow extension messaging in old-android single-process mode."
+NEW_LAYOUT_ANCHOR = """  if (process_map->Contains(extension_id, process.GetID())) {
+    // A trusted extension process is always valid for messaging.
+    return true;
+  }
+"""
+NEW_LAYOUT_INSERT = """  if (process_map->Contains(extension_id, process.GetID())) {
+    // A trusted extension process is always valid for messaging.
+    return true;
+  }
+
+  // Helium: allow extension messaging in old-android single-process mode.
+  if (RenderProcessHost::run_renderer_in_process()) {
+    return true;
+  }
+"""
 
 
 def patch_source_tree(src_dir: str) -> bool:
@@ -39,10 +55,18 @@ def patch_source_tree(src_dir: str) -> bool:
     with open(path, "r", encoding="utf-8") as handle:
         content = handle.read()
 
+    if NEW_LAYOUT_MARKER in content:
+        return False
     if content.count(MARKER) == 2:
         return False
     if MARKER in content:
         raise RuntimeError(f"partially patched messaging sources in {path}")
+    if NEW_LAYOUT_ANCHOR in content:
+        content = content.replace(NEW_LAYOUT_ANCHOR, NEW_LAYOUT_INSERT, 1)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        print(f"Patched old-android extension messaging for M159: {path}")
+        return True
     if content.count(EXTENSION_SOURCE_OLD) != 1:
         raise RuntimeError(f"messaging source check not found in {path}")
     if content.count(CHANNEL_PRECURSOR_OLD) != 1:
