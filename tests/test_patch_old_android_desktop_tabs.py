@@ -110,6 +110,9 @@ public class ToolbarManager
                 + patch.STRIP_EVENT_VISIBLE_ONLY_OLD
                 + "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
             ),
+            patch.TABSTRIP_SCENE_LAYER: (
+                "        final boolean visible = yOffset > -layoutHelper.getHeight();\n"
+            ),
         }
         for relative, text in sources.items():
             path = root / relative
@@ -147,15 +150,17 @@ public class ToolbarManager
             self.assertNotIn("&& !mTabStripObscured", strip_visibility[strip_visibility.index("public boolean isSceneOverlayTreeShowing()"):strip_visibility.index("private boolean isOldAndroidTabStripInteractive()")])
             self.assertNotIn("|| mTabStripObscured", strip_visibility[strip_visibility.index("private boolean isOldAndroidTabStripInteractive()"):strip_visibility.index("public @Nullable EventFilter getEventFilter()")])
             self.assertNotIn("suppressTabStripAtStart || shouldHideDesktopTabStrip());", manager)
-            self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState();", manager)
+            self.assertIn("mTabStripTopControlLayer.initializeWithNative(stripLayoutHelperManager);\n            syncOldAndroidTabStripState(null);", manager)
             self.assertIn("suppressTabStrip(suppressTabStrip);", manager)
             self.assertIn("getControlsPosition() == ControlsPosition.BOTTOM", manager)
+            self.assertIn("onOldAndroidControlsPositionChanged(controlsPosition);", manager)
             self.assertIn("updateToolbarSceneLayerSuppression();", manager)
-            self.assertIn("syncOldAndroidTabStripState();", manager)
+            self.assertIn("syncOldAndroidTabStripState(null);", manager)
+            self.assertIn("syncOldAndroidTabStripState(controlsPosition);", manager)
             self.assertIn(patch.MANAGER_SCENE_SUPPRESSION_MARKER, manager)
             self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
             self.assertIn("|| mIsTablet);", manager)
-            self.assertIn("boolean suppressTabStrip = hideTabStrip || toolbarAtBottom;", manager)
+            self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
             self.assertIn("if (!suppressTabStrip)", manager)
             self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
             self.assertEqual(manager.count("mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);"), 2)
@@ -163,11 +168,12 @@ public class ToolbarManager
             self.assertIn("maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);", height)
             layer = (root / patch.TABSTRIP_LAYER).read_text()
             strip_manager = (root / patch.STRIP_MANAGER).read_text()
-            self.assertIn(patch.TABSTRIP_TOP_HEIGHT_MARKER, layer)
+            self.assertIn("The bottom tab strip is drawn beside the bottom toolbar", layer)
             self.assertIn("if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM)", layer)
-            self.assertIn("return mSupplier.get();", layer)
-            self.assertIn(patch.TABSTRIP_VISIBILITY_MARKER, layer)
-            self.assertIn("return TopControlVisibility.HIDDEN;", layer)
+            self.assertIn("? 0", layer)
+            self.assertIn(": mSupplier.get();", layer)
+            self.assertIn("? TopControlVisibility.VISIBLE", layer)
+            self.assertIn(": TopControlVisibility.HIDDEN", layer)
             self.assertIn("isOldAndroidTabStripInteractive()", strip_manager)
             self.assertIn("HIDDEN_BY_HEIGHT_TRANSITION", strip_manager)
             self.assertIn("mScrollableStripHeight > 0", strip_manager)
@@ -188,6 +194,10 @@ public class ToolbarManager
             self.assertIn("removeOnAttachStateChangeListener(mPositionAttachListener)", layer)
             self.assertIn("clearOldAndroidPositionViews();", layer)
             self.assertIn("updateSceneLayerOffset(mPositionStackerOffset);", layer)
+            self.assertIn(patch.STRIP_POSITION_REFRESH_MARKER, strip_manager)
+            self.assertIn("mBottomTabStripYOffsetDp = 0;", strip_manager)
+            scene = (root / patch.TABSTRIP_SCENE_LAYER).read_text()
+            self.assertIn("Helium: log tab strip scene frame state.", scene)
             self.assertNotIn("keep the visible tab strip at the top", layer)
             self.assertEqual(layer.count('"old-android tab layer position=%s height=%d yOffset=%d'), 1)
             self.assertIn(patch.STRIP_VISIBILITY_MARKER, strip_manager)
@@ -223,7 +233,7 @@ public class ToolbarManager
             self.assertIn("mBottomTabStripYOffsetDp", strip_manager)
             self.assertNotIn("mControlContainer.getTop() / mDensity", strip_manager)
             self.assertIn("getTabStripHeightFromResource()", manager)
-            self.assertIn("syncOldAndroidTabStripState();", manager)
+            self.assertIn("syncOldAndroidTabStripState(null);", manager)
             self.assertIn("requestLayout", manager)
             self.assertNotIn("return true;", manager[manager.index("private boolean shouldHideDesktopTabStrip()"):manager.index("private boolean shouldHideDesktopTabStrip()") + 260])
             self.assertFalse(patch.patch_source(root))

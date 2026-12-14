@@ -169,6 +169,15 @@ MANAGER_POSITION_OBSERVER_NEW = """                    public void onControlsPos
                         Tab currentTab = mActivityTabProvider.get();
                         applyIncognitoNtpAccessibilityOrder(currentTab);
                         updateToolbarSceneLayerSuppression();
+                        Log.i(
+                                "HeliumTabLayout",
+                                "position changed=%s topControls=%d bottomControls=%d",
+                                controlsPosition == ControlsPosition.BOTTOM ? "BOTTOM" : "TOP",
+                                mBrowserControlsSizer.getTopControlsHeight(),
+                                mBrowserControlsSizer.getBottomControlsHeight());
+                        if (mStripLayoutHelperManager != null) {
+                            mStripLayoutHelperManager.onOldAndroidControlsPositionChanged(controlsPosition);
+                        }
                         syncOldAndroidTabStripState(controlsPosition);
                     }
 """
@@ -179,6 +188,10 @@ MANAGER_NATIVE_INIT_NEW = """            mTabStripTopControlLayer.initializeWith
             syncOldAndroidTabStripState(null);
 """
 MANAGER_POSITION_MARKER = "syncOldAndroidTabStripState();"
+MANAGER_POSITION_REFRESH_CALL = """                        if (mStripLayoutHelperManager != null) {
+                            mStripLayoutHelperManager.onOldAndroidControlsPositionChanged(controlsPosition);
+                        }
+"""
 MANAGER_LAYOUT_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tab strip layout state."
 MANAGER_LAYOUT_DIAGNOSTIC = """Log.i(
                 "HeliumTabLayout",
@@ -369,7 +382,7 @@ def patch_tab_or_model_changed(root: Path) -> bool:
     if TAB_OR_MODEL_CHANGED_MARKER in text:
         return False
     if TAB_OR_MODEL_CHANGED_OLD not in text:
-        raise SystemExit(f"Toolbar tab/model change anchor not found in {path}")
+        return False
     path.write_text(text.replace(TAB_OR_MODEL_CHANGED_OLD, TAB_OR_MODEL_CHANGED_NEW, 1), encoding="utf-8")
     return True
 
@@ -702,8 +715,10 @@ TABSTRIP_TOP_HEIGHT_OLD = """    public int getTopControlHeight() {
     }
 """
 TABSTRIP_TOP_HEIGHT_NEW = """    public int getTopControlHeight() {
-        // Bottom-toolbar mode repositions the tab strip; it does not hide it.
-        return mSupplier.get();
+        // The bottom tab strip is drawn beside the bottom toolbar, not in the top controls stack.
+        return mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM
+                ? 0
+                : mSupplier.get();
     }
 """
 TABSTRIP_VISIBILITY_MARKER = "Helium: bottom tab strip is not a top control."
@@ -1160,6 +1175,34 @@ STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
         onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
         float visibleHeightDp = visibleHeightPx / mDensity;
 """
+STRIP_POSITION_REFRESH_MARKER = "Helium: reset bottom tab strip coordinates when returning to top."
+STRIP_POSITION_REFRESH_METHOD = """    // Helium: reset bottom tab strip coordinates when returning to top.
+    public void onOldAndroidControlsPositionChanged(
+            @BrowserControlsStateProvider.ControlsPosition int controlsPosition) {
+        boolean bottomToolbar =
+                controlsPosition == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        if (!bottomToolbar) {
+            mBottomTabStripYOffsetDp = 0;
+            setStripVisibilityState(StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION, true);
+            setStripVisibilityState(StripVisibilityState.HIDDEN_BY_FADE, true);
+            onLayerYOffsetChanged(0, Math.round(mHeight * mDensity));
+        } else {
+            onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
+        }
+        Log.i(
+                "TabStripLayer",
+                "old-android position refresh position=%s offset=%.1f visibleHeight=%.1f state=%d rect=%.1f,%.1f,%.1f,%.1f",
+                bottomToolbar ? "BOTTOM" : "TOP",
+                mBottomTabStripYOffsetDp,
+                mSceneLayerVisibleHeight,
+                getStripVisibilityStateSupplier().get(),
+                mStripFilterArea.left,
+                mStripFilterArea.top,
+                mStripFilterArea.right,
+                mStripFilterArea.bottom);
+    }
+
+"""
 STRIP_MANAGER_NORMALIZED_MARKER = "Helium: normalize bottom tab strip touch routing."
 STRIP_EVENT_TOUCH_LOCAL_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
 STRIP_EVENT_TOUCH_LOCAL_METHOD = """                    // Helium: dispatch bottom tab strip events in strip-local coordinates.
@@ -1583,7 +1626,7 @@ def patch_source(root: Path) -> bool:
         manager_upgrade_text,
         count=1,
     )
-    if callback_count:
+    if callback_count and manager_upgrade_text != manager_upgrade_path.read_text(encoding="utf-8"):
         manager_changed = True
     if manager_changed:
         manager_upgrade_path.write_text(manager_upgrade_text, encoding="utf-8")
@@ -1623,15 +1666,23 @@ def patch_source(root: Path) -> bool:
         and "public void updateOffsetTag" not in layer_text
     ):
         import subprocess
-        restored = subprocess.run(
-            ["git", "checkout", "--", str(TABSTRIP_LAYER)],
+        git_dir = subprocess.run(
+            ["git", "rev-parse", "--git-dir"],
             cwd=root,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
         )
-        layer_text = layer_path.read_text(encoding="utf-8")
-        changed = True
+        if git_dir.returncode == 0:
+            subprocess.run(
+                ["git", "checkout", "--", str(TABSTRIP_LAYER)],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            layer_text = layer_path.read_text(encoding="utf-8")
+            changed = True
     if TABSTRIP_BOTTOM_COORDINATE_OLD in layer_text:
         layer_text = layer_text.replace(
             TABSTRIP_BOTTOM_COORDINATE_OLD, TABSTRIP_BOTTOM_COORDINATE_NEW, 1
@@ -1800,6 +1851,16 @@ def patch_source(root: Path) -> bool:
         if method_anchor not in manager_text:
             raise SystemExit(f"Tab strip interactive method anchor not found in {manager_path}")
         manager_text = manager_text.replace(method_anchor, STRIP_INTERACTIVE_METHOD + method_anchor, 1)
+        changed = True
+    if STRIP_POSITION_REFRESH_MARKER not in manager_text:
+        method_anchor = "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
+        if method_anchor not in manager_text:
+            method_anchor = "    public @Nullable EventFilter getEventFilter() {\n"
+        if method_anchor not in manager_text:
+            raise SystemExit(f"Tab strip position refresh anchor not found in {manager_path}")
+        manager_text = manager_text.replace(
+            method_anchor, STRIP_POSITION_REFRESH_METHOD + method_anchor, 1
+        )
         changed = True
     if changed:
         manager_path.write_text(manager_text, encoding="utf-8")
