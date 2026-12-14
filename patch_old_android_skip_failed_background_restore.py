@@ -2,6 +2,7 @@
 """Avoid creating fallback WebContents for broken background tab states on old-android."""
 
 from pathlib import Path
+import re
 import sys
 
 TARGET = Path(
@@ -56,6 +57,15 @@ def patch_source_tree(src_dir: Path) -> bool:
         raise SystemExit(f"TabPersistentStoreImpl not found: {path}")
     text = path.read_text(encoding="utf-8")
     changed = False
+    method_start = text.find("    private void restoreRemainingBackgroundTabs() {")
+    if method_start >= 0:
+        next_method = re.search(r"\n    (?:private|protected|public|@Override) [^\n]+\{", text[method_start + 1 :])
+        if next_method:
+            method_end = method_start + 1 + next_method.start() + 1
+            current_method = text[method_start:method_end]
+            if "mRemainingBackgroundTabIds = Collections.emptySet();" in current_method and current_method != BACKGROUND_RESTORE_REPLACEMENT:
+                text = text[:method_start] + BACKGROUND_RESTORE_REPLACEMENT + text[method_end:]
+                changed = True
     if BACKGROUND_RESTORE_STALE_BLOCK in text:
         text = text.replace(
             BACKGROUND_RESTORE_STALE_BLOCK, BACKGROUND_RESTORE_REPLACEMENT, 1
