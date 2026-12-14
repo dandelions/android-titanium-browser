@@ -412,7 +412,12 @@ def verify_single_process_extensions(root):
         raise SystemExit(f"single process bad message guard is missing: {host_path}")
 
     bindings_path, bindings = read(root, EXTENSION_MESSAGING_BINDINGS)
-    if bindings.count("RenderProcessHost::run_renderer_in_process()") != 2:
+    legacy_messaging_guard = bindings.count("RenderProcessHost::run_renderer_in_process()") == 2
+    m159_messaging_guard = (
+        "Helium: allow extension messaging in old-android single-process mode." in bindings
+        and bindings.count("RenderProcessHost::run_renderer_in_process()") >= 1
+    )
+    if not (legacy_messaging_guard or m159_messaging_guard):
         raise SystemExit(
             f"extension messaging process guard is missing: {bindings_path}"
         )
