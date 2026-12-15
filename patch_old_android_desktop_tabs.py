@@ -1176,6 +1176,10 @@ STRIP_POSITION_REFRESH_METHOD = """    // Helium: reset bottom tab strip coordin
             @BrowserControlsStateProvider.ControlsPosition int controlsPosition) {
         boolean bottomToolbar =
                 controlsPosition == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        mIsHeightTransitioning = false;
+        mStripTransitionScrimOpacity = 0f;
+        mStatusBarColorController.setTabStripColorOverlay(
+                android.graphics.Color.TRANSPARENT, mStripTransitionScrimOpacity);
         if (!bottomToolbar) {
             mBottomTabStripYOffsetDp = 0;
             setStripVisibilityState(StripVisibilityState.HIDDEN_BY_HEIGHT_TRANSITION, true);
@@ -1183,6 +1187,7 @@ STRIP_POSITION_REFRESH_METHOD = """    // Helium: reset bottom tab strip coordin
             onLayerYOffsetChanged(0, Math.round(mHeight * mDensity));
         } else {
             onSizeChanged(mWidth, mHeight, mLastVisibleViewportOffsetY, mOrientation);
+            pushAndUpdateStrip(mSceneLayerYOffset, mSceneLayerVisibleHeight);
         }
         Log.i(
                 "TabStripLayer",

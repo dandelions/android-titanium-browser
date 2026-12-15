@@ -195,6 +195,8 @@ public class ToolbarManager
             self.assertIn("updateSceneLayerOffset(mPositionStackerOffset);", layer)
             self.assertIn(patch.STRIP_POSITION_REFRESH_MARKER, strip_manager)
             self.assertIn("mBottomTabStripYOffsetDp = 0;", strip_manager)
+            self.assertIn("mStripTransitionScrimOpacity = 0f;", strip_manager)
+            self.assertIn("pushAndUpdateStrip(mSceneLayerYOffset, mSceneLayerVisibleHeight);", strip_manager)
             scene = (root / patch.TABSTRIP_SCENE_LAYER).read_text()
             self.assertIn("Helium: log tab strip scene frame state.", scene)
             self.assertNotIn("keep the visible tab strip at the top", layer)
