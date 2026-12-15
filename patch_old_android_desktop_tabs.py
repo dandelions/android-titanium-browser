@@ -715,10 +715,8 @@ TABSTRIP_TOP_HEIGHT_OLD = """    public int getTopControlHeight() {
     }
 """
 TABSTRIP_TOP_HEIGHT_NEW = """    public int getTopControlHeight() {
-        // The bottom tab strip is drawn beside the bottom toolbar, not in the top controls stack.
-        return mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM
-                ? 0
-                : mSupplier.get();
+        // Keep the tab strip's real layer height even when its scene is moved to the bottom.
+        return mSupplier.get();
     }
 """
 TABSTRIP_VISIBILITY_MARKER = "Helium: bottom tab strip is not a top control."
@@ -726,15 +724,12 @@ TABSTRIP_VISIBILITY_OLD = """    public int getTopControlVisibility() {
         if (mTransitionState != null) {
 """
 TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
-        // Bottom-toolbar mode still renders the tab strip; its layer is repositioned below.
         if (mTransitionState != null) {
             return mTransitionState.visibility;
         }
 
-        // The tab strip adds to the total height of the top controls regardless of whether or
-        // not it is visible to the user, except when hidden by height transition.
-        boolean isTabStripVisibleAsLayer = getTopControlHeight() > 0;
-        return isTabStripVisibleAsLayer
+        // Position changes move the scene layer; only an explicit height transition hides it.
+        return getTopControlHeight() > 0
                 ? TopControlVisibility.VISIBLE
                 : TopControlVisibility.HIDDEN;
     }
