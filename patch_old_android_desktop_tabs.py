@@ -1551,7 +1551,19 @@ def patch_overlay_order(root: Path) -> bool:
         text = text.replace(OVERLAY_ORDER_OLD, OVERLAY_ORDER_NEW, 1)
         path.write_text(text, encoding="utf-8")
         return True
-    # Chromium source variants differ in comments; migrate the class run directly.
+    # Chromium source variants differ in comments and may contain stale duplicate markers.
+    # Always rebuild the affected class run so the final order is deterministic.
+    overlay_start = text.find("        overlayOrder =")
+    overlay_end = text.find("        for (int i = 0; i < overlayOrder.length;", overlay_start)
+    if overlay_start < 0 or overlay_end < 0:
+        return False
+    overlay_text = text[overlay_start:overlay_end]
+    overlay_text = re.sub(
+        r"(?m)^\s*// Helium: keep the tab strip in front of the toolbar scene on old-android\.\n",
+        "",
+        overlay_text,
+    )
+    text = text[:overlay_start] + overlay_text + text[overlay_end:]
     class_names = (
         "StripLayoutHelperManager.class,",
         "BookmarkBarSceneLayer.class,",
@@ -1563,8 +1575,18 @@ def patch_overlay_order(root: Path) -> bool:
     if all(position >= 0 for position in positions):
         start = min(positions)
         end = max(positions) + len(class_names[-1])
-        text = text[:start] + OVERLAY_ORDER_NEW.strip("\n") + text[end:]
-        path.write_text(text, encoding="utf-8")
+        prefix = text[:start]
+        suffix = text[end:]
+        replacement = OVERLAY_ORDER_NEW.strip("\n") + "\n"
+        normalized = prefix + replacement + suffix
+        normalized = normalized.replace(
+            "\n\n\n        for (int i = 0; i < overlayOrder.length;",
+            "\n\n        for (int i = 0; i < overlayOrder.length;",
+            1,
+        )
+        if normalized == text:
+            return False
+        path.write_text(normalized, encoding="utf-8")
         return True
     raise SystemExit(f"Scene overlay order anchor not found in {path}")
 
