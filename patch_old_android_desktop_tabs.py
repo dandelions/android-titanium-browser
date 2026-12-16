@@ -523,7 +523,8 @@ BOTTOM_CONTROLS_OFFSET_LEGACY = """    // Helium: reserve bottom tab strip above
         mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
 """
 BOTTOM_CONTROLS_OFFSET_IMPORT = "import org.chromium.base.Log;\n"
-OVERLAY_ORDER_MARKER = "Helium: place the bottom controls scene below the tab strip on old-android."
+OVERLAY_ORDER_MARKER = "Helium: keep the tab strip in front of the toolbar scene on old-android."
+OVERLAY_ORDER_LEGACY_MARKER = "Helium: place the bottom controls scene below the tab strip on old-android."
 OVERLAY_ORDER_OLD = """                    StripLayoutHelperManager.class,
                     // The Bookmark Bar will appear to move behind the toolbar during animation.
                     BookmarkBarSceneLayer.class,
@@ -545,7 +546,15 @@ BOTTOM_SCENE_VISIBILITY_NEW = """    // Helium: do not draw duplicate bottom con
         return false;
     }
 """
-OVERLAY_ORDER_NEW = """                    // Helium: place the bottom controls scene below the tab strip on old-android.
+OVERLAY_ORDER_NEW = """                    // Helium: keep the tab strip in front of the toolbar scene on old-android.
+                    TopToolbarOverlayCoordinator.class,
+                    StripLayoutHelperManager.class,
+                    // The Bookmark Bar will appear to move behind the toolbar during animation.
+                    BookmarkBarSceneLayer.class,
+                    ReadAloudMiniPlayerSceneLayer.class,
+                    ScrollingBottomViewSceneLayer.class,
+"""
+OVERLAY_ORDER_LEGACY = """                    // Helium: place the bottom controls scene below the tab strip on old-android.
                     ScrollingBottomViewSceneLayer.class,
                     StripLayoutHelperManager.class,
                     // The Bookmark Bar will appear to move behind the toolbar during animation.
@@ -1506,13 +1515,32 @@ def patch_overlay_order(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if OVERLAY_ORDER_MARKER in text:
+    if OVERLAY_ORDER_NEW in text:
         return False
-    if OVERLAY_ORDER_OLD not in text:
-        raise SystemExit(f"Scene overlay order anchor not found in {path}")
-    text = text.replace(OVERLAY_ORDER_OLD, OVERLAY_ORDER_NEW, 1)
-    path.write_text(text, encoding="utf-8")
-    return True
+    if OVERLAY_ORDER_LEGACY in text:
+        text = text.replace(OVERLAY_ORDER_LEGACY, OVERLAY_ORDER_NEW, 1)
+        path.write_text(text, encoding="utf-8")
+        return True
+    if OVERLAY_ORDER_OLD in text:
+        text = text.replace(OVERLAY_ORDER_OLD, OVERLAY_ORDER_NEW, 1)
+        path.write_text(text, encoding="utf-8")
+        return True
+    # Chromium source variants differ in comments; migrate the class run directly.
+    class_names = (
+        "StripLayoutHelperManager.class,",
+        "BookmarkBarSceneLayer.class,",
+        "ReadAloudMiniPlayerSceneLayer.class,",
+        "TopToolbarOverlayCoordinator.class,",
+        "ScrollingBottomViewSceneLayer.class,",
+    )
+    positions = [text.find(name) for name in class_names]
+    if all(position >= 0 for position in positions):
+        start = min(positions)
+        end = max(positions) + len(class_names[-1])
+        text = text[:start] + OVERLAY_ORDER_NEW.strip("\n") + text[end:]
+        path.write_text(text, encoding="utf-8")
+        return True
+    raise SystemExit(f"Scene overlay order anchor not found in {path}")
 
 
 def patch_bottom_controls_scene_offset(root: Path) -> bool:
