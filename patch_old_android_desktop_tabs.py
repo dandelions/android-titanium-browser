@@ -498,6 +498,23 @@ MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
 MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
 MINI_ORIGIN_SUPPRESSION_STATE = "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());"
 BOTTOM_CONTROLS_OFFSET_MARKER = "Helium: reserve bottom tab strip above the bottom controls scene."
+BOTTOM_CONTROLS_OFFSET_LEGACY = """    // Helium: reserve bottom tab strip above the bottom controls scene.
+    private void setYOffset(int yOffset) {
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        int effectiveYOffset = bottomToolbar
+                ? yOffset + mContext.getResources().getDimensionPixelSize(
+                        org.chromium.chrome.browser.toolbar.R.dimen.tab_strip_height)
+                : yOffset;
+        Log.i(
+                "TabStripLayer",
+                "bottom controls scene offset raw=" + yOffset
+                        + " effective=" + effectiveYOffset
+                        + " bottom=" + bottomToolbar);
+        int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
+        mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
+"""
 BOTTOM_CONTROLS_OFFSET_OLD = """    private void setYOffset(int yOffset) {
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
@@ -1435,6 +1452,10 @@ def patch_bottom_controls_scene_offset(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
+    if BOTTOM_CONTROLS_OFFSET_LEGACY in text:
+        text = text.replace(BOTTOM_CONTROLS_OFFSET_LEGACY, BOTTOM_CONTROLS_OFFSET_NEW, 1)
+        path.write_text(text, encoding="utf-8")
+        return True
     if BOTTOM_CONTROLS_OFFSET_MARKER in text:
         return False
     if BOTTOM_CONTROLS_OFFSET_OLD not in text:
