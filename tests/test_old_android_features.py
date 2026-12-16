@@ -54,24 +54,31 @@ class OldAndroidFeatureConfigurationTest(unittest.TestCase):
         self.assertIn('TARGET_VERSION="$VERSION"', hotfix)
         self.assertIn('TARGET_VERSION="$(grep -m1 -o', hotfix)
 
-    def test_hotfix_applies_toolbar_layout_presets_before_old_android_verification(self):
+    def test_hotfix_has_single_ordered_old_android_toolbar_patch_chain(self):
         hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
-        old_android_block_start = hotfix.index(
-            'if [[ "$CURRENT_BRANCH" == old-* ]] ||',
-            hotfix.index('python3 "$SCRIPT_DIR/patch_startup_logcat.py" "$SRC_DIR"'),
-        )
-        old_android_block_end = hotfix.index(
-            "else\n    # Remove the legacy unfiltered car logger",
-            old_android_block_start,
-        )
-        old_android_block = hotfix[old_android_block_start:old_android_block_end]
+        self.assertEqual(hotfix.count('patch_old_android_desktop_tabs.py" "$SRC_DIR"'), 1)
+        self.assertEqual(hotfix.count('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"'), 1)
+        desktop_index = hotfix.index('patch_old_android_desktop_tabs.py" "$SRC_DIR"')
+        phone_index = hotfix.index('patch_toolbar_phone.py" "$SRC_DIR"')
+        presets_index = hotfix.index('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"')
+        self.assertLess(desktop_index, phone_index)
+        self.assertLess(phone_index, presets_index)
+        bottom_index = hotfix.index('patch_old_android_bottom_toolbar.py" "$SRC_DIR"')
+        self.assertLess(bottom_index, desktop_index)
+
+    def test_hotfix_toolbar_presets_run_after_toolbar_phone(self):
+        hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
         self.assertLess(
-            old_android_block.index('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"'),
+            hotfix.index('patch_toolbar_phone.py" "$SRC_DIR"'),
+            hotfix.index('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"'),
+        )
+        self.assertGreater(
+            hotfix.index('patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"'),
             hotfix.index('verify_old_android_features.py" "$SRC_DIR"'),
         )
         self.assertNotIn(
-            'python3 "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"\n'
-            'python3 "$SCRIPT_DIR/patch_titanium_visibility.py"',
+            'patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"\n'
+            '    sed -i',
             hotfix,
         )
 

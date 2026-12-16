@@ -535,15 +535,16 @@ OVERLAY_ORDER_OLD = """                    StripLayoutHelperManager.class,
                     // the container size, it causes relocation tab strip scene layer.
                     ScrollingBottomViewSceneLayer.class,
 """
-BOTTOM_SCENE_VISIBILITY_MARKER = "Helium: do not draw duplicate bottom controls scene on old-android."
+BOTTOM_SCENE_VISIBILITY_MARKER = "Helium: keep the native bottom controls scene enabled on old-android."
+BOTTOM_SCENE_VISIBILITY_LEGACY_MARKER = "Helium: do not draw duplicate bottom controls scene on old-android."
 BOTTOM_SCENE_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
         // If the offset is greater than the toolbar's height, don't draw the layer.
         return mIsVisible && mCurrentYOffsetPx < mBottomView.getHeight() - mTopShadowHeightPx;
     }
 """
-BOTTOM_SCENE_VISIBILITY_NEW = """    // Helium: do not draw duplicate bottom controls scene on old-android.
+BOTTOM_SCENE_VISIBILITY_NEW = """    // Helium: keep the native bottom controls scene enabled on old-android.
     public boolean isSceneOverlayTreeShowing() {
-        return false;
+        return mIsVisible && mCurrentYOffsetPx < mBottomView.getHeight() - mTopShadowHeightPx;
     }
 """
 OVERLAY_ORDER_NEW = """                    // Helium: keep the tab strip in front of the toolbar scene on old-android.
@@ -1560,6 +1561,12 @@ def patch_bottom_scene_visibility(root: Path) -> bool:
     text = path.read_text(encoding="utf-8")
     if BOTTOM_SCENE_VISIBILITY_MARKER in text:
         return False
+    if BOTTOM_SCENE_VISIBILITY_LEGACY_MARKER in text:
+        old_method_start = text.index("    public boolean isSceneOverlayTreeShowing() {")
+        old_method_end = text.index("\n    }", old_method_start) + len("\n    }")
+        text = text[:old_method_start] + BOTTOM_SCENE_VISIBILITY_NEW.rstrip() + text[old_method_end:]
+        path.write_text(text, encoding="utf-8")
+        return True
     if BOTTOM_SCENE_VISIBILITY_OLD not in text:
         raise SystemExit(f"Bottom scene visibility anchor not found in {path}")
     path.write_text(

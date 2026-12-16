@@ -161,7 +161,7 @@ public class ToolbarManager
             # The minimal test fixture omits Chromium's transition scrim block.
             bottom_scene = (root / patch.BOTTOM_SCENE_LAYER).read_text()
             self.assertIn(patch.BOTTOM_SCENE_VISIBILITY_MARKER, bottom_scene)
-            self.assertIn("return false;", bottom_scene)
+            self.assertIn("mIsVisible && mCurrentYOffsetPx", bottom_scene)
             overlay_order = (root / patch.LAYOUT_MANAGER).read_text()
             self.assertIn(patch.OVERLAY_ORDER_MARKER, overlay_order)
             self.assertLess(

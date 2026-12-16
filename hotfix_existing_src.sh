@@ -4204,7 +4204,6 @@ if [[ "$CURRENT_BRANCH" == old-* ]] || [ "${OLD_VERSION:-0}" = "1" ] || [ "${OLD
     # Apply UI mode (Desktop / Mobile form factor) switch patch & TabModel safety only to old compatibility builds.
     python3 "$SCRIPT_DIR/patch_ui_mode.py" "$SRC_DIR"
     python3 "$SCRIPT_DIR/patch_old_android_location_bar_layout.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"
     sed -i 's/  CHECK(tab);/  if (!tab) return;/' "$SRC_DIR/chrome/browser/ui/android/tab_model/tab_model_observer_jni_bridge.cc" 2>/dev/null || true
     sed -i 's/        assert tab.isInitialized();/        if (tab == null || !tab.isInitialized()) return;/' "$SRC_DIR/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabModelObserverJniBridge.java" 2>/dev/null || true
 else
@@ -4413,10 +4412,9 @@ else
 fi
 
 python3 "$SCRIPT_DIR/patch_omnibox_dropdown.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/patch_toolbar_phone.py" "$SRC_DIR"
 if [[ "$CURRENT_BRANCH" == old-* ]] || [ "${OLD_VERSION:-0}" = "1" ] || [ "${OLD_ANDROID:-0}" = "1" ] || [ "${CAR_COMPAT:-0}" = "1" ]; then
-    # Reapply after later toolbar/layout hotfixes so the effective tab-strip height guard wins.
-    python3 "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" "$SRC_DIR"
+    python3 "$SCRIPT_DIR/patch_toolbar_phone.py" "$SRC_DIR"
+    python3 "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"
 fi
 python3 "$SCRIPT_DIR/patch_titanium_visibility.py" "$SRC_DIR"
 python3 "$SCRIPT_DIR/extensions/patch_android_asset_group.py" "$SRC_DIR/chrome/android/BUILD.gn"
