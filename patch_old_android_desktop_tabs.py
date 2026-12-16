@@ -1272,6 +1272,24 @@ SCENE_SCRIM_OLD = """            calculateScrimOpacityDuringHeightTransition(vis
             mStatusBarColorController.setTabStripColorOverlay(
                     getStripTransitionScrimColor(), mStripTransitionScrimOpacity);
 """
+OFFSET_TAG_MARKER = "Helium: bottom tab scene uses absolute coordinates without browser offset tag."
+OFFSET_TAG_OLD = """    @Override
+    public void updateOffsetTagsInfo(@Nullable BrowserControlsOffsetTagsInfo offsetTagsInfo) {
+        // LINT.IfChange(updateOffsetTagsInfo)
+        if (offsetTagsInfo != null) {
+"""
+OFFSET_TAG_NEW = """    @Override
+    public void updateOffsetTagsInfo(@Nullable BrowserControlsOffsetTagsInfo offsetTagsInfo) {
+        // Helium: bottom tab scene uses absolute coordinates without browser offset tag.
+        if (mBrowserControlsStateProvider.getControlsPosition()
+                == BrowserControlsStateProvider.ControlsPosition.BOTTOM) {
+            mStaticLayoutNeedsOffsetTagSupplier.set(true);
+            mTabStripTreeProvider.updateOffsetTag(null);
+            return;
+        }
+        // LINT.IfChange(updateOffsetTagsInfo)
+        if (offsetTagsInfo != null) {
+"""
 SCENE_SCRIM_NEW = """            calculateScrimOpacityDuringHeightTransition(visibleHeightDp);
             if (mBrowserControlsStateProvider.getControlsPosition()
                     == BrowserControlsStateProvider.ControlsPosition.BOTTOM) {
@@ -2104,6 +2122,9 @@ def patch_source(root: Path) -> bool:
         changed = True
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if OFFSET_TAG_MARKER not in manager_text and OFFSET_TAG_OLD in manager_text:
+        manager_text = manager_text.replace(OFFSET_TAG_OLD, OFFSET_TAG_NEW, 1)
+        changed = True
     if SCENE_SCRIM_MARKER not in manager_text and SCENE_SCRIM_OLD in manager_text:
         manager_text = manager_text.replace(SCENE_SCRIM_OLD, SCENE_SCRIM_NEW, 1)
         changed = True
