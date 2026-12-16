@@ -1803,14 +1803,14 @@ def patch_source(root: Path) -> bool:
         tabs_log = (
             tabs_anchor
             + "            // Helium: log bottom tab item geometry.\n"
-            + "            if (i == 0 && yOffset > 0) {\n"
+            + "            if (i == 0) {\n"
             + "                org.chromium.base.Log.i(\"TabStripLayer\",\n"
-            + "                        \"bottom tab geometry id=\" + st.getTabId()\n"
+            + "                        \"tab geometry id=\" + st.getTabId()\n"
             + "                                + \" x=\" + st.getDrawX()\n"
             + "                                + \" y=\" + st.getDrawY()\n"
             + "                                + \" width=\" + st.getWidth()\n"
             + "                                + \" height=\" + st.getHeight()\n"
-            + "                                + \" topPadding=\" + topPaddingDp);\n"
+            + "                                + \" layoutHeight=\" + layoutHelper.getHeight());\n"
             + "            }\n"
         )
         if tabs_anchor not in scene_text:
