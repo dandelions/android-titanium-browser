@@ -112,6 +112,8 @@ public class ToolbarManager
             ),
             patch.TABSTRIP_SCENE_LAYER: (
                 "        final boolean visible = yOffset > -layoutHelper.getHeight();\n"
+                + "        for (int i = 0; i < stripLayoutTabsToRender.length; i++) {\n"
+                + "            final StripLayoutTab st = stripTabs[i];\n"
             ),
         }
         for relative, text in sources.items():
