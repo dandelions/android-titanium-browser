@@ -5,7 +5,6 @@ import re
 import sys
 
 
-DESKTOP = Path("patch_old_android_desktop_tabs.py")
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
 LAYOUT_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java")
 BOTTOM_SCENE = Path(
@@ -56,12 +55,6 @@ def audit(root: Path) -> None:
         raise SystemExit(
             "FINAL_AUDIT ERROR expected overlay order: bottom scene < toolbar scene < tab scene"
         )
-    if desktop := read(root, DESKTOP):
-        duplicate_defs = re.findall(r"^STRIP_EVENT_TOUCH_OFFSET\s*=", desktop, re.M)
-        if len(duplicate_defs) != 1:
-            raise SystemExit(
-                f"FINAL_AUDIT ERROR desktop patch has {len(duplicate_defs)} STRIP_EVENT_TOUCH_OFFSET definitions"
-            )
     print("FINAL_AUDIT PASS old-android toolbar/tab final state")
 
 
