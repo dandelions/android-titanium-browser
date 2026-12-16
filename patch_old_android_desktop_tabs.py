@@ -505,16 +505,21 @@ BOTTOM_CONTROLS_OFFSET_OLD = """    private void setYOffset(int yOffset) {
 BOTTOM_CONTROLS_OFFSET_NEW = """    // Helium: reserve bottom tab strip above the bottom controls scene.
     private void setYOffset(int yOffset) {
         boolean bottomToolbar =
-                mBrowserControlsStateProvider.getControlsPosition()
+                getBrowserControls().getControlsPosition()
                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
-        int effectiveYOffset = bottomToolbar
-                ? yOffset + mContext.getResources().getDimensionPixelSize(
-                        org.chromium.chrome.browser.toolbar.R.dimen.tab_strip_height)
-                : yOffset;
+        Context context =
+                mWindowAndroid.getContext() != null ? mWindowAndroid.getContext().get() : null;
+        int tabStripHeight =
+                context == null
+                        ? 0
+                        : context.getResources().getDimensionPixelSize(
+                                org.chromium.chrome.browser.toolbar.R.dimen.tab_strip_height);
+        int effectiveYOffset = bottomToolbar ? yOffset + tabStripHeight : yOffset;
         Log.i(
                 "TabStripLayer",
                 "bottom controls scene offset raw=" + yOffset
                         + " effective=" + effectiveYOffset
+                        + " tabHeight=" + tabStripHeight
                         + " bottom=" + bottomToolbar);
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);

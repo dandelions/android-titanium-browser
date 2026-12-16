@@ -45,6 +45,10 @@ import org.chromium.base.DeviceInfo;
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
     }
+
+    private BrowserControlsStateProvider getBrowserControls() { return null; }
+    private WindowAndroid mWindowAndroid;
+    private PropertyModel mModel;
 }
 """,
             patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD
