@@ -1915,8 +1915,37 @@ def patch_source(root: Path) -> bool:
                                 + " topPadding=" + topPaddingDp);
             }
 """
+    current_geometry_log = """            // Helium: log bottom tab item geometry.
+            if (i == 0) {
+                org.chromium.base.Log.i("TabStripLayer",
+                        "tab geometry id=" + st.getTabId()
+                                + " x=" + st.getDrawX()
+                                + " y=" + st.getDrawY()
+                                + " width=" + st.getWidth()
+                                + " height=" + st.getHeight()
+                                + " layoutHeight=" + layoutHelper.getHeight());
+            }
+"""
+    enriched_geometry_log = """            // Helium: log bottom tab item geometry.
+            if (i == 0) {
+                org.chromium.base.Log.i("TabStripLayer",
+                        "tab geometry id=" + st.getTabId()
+                                + " x=" + st.getDrawX()
+                                + " y=" + st.getDrawY()
+                                + " width=" + st.getWidth()
+                                + " height=" + st.getHeight()
+                                + " opacity=" + st.getContainerOpacity()
+                                + " activated=" + st.getIsActivated()
+                                + " shouldVisible=" + st.shouldBeVisible()
+                                + " layoutHeight=" + layoutHelper.getHeight());
+            }
+"""
     if old_geometry_log in scene_text:
         scene_text = scene_text.replace(old_geometry_log, "", 1)
+        scene_path.write_text(scene_text, encoding="utf-8")
+        changed = True
+    if current_geometry_log in scene_text:
+        scene_text = scene_text.replace(current_geometry_log, enriched_geometry_log, 1)
         scene_path.write_text(scene_text, encoding="utf-8")
         changed = True
     if geometry_marker not in scene_text:
