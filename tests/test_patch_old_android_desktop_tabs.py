@@ -108,6 +108,7 @@ public class ToolbarManager
                 + patch.STRIP_INTERACTIVE_OBSERVER_OLD
                 + patch.STRIP_EVENT_OLD
                 + patch.STRIP_EVENT_VISIBLE_ONLY_OLD
+                + patch.SCENE_PADDING_OLD
                 + "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
             ),
             patch.TABSTRIP_SCENE_LAYER: (
@@ -196,6 +197,8 @@ public class ToolbarManager
             self.assertIn("clearOldAndroidPositionViews();", layer)
             self.assertIn("updateSceneLayerOffset(mPositionStackerOffset);", layer)
             self.assertIn(patch.STRIP_POSITION_REFRESH_MARKER, strip_manager)
+            self.assertIn(patch.SCENE_PADDING_MARKER, strip_manager)
+            self.assertIn("float sceneTopPadding = bottomToolbar ? 0 : mTopPadding;", strip_manager)
             self.assertIn("mBottomTabStripYOffsetDp = 0;", strip_manager)
             self.assertIn("mStripTransitionScrimOpacity = 0f;", strip_manager)
             self.assertIn("pushAndUpdateStrip(mSceneLayerYOffset, mSceneLayerVisibleHeight);", strip_manager)

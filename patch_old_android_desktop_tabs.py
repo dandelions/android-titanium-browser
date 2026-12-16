@@ -1171,6 +1171,32 @@ STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
         float visibleHeightDp = visibleHeightPx / mDensity;
 """
 STRIP_POSITION_REFRESH_MARKER = "Helium: reset bottom tab strip coordinates when returning to top."
+SCENE_PADDING_MARKER = "Helium: bottom tab scene uses zero top padding."
+SCENE_PADDING_OLD = """                getActiveStripLayoutHelper().getLeftPaddingToDraw(),
+                getActiveStripLayoutHelper().getRightPaddingToDraw(),
+                mTopPadding);
+"""
+SCENE_PADDING_NEW = """                getActiveStripLayoutHelper().getLeftPaddingToDraw(),
+                getActiveStripLayoutHelper().getRightPaddingToDraw(),
+                getSceneTopPaddingForOldAndroid());
+"""
+SCENE_PADDING_METHOD = """    // Helium: bottom tab scene uses zero top padding.
+    private float getSceneTopPaddingForOldAndroid() {
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        float sceneTopPadding = bottomToolbar ? 0 : mTopPadding;
+        Log.i(
+                "TabStripLayer",
+                "scene padding position=%s topPadding=%.1f sceneTopPadding=%.1f height=%.1f",
+                bottomToolbar ? "BOTTOM" : "TOP",
+                mTopPadding,
+                sceneTopPadding,
+                getHeight());
+        return sceneTopPadding;
+    }
+
+"""
 STRIP_POSITION_REFRESH_METHOD = """    // Helium: reset bottom tab strip coordinates when returning to top.
     public void onOldAndroidControlsPositionChanged(
             @BrowserControlsStateProvider.ControlsPosition int controlsPosition) {
@@ -1890,6 +1916,26 @@ def patch_source(root: Path) -> bool:
             raise SystemExit(f"Tab strip interactive method anchor not found in {manager_path}")
         manager_text = manager_text.replace(method_anchor, STRIP_INTERACTIVE_METHOD + method_anchor, 1)
         changed = True
+    if SCENE_PADDING_MARKER not in manager_text:
+        if SCENE_PADDING_OLD in manager_text:
+            manager_text = manager_text.replace(SCENE_PADDING_OLD, SCENE_PADDING_NEW, 1)
+            method_anchor = "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
+            if method_anchor not in manager_text:
+                method_anchor = "    public @Nullable EventFilter getEventFilter() {\n"
+            if method_anchor not in manager_text:
+                raise SystemExit(f"Tab strip scene padding method anchor not found in {manager_path}")
+            manager_text = manager_text.replace(method_anchor, SCENE_PADDING_METHOD + method_anchor, 1)
+            changed = True
+        elif SCENE_PADDING_NEW in manager_text:
+            method_anchor = "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
+            if method_anchor not in manager_text:
+                method_anchor = "    public @Nullable EventFilter getEventFilter() {\n"
+            if method_anchor not in manager_text:
+                raise SystemExit(f"Tab strip scene padding method anchor not found in {manager_path}")
+            manager_text = manager_text.replace(method_anchor, SCENE_PADDING_METHOD + method_anchor, 1)
+            changed = True
+        elif "mTabStripTreeProvider.pushAndUpdateStrip(" in manager_text:
+            raise SystemExit(f"Tab strip scene padding anchor not found in {manager_path}")
     if STRIP_POSITION_REFRESH_MARKER not in manager_text:
         method_anchor = "    @Override\n    public @Nullable EventFilter getEventFilter() {\n"
         if method_anchor not in manager_text:
