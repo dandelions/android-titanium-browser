@@ -20,6 +20,10 @@ TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/tool
 LAYOUT_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java"
 )
+BOTTOM_SCENE_LAYER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "ScrollingBottomViewSceneLayer.java"
+)
 BOTTOM_CONTROLS_MEDIATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
     "BottomControlsMediator.java"
@@ -529,6 +533,17 @@ OVERLAY_ORDER_OLD = """                    StripLayoutHelperManager.class,
                     // ScrollingBottomViewSceneLayer Since ScrollingBottomViewSceneLayer change
                     // the container size, it causes relocation tab strip scene layer.
                     ScrollingBottomViewSceneLayer.class,
+"""
+BOTTOM_SCENE_VISIBILITY_MARKER = "Helium: do not draw duplicate bottom controls scene on old-android."
+BOTTOM_SCENE_VISIBILITY_OLD = """    public boolean isSceneOverlayTreeShowing() {
+        // If the offset is greater than the toolbar's height, don't draw the layer.
+        return mIsVisible && mCurrentYOffsetPx < mBottomView.getHeight() - mTopShadowHeightPx;
+    }
+"""
+BOTTOM_SCENE_VISIBILITY_NEW = """    // Helium: do not draw duplicate bottom controls scene on old-android.
+    public boolean isSceneOverlayTreeShowing() {
+        return false;
+    }
 """
 OVERLAY_ORDER_NEW = """                    // Helium: place the bottom controls scene below the tab strip on old-android.
                     ScrollingBottomViewSceneLayer.class,
@@ -1470,6 +1485,22 @@ def patch_main_settings(root: Path) -> bool:
     return True
 
 
+def patch_bottom_scene_visibility(root: Path) -> bool:
+    path = root / BOTTOM_SCENE_LAYER
+    if not path.is_file():
+        raise SystemExit(f"Expected Chromium file not found: {path}")
+    text = path.read_text(encoding="utf-8")
+    if BOTTOM_SCENE_VISIBILITY_MARKER in text:
+        return False
+    if BOTTOM_SCENE_VISIBILITY_OLD not in text:
+        raise SystemExit(f"Bottom scene visibility anchor not found in {path}")
+    path.write_text(
+        text.replace(BOTTOM_SCENE_VISIBILITY_OLD, BOTTOM_SCENE_VISIBILITY_NEW, 1),
+        encoding="utf-8",
+    )
+    return True
+
+
 def patch_overlay_order(root: Path) -> bool:
     path = root / LAYOUT_MANAGER
     if not path.is_file():
@@ -1560,6 +1591,7 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
 
 def patch_source(root: Path) -> bool:
     changed = False
+    changed |= patch_bottom_scene_visibility(root)
     changed |= patch_overlay_order(root)
     changed |= patch_bottom_controls_scene_offset(root)
     changed |= patch_mini_origin_scene_suppression(root)

@@ -40,6 +40,7 @@ import org.chromium.base.DeviceInfo;
     }
 }
 """,
+            patch.BOTTOM_SCENE_LAYER: patch.BOTTOM_SCENE_VISIBILITY_OLD,
             patch.LAYOUT_MANAGER: """                    StripLayoutHelperManager.class,
                     // The Bookmark Bar will appear to move behind the toolbar during animation.
                     BookmarkBarSceneLayer.class,
@@ -155,6 +156,9 @@ public class ToolbarManager
             self.assertIn("import org.chromium.base.Log;", bottom_mediator)
             self.assertIn("effectiveYOffset", bottom_mediator)
             self.assertIn("R.dimen.tab_strip_height", bottom_mediator)
+            bottom_scene = (root / patch.BOTTOM_SCENE_LAYER).read_text()
+            self.assertIn(patch.BOTTOM_SCENE_VISIBILITY_MARKER, bottom_scene)
+            self.assertIn("return false;", bottom_scene)
             overlay_order = (root / patch.LAYOUT_MANAGER).read_text()
             self.assertIn(patch.OVERLAY_ORDER_MARKER, overlay_order)
             self.assertLess(
