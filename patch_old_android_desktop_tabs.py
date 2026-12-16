@@ -1267,6 +1267,20 @@ STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
 """
 STRIP_POSITION_REFRESH_MARKER = "Helium: reset bottom tab strip coordinates when returning to top."
 SCENE_PADDING_MARKER = "Helium: bottom tab scene uses zero top padding."
+SCENE_SCRIM_MARKER = "Helium: bottom tab scene clears transition scrim every frame."
+SCENE_SCRIM_OLD = """            calculateScrimOpacityDuringHeightTransition(visibleHeightDp);
+            mStatusBarColorController.setTabStripColorOverlay(
+                    getStripTransitionScrimColor(), mStripTransitionScrimOpacity);
+"""
+SCENE_SCRIM_NEW = """            calculateScrimOpacityDuringHeightTransition(visibleHeightDp);
+            if (mBrowserControlsStateProvider.getControlsPosition()
+                    == BrowserControlsStateProvider.ControlsPosition.BOTTOM) {
+                // Helium: bottom tab scene clears transition scrim every frame.
+                mStripTransitionScrimOpacity = 0f;
+            }
+            mStatusBarColorController.setTabStripColorOverlay(
+                    getStripTransitionScrimColor(), mStripTransitionScrimOpacity);
+"""
 SCENE_PADDING_OLD = """                getActiveStripLayoutHelper().getLeftPaddingToDraw(),
                 getActiveStripLayoutHelper().getRightPaddingToDraw(),
                 mTopPadding);
@@ -2090,6 +2104,9 @@ def patch_source(root: Path) -> bool:
         changed = True
     manager_path = root / STRIP_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if SCENE_SCRIM_MARKER not in manager_text and SCENE_SCRIM_OLD in manager_text:
+        manager_text = manager_text.replace(SCENE_SCRIM_OLD, SCENE_SCRIM_NEW, 1)
+        changed = True
     if STRIP_VISIBILITY_MARKER not in manager_text:
         if "Helium: old-android keeps the bottom tab strip scene overlay visible." in manager_text:
             start = manager_text.index("    // Helium: old-android keeps the bottom tab strip scene overlay visible.")

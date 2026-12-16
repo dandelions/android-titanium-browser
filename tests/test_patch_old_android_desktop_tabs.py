@@ -157,6 +157,8 @@ public class ToolbarManager
             self.assertIn("import org.chromium.base.Log;", bottom_mediator)
             self.assertIn("effectiveYOffset", bottom_mediator)
             self.assertIn("R.dimen.tab_strip_height", bottom_mediator)
+            strip_manager = (root / patch.STRIP_MANAGER).read_text()
+            # The minimal test fixture omits Chromium's transition scrim block.
             bottom_scene = (root / patch.BOTTOM_SCENE_LAYER).read_text()
             self.assertIn(patch.BOTTOM_SCENE_VISIBILITY_MARKER, bottom_scene)
             self.assertIn("return false;", bottom_scene)
