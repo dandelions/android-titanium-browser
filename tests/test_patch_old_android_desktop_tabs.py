@@ -163,12 +163,12 @@ public class ToolbarManager
             overlay_order = (root / patch.LAYOUT_MANAGER).read_text()
             self.assertIn(patch.OVERLAY_ORDER_MARKER, overlay_order)
             self.assertLess(
+                overlay_order.index("ScrollingBottomViewSceneLayer.class"),
                 overlay_order.index("TopToolbarOverlayCoordinator.class"),
-                overlay_order.index("StripLayoutHelperManager.class"),
             )
             self.assertLess(
+                overlay_order.index("TopToolbarOverlayCoordinator.class"),
                 overlay_order.index("StripLayoutHelperManager.class"),
-                overlay_order.index("ScrollingBottomViewSceneLayer.class"),
             )
             self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)
             self.assertEqual(mini_origin.count("mSuppressToolbarSceneLayerSupplier.set(true);"), 2)

@@ -547,12 +547,12 @@ BOTTOM_SCENE_VISIBILITY_NEW = """    // Helium: do not draw duplicate bottom con
     }
 """
 OVERLAY_ORDER_NEW = """                    // Helium: keep the tab strip in front of the toolbar scene on old-android.
+                    ScrollingBottomViewSceneLayer.class,
                     TopToolbarOverlayCoordinator.class,
                     StripLayoutHelperManager.class,
                     // The Bookmark Bar will appear to move behind the toolbar during animation.
                     BookmarkBarSceneLayer.class,
                     ReadAloudMiniPlayerSceneLayer.class,
-                    ScrollingBottomViewSceneLayer.class,
 """
 OVERLAY_ORDER_LEGACY = """                    // Helium: place the bottom controls scene below the tab strip on old-android.
                     ScrollingBottomViewSceneLayer.class,
