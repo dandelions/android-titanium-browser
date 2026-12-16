@@ -142,6 +142,7 @@ public class ToolbarManager
             mini_origin = (root / patch.MINI_ORIGIN_BAR).read_text()
             bottom_mediator = (root / patch.BOTTOM_CONTROLS_MEDIATOR).read_text()
             self.assertIn(patch.BOTTOM_CONTROLS_OFFSET_MARKER, bottom_mediator)
+            self.assertIn("import org.chromium.base.Log;", bottom_mediator)
             self.assertIn("effectiveYOffset", bottom_mediator)
             self.assertIn("R.dimen.tab_strip_height", bottom_mediator)
             self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)

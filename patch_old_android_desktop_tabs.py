@@ -1462,17 +1462,20 @@ def patch_bottom_controls_scene_offset(root: Path) -> bool:
             if first_class < 0:
                 raise SystemExit(f"Bottom controls import anchor not found in {path}")
             text = text[:first_class] + BOTTOM_CONTROLS_OFFSET_IMPORT + text[first_class:]
+    changed = False
     if BOTTOM_CONTROLS_OFFSET_LEGACY in text:
         text = text.replace(BOTTOM_CONTROLS_OFFSET_LEGACY, BOTTOM_CONTROLS_OFFSET_NEW, 1)
+        changed = True
+    elif BOTTOM_CONTROLS_OFFSET_MARKER not in text:
+        if BOTTOM_CONTROLS_OFFSET_OLD not in text:
+            raise SystemExit(f"Bottom controls offset anchor not found in {path}")
+        text = text.replace(BOTTOM_CONTROLS_OFFSET_OLD, BOTTOM_CONTROLS_OFFSET_NEW, 1)
+        changed = True
+    if text != path.read_text(encoding="utf-8"):
+        changed = True
+    if changed:
         path.write_text(text, encoding="utf-8")
-        return True
-    if BOTTOM_CONTROLS_OFFSET_MARKER in text:
-        return False
-    if BOTTOM_CONTROLS_OFFSET_OLD not in text:
-        raise SystemExit(f"Bottom controls offset anchor not found in {path}")
-    text = text.replace(BOTTOM_CONTROLS_OFFSET_OLD, BOTTOM_CONTROLS_OFFSET_NEW, 1)
-    path.write_text(text, encoding="utf-8")
-    return True
+    return changed
 
 
 def patch_mini_origin_scene_suppression(root: Path) -> bool:
