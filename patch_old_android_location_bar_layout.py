@@ -124,13 +124,15 @@ TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL = """        // Helium: keep the toolbar chil
         int toolbarViewTopMargin = 0;
         mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
 
-        int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();
+        int toolbarAndTabStripHeight =
+                tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight();
 """
 TABLET_BOTTOM_STRIP_LEGACY = """        // Helium: remove tablet tab-strip space for bottom toolbar.
         CoordinatorLayout.LayoutParams hairlineLayoutParams =
                 (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
         boolean bottomToolbar =
                 mToolbar instanceof ToolbarTablet && hairlineLayoutParams.anchorGravity == Gravity.TOP;
+        boolean tabletToolbar = bottomToolbar;
         int effectiveTabStripHeight = bottomToolbar ? 0 : tabStripHeight;
 """ + TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL
 TABLET_BOTTOM_STRIP_UNCONDITIONAL = """        // Helium: remove tablet tab-strip space for old-android tablet toolbar.
