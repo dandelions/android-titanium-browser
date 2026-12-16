@@ -40,6 +40,13 @@ import org.chromium.base.DeviceInfo;
     }
 }
 """,
+            patch.BOTTOM_CONTROLS_MEDIATOR: """class BottomControlsMediator {
+    private void setYOffset(int yOffset) {
+        int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
+        mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
+    }
+}
+""",
             patch.TOOLBAR_CONTAINER: patch.TOOLBAR_BUTTON_GESTURE_OLD
             + patch.TOOLBAR_BOTTOM_HIT_OLD
             + patch.TOOLBAR_HEIGHT_ON_MEASURE_OLD
@@ -129,6 +136,10 @@ public class ToolbarManager
             self.assertTrue(patch.patch_source(root))
             manager = (root / patch.TOOLBAR_MANAGER).read_text()
             mini_origin = (root / patch.MINI_ORIGIN_BAR).read_text()
+            bottom_mediator = (root / patch.BOTTOM_CONTROLS_MEDIATOR).read_text()
+            self.assertIn(patch.BOTTOM_CONTROLS_OFFSET_MARKER, bottom_mediator)
+            self.assertIn("effectiveYOffset", bottom_mediator)
+            self.assertIn("R.dimen.tab_strip_height", bottom_mediator)
             self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)
             self.assertEqual(mini_origin.count("mSuppressToolbarSceneLayerSupplier.set(true);"), 2)
             self.assertNotIn(patch.MINI_ORIGIN_SUPPRESSION_STATE, mini_origin)

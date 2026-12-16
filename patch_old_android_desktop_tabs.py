@@ -17,6 +17,10 @@ ADDRESS_BAR_PREFERENCE = Path(
     "AddressBarPreference.java"
 )
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
+BOTTOM_CONTROLS_MEDIATOR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "BottomControlsMediator.java"
+)
 MINI_ORIGIN_BAR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "MiniOriginBarController.java"
@@ -493,6 +497,28 @@ MINI_ORIGIN_SUPPRESSION_MARKER = "Helium: keep toolbar scene layer suppressed on
 MINI_ORIGIN_SUPPRESSION_OLD = "mSuppressToolbarSceneLayerSupplier.set(false);"
 MINI_ORIGIN_SUPPRESSION_COMMENT = "// Helium: keep toolbar scene layer suppressed on old-android."
 MINI_ORIGIN_SUPPRESSION_STATE = "mSuppressToolbarSceneLayerSupplier.set(mShowingMiniOriginBar.getAsBoolean());"
+BOTTOM_CONTROLS_OFFSET_MARKER = "Helium: reserve bottom tab strip above the bottom controls scene."
+BOTTOM_CONTROLS_OFFSET_OLD = """    private void setYOffset(int yOffset) {
+        int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
+        mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
+"""
+BOTTOM_CONTROLS_OFFSET_NEW = """    // Helium: reserve bottom tab strip above the bottom controls scene.
+    private void setYOffset(int yOffset) {
+        boolean bottomToolbar =
+                mBrowserControlsStateProvider.getControlsPosition()
+                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
+        int effectiveYOffset = bottomToolbar
+                ? yOffset + mContext.getResources().getDimensionPixelSize(
+                        org.chromium.chrome.browser.toolbar.R.dimen.tab_strip_height)
+                : yOffset;
+        Log.i(
+                "TabStripLayer",
+                "bottom controls scene offset raw=" + yOffset
+                        + " effective=" + effectiveYOffset
+                        + " bottom=" + bottomToolbar);
+        int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
+        mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
+"""
 MINI_ORIGIN_ANIMATION_SUPPRESSION_STATE = """            mSuppressToolbarSceneLayerSupplier.set(
                     translation != 0 || mShowingMiniOriginBar.getAsBoolean());"""
 TOOLBAR_TOP_TOUCH_METHOD = """    private boolean isOutsideTopToolbarView(MotionEvent e) {
@@ -1399,6 +1425,20 @@ def patch_main_settings(root: Path) -> bool:
     return True
 
 
+def patch_bottom_controls_scene_offset(root: Path) -> bool:
+    path = root / BOTTOM_CONTROLS_MEDIATOR
+    if not path.is_file():
+        raise SystemExit(f"Expected Chromium file not found: {path}")
+    text = path.read_text(encoding="utf-8")
+    if BOTTOM_CONTROLS_OFFSET_MARKER in text:
+        return False
+    if BOTTOM_CONTROLS_OFFSET_OLD not in text:
+        raise SystemExit(f"Bottom controls offset anchor not found in {path}")
+    text = text.replace(BOTTOM_CONTROLS_OFFSET_OLD, BOTTOM_CONTROLS_OFFSET_NEW, 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 def patch_mini_origin_scene_suppression(root: Path) -> bool:
     path = root / MINI_ORIGIN_BAR
     if not path.is_file():
@@ -1445,6 +1485,7 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
 
 def patch_source(root: Path) -> bool:
     changed = False
+    changed |= patch_bottom_controls_scene_offset(root)
     changed |= patch_mini_origin_scene_suppression(root)
     changed |= patch_main_settings(root)
     fragment_path = root / ADDRESS_BAR_FRAGMENT
