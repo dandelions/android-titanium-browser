@@ -4338,36 +4338,59 @@ fi
 
 python3 "$SCRIPT_DIR/patch_extension_toolbar.py" "$SRC_DIR"
 
+run_old_android_patch() {
+    local patch_label="$1"
+    local patch_script="$2"
+    shift 2
+    echo "OLD_ANDROID_PATCH START $patch_label"
+    local patch_output
+    if ! patch_output="$(python3 "$patch_script" "$@" 2>&1)"; then
+        printf '%s\n' "$patch_output"
+        echo "OLD_ANDROID_PATCH ERROR $patch_label"
+        return 1
+    fi
+    printf '%s\n' "$patch_output"
+    if printf '%s\n' "$patch_output" | grep -Eiq 'patched|migrated|verified'; then
+        if printf '%s\n' "$patch_output" | grep -Eiq 'already patched|already active|already applied'; then
+            echo "OLD_ANDROID_PATCH FOUND_ALREADY_PATCHED $patch_label"
+        else
+            echo "OLD_ANDROID_PATCH FOUND_AND_PATCHED $patch_label"
+        fi
+    else
+        echo "OLD_ANDROID_PATCH COMPLETED_NEEDS_FINAL_AUDIT $patch_label"
+    fi
+}
+
 if is_old_version_branch; then
     if [ -f "$SCRIPT_DIR/patch_android_min_sdk.py" ]; then
-        python3 "$SCRIPT_DIR/patch_android_min_sdk.py" "$SRC_DIR"
+        run_old_android_patch "android_min_sdk" "$SCRIPT_DIR/patch_android_min_sdk.py" "$SRC_DIR"
     fi
-    python3 "$SCRIPT_DIR/patch_newtab_override.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_startup_logcat.py" "$SRC_DIR" --strip-legacy-car-logger
-    python3 "$SCRIPT_DIR/patch_old_android_single_process.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_commit.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_resources.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_bad_message_kill.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_messaging.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_service_worker.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_pac_proxy.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_pac_resolver_process.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_location_bar_back_button.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_bottom_toolbar.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/patch_old_android_failed_active_tab_restore.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/patch_old_android_skip_failed_background_restore.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/patch_old_android_settings_single_column.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/patch_old_android_settings_window_extensions.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/restore_old_android_tab_restore_batch.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_zeroomega_toolbar.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_context_menu.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_mini_origin.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_popup.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_extension_popup_context.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_four_square_titanium.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_v158_extension_jni.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_v158_devtools_jni.py" "$SRC_DIR"
+    run_old_android_patch "newtab_override" "$SCRIPT_DIR/patch_newtab_override.py" "$SRC_DIR"
+    run_old_android_patch "startup_logcat" "$SCRIPT_DIR/patch_startup_logcat.py" "$SRC_DIR" --strip-legacy-car-logger
+    run_old_android_patch "single_process" "$SCRIPT_DIR/patch_old_android_single_process.py" "$SRC_DIR"
+    run_old_android_patch "extension_commit" "$SCRIPT_DIR/patch_old_android_extension_commit.py" "$SRC_DIR"
+    run_old_android_patch "extension_resources" "$SCRIPT_DIR/patch_old_android_extension_resources.py" "$SRC_DIR"
+    run_old_android_patch "bad_message_kill" "$SCRIPT_DIR/patch_old_android_bad_message_kill.py" "$SRC_DIR"
+    run_old_android_patch "extension_messaging" "$SCRIPT_DIR/patch_old_android_extension_messaging.py" "$SRC_DIR"
+    run_old_android_patch "extension_service_worker" "$SCRIPT_DIR/patch_old_android_extension_service_worker.py" "$SRC_DIR"
+    run_old_android_patch "pac_proxy" "$SCRIPT_DIR/patch_old_android_pac_proxy.py" "$SRC_DIR"
+    run_old_android_patch "pac_resolver" "$SCRIPT_DIR/patch_old_android_pac_resolver_process.py" "$SRC_DIR"
+    run_old_android_patch "location_bar_back_button" "$SCRIPT_DIR/patch_old_android_location_bar_back_button.py" "$SRC_DIR"
+    run_old_android_patch "bottom_toolbar" "$SCRIPT_DIR/patch_old_android_bottom_toolbar.py" "$SRC_DIR"
+    run_old_android_patch "failed_active_tab_restore" "$SCRIPT_DIR/patch_old_android_failed_active_tab_restore.py" "$SRC_DIR"
+    run_old_android_patch "skip_failed_background_restore" "$SCRIPT_DIR/patch_old_android_skip_failed_background_restore.py" "$SRC_DIR"
+    run_old_android_patch "settings_single_column" "$SCRIPT_DIR/patch_old_android_settings_single_column.py" "$SRC_DIR"
+    run_old_android_patch "settings_window_extensions" "$SCRIPT_DIR/patch_old_android_settings_window_extensions.py" "$SRC_DIR"
+    run_old_android_patch "tab_restore_batch" "$SCRIPT_DIR/restore_old_android_tab_restore_batch.py" "$SRC_DIR"
+    run_old_android_patch "zeroomega_toolbar" "$SCRIPT_DIR/patch_old_android_zeroomega_toolbar.py" "$SRC_DIR"
+    run_old_android_patch "extension_context_menu" "$SCRIPT_DIR/patch_old_android_extension_context_menu.py" "$SRC_DIR"
+    run_old_android_patch "desktop_tabs" "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" "$SRC_DIR"
+    run_old_android_patch "mini_origin" "$SCRIPT_DIR/patch_old_android_mini_origin.py" "$SRC_DIR"
+    run_old_android_patch "extension_popup" "$SCRIPT_DIR/patch_old_android_extension_popup.py" "$SRC_DIR"
+    run_old_android_patch "extension_popup_context" "$SCRIPT_DIR/patch_old_android_extension_popup_context.py" "$SRC_DIR"
+    run_old_android_patch "four_square_titanium" "$SCRIPT_DIR/patch_old_android_four_square_titanium.py" "$SRC_DIR"
+    run_old_android_patch "v158_extension_jni" "$SCRIPT_DIR/patch_old_android_v158_extension_jni.py" "$SRC_DIR"
+    run_old_android_patch "v158_devtools_jni" "$SCRIPT_DIR/patch_old_android_v158_devtools_jni.py" "$SRC_DIR"
 if grep -q 'kNewForegroundTab' "$SRC_DIR/ui/base/mojom/window_open_disposition.mojom" 2>/dev/null; then
     python3 - "$SRC_DIR" <<'PYCODE'
 from pathlib import Path
@@ -4411,10 +4434,13 @@ else
     restore_modern_android_sdk_baseline "$SRC_DIR"
 fi
 
-python3 "$SCRIPT_DIR/patch_omnibox_dropdown.py" "$SRC_DIR"
+run_old_android_patch "omnibox_dropdown" "$SCRIPT_DIR/patch_omnibox_dropdown.py" "$SRC_DIR"
 if [[ "$CURRENT_BRANCH" == old-* ]] || [ "${OLD_VERSION:-0}" = "1" ] || [ "${OLD_ANDROID:-0}" = "1" ] || [ "${CAR_COMPAT:-0}" = "1" ]; then
-    python3 "$SCRIPT_DIR/patch_toolbar_phone.py" "$SRC_DIR"
-    python3 "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"
+    run_old_android_patch "toolbar_phone" "$SCRIPT_DIR/patch_toolbar_phone.py" "$SRC_DIR"
+    run_old_android_patch "toolbar_layout_presets" "$SCRIPT_DIR/patch_old_android_toolbar_layout_presets.py" "$SRC_DIR"
 fi
-python3 "$SCRIPT_DIR/patch_titanium_visibility.py" "$SRC_DIR"
-python3 "$SCRIPT_DIR/extensions/patch_android_asset_group.py" "$SRC_DIR/chrome/android/BUILD.gn"
+run_old_android_patch "titanium_visibility" "$SCRIPT_DIR/patch_titanium_visibility.py" "$SRC_DIR"
+run_old_android_patch "android_asset_group" "$SCRIPT_DIR/extensions/patch_android_asset_group.py" "$SRC_DIR/chrome/android/BUILD.gn"
+if is_old_version_branch; then
+    run_old_android_patch "final_toolbar_chain_audit" "$SCRIPT_DIR/verify_old_android_toolbar_chain.py" "$SRC_DIR"
+fi

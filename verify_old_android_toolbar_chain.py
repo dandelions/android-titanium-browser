@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Audit the final old-android toolbar/tab patch state after all scripts run."""
+from pathlib import Path
+import re
+import sys
+
+
+DESKTOP = Path("patch_old_android_desktop_tabs.py")
+TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
+LAYOUT_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java")
+BOTTOM_SCENE = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "ScrollingBottomViewSceneLayer.java"
+)
+STRIP_MANAGER = Path(
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
+    "StripLayoutHelperManager.java"
+)
+NATIVE_SCENE = Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
+
+
+def read(root: Path, relative: Path) -> str:
+    path = root / relative
+    if not path.is_file():
+        raise SystemExit(f"FINAL_AUDIT ERROR missing {path}")
+    return path.read_text(encoding="utf-8")
+
+
+def require(text: str, needle: str, path: Path, label: str) -> None:
+    if needle not in text:
+        raise SystemExit(f"FINAL_AUDIT ERROR {label}: missing {path}: {needle}")
+    print(f"FINAL_AUDIT FOUND {label}: {path}")
+
+
+def audit(root: Path) -> None:
+    manager = read(root, TOOLBAR_MANAGER)
+    layout = read(root, LAYOUT_MANAGER)
+    bottom = read(root, BOTTOM_SCENE)
+    strip = read(root, STRIP_MANAGER)
+    native = read(root, NATIVE_SCENE)
+
+    require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
+    require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
+    require(layout, "TopToolbarOverlayCoordinator.class", LAYOUT_MANAGER, "toolbar overlay order")
+    require(layout, "StripLayoutHelperManager.class", LAYOUT_MANAGER, "tab overlay order")
+    require(bottom, "public boolean isSceneOverlayTreeShowing()", BOTTOM_SCENE, "bottom scene visibility")
+    if "return false;" in bottom[bottom.index("public boolean isSceneOverlayTreeShowing()"):bottom.index("public boolean isSceneOverlayTreeShowing()") + 220]:
+        raise SystemExit(f"FINAL_AUDIT ERROR bottom scene is permanently disabled: {BOTTOM_SCENE}")
+    require(strip, "getActiveStripLayoutHelper().getStripLayoutTabsToRender()", STRIP_MANAGER, "tab scene population")
+    require(strip, "updateOffsetTag(null)", STRIP_MANAGER, "bottom offset tag clearing")
+    if not (
+        layout.index("ScrollingBottomViewSceneLayer.class")
+        < layout.index("TopToolbarOverlayCoordinator.class")
+        < layout.index("StripLayoutHelperManager.class")
+    ):
+        raise SystemExit(
+            "FINAL_AUDIT ERROR expected overlay order: bottom scene < toolbar scene < tab scene"
+        )
+    if desktop := read(root, DESKTOP):
+        duplicate_defs = re.findall(r"^STRIP_EVENT_TOUCH_OFFSET\s*=", desktop, re.M)
+        if len(duplicate_defs) != 1:
+            raise SystemExit(
+                f"FINAL_AUDIT ERROR desktop patch has {len(duplicate_defs)} STRIP_EVENT_TOUCH_OFFSET definitions"
+            )
+    print("FINAL_AUDIT PASS old-android toolbar/tab final state")
+
+
+if __name__ == "__main__":
+    audit(Path(sys.argv[1] if len(sys.argv) > 1 else "."))
