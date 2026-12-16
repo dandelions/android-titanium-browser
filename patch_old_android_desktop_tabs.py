@@ -1150,57 +1150,8 @@ STRIP_EVENT_DIAGNOSTIC_NEW = (
 )
 
 STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
-STRIP_EVENT_TOUCH_OFFSET = """        // Helium: dispatch bottom tab strip events in strip-local coordinates.
-        @Override
-        public boolean onTouchEventInternal(MotionEvent e) {
-            boolean bottomToolbar =
-                    mBrowserControlsStateProvider.getControlsPosition()
-                            == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
-            float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
-            if (offsetPx == 0) return super.onTouchEventInternal(e);
-            e.offsetLocation(0, -offsetPx);
-            try {
-                return super.onTouchEventInternal(e);
-            } finally {
-                e.offsetLocation(0, offsetPx);
-            }
-        }
-
-"""
-STRIP_EVENT_TOUCH_OFFSET = """        // Helium: dispatch bottom tab strip events in strip-local coordinates.
-        @Override
-        public boolean onTouchEventInternal(MotionEvent e) {
-            boolean bottomToolbar =
-                    mBrowserControlsStateProvider.getControlsPosition()
-                            == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
-            float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
-            if (offsetPx == 0) return super.onTouchEventInternal(e);
-            e.offsetLocation(0, -offsetPx);
-            try {
-                return super.onTouchEventInternal(e);
-            } finally {
-                e.offsetLocation(0, offsetPx);
-            }
-        }
-
-"""
 STRIP_EVENT_TOUCH_OFFSET = """                    // Helium: dispatch bottom tab strip events in strip-local coordinates.
                     public boolean onTouchEventInternal(MotionEvent e) {
-                        boolean bottomToolbar =
-                                mBrowserControlsStateProvider.getControlsPosition()
-                                        == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
-                        float offsetPx = bottomToolbar ? mBottomTabStripYOffsetDp * mDensity : 0;
-                        if (offsetPx == 0) return super.onTouchEventInternal(e);
-                        e.offsetLocation(0, -offsetPx);
-                        try {
-                            return super.onTouchEventInternal(e);
-                        } finally {
-                            e.offsetLocation(0, offsetPx);
-                        }
-                    }
-
-"""
-STRIP_EVENT_TOUCH_OFFSET_METHOD = """                    public boolean onTouchEventInternal(MotionEvent e) {
                         boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;
