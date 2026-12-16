@@ -1268,6 +1268,15 @@ STRIP_POSITION_OFFSET_NORMALIZED = """    @Override
 STRIP_POSITION_REFRESH_MARKER = "Helium: reset bottom tab strip coordinates when returning to top."
 SCENE_PADDING_MARKER = "Helium: bottom tab scene uses zero top padding."
 SCENE_SCRIM_MARKER = "Helium: bottom tab scene clears transition scrim every frame."
+NATIVE_TAB_SCENE_DIAGNOSTIC_MARKER = "Helium: native tab scene layer geometry diagnostic."
+NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR = "  gfx::RectF content(0, y_offset, width, height);\n"
+NATIVE_TAB_SCENE_DIAGNOSTIC = """  // Helium: native tab scene layer geometry diagnostic.
+  LOG(WARNING) << "HeliumTabStripNative y=" << y_offset
+               << " width=" << width << " height=" << height
+               << " root_bounds=" << layer()->bounds().ToString()
+               << " root_hidden=" << layer()->hide_layer_and_subtree()
+               << " child_bounds=" << tab_strip_layer_->bounds().ToString();
+"""
 SCENE_SCRIM_OLD = """            calculateScrimOpacityDuringHeightTransition(visibleHeightDp);
             mStatusBarColorController.setTabStripColorOverlay(
                     getStripTransitionScrimColor(), mStripTransitionScrimOpacity);
@@ -1658,6 +1667,21 @@ def patch_source(root: Path) -> bool:
     changed |= patch_bottom_scene_visibility(root)
     changed |= patch_overlay_order(root)
     changed |= patch_bottom_controls_scene_offset(root)
+    native_scene_path = root / Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
+    if not native_scene_path.is_file():
+        native_scene_text = None
+    else:
+        native_scene_text = native_scene_path.read_text(encoding="utf-8")
+    if native_scene_text is not None and NATIVE_TAB_SCENE_DIAGNOSTIC_MARKER not in native_scene_text:
+        if NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR not in native_scene_text:
+            raise SystemExit(f"Native tab scene geometry anchor not found in {native_scene_path}")
+        native_scene_text = native_scene_text.replace(
+            NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR,
+            NATIVE_TAB_SCENE_DIAGNOSTIC + NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR,
+            1,
+        )
+        native_scene_path.write_text(native_scene_text, encoding="utf-8")
+        changed = True
     changed |= patch_mini_origin_scene_suppression(root)
     changed |= patch_main_settings(root)
     fragment_path = root / ADDRESS_BAR_FRAGMENT
