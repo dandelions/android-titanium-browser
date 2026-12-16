@@ -1531,6 +1531,16 @@ def patch_overlay_order(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
+    marker_line = "                    // Helium: keep the tab strip in front of the toolbar scene on old-android.\n"
+    normalized_marker_text = re.sub(
+        r"(?m)^[ \t]*// Helium: keep the tab strip in front of the toolbar scene on old-android\.\n(?:[ \t]*// Helium: keep the tab strip in front of the toolbar scene on old-android\.\n)+",
+        marker_line,
+        text,
+    )
+    if normalized_marker_text != text:
+        text = normalized_marker_text
+        path.write_text(text, encoding="utf-8")
+        return True
     if OVERLAY_ORDER_NEW in text:
         return False
     if OVERLAY_ORDER_LEGACY in text:
