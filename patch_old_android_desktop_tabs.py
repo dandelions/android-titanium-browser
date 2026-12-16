@@ -1277,6 +1277,24 @@ NATIVE_TAB_SCENE_DIAGNOSTIC = """  // Helium: native tab scene layer geometry di
                << " root_hidden=" << layer()->hide_layer_and_subtree()
                << " child_bounds=" << tab_strip_layer_->bounds().ToString();
 """
+NATIVE_TAB_SCENE_POSITION_OLD = """  gfx::RectF content(0, y_offset, width, height);
+  layer()->SetPosition(gfx::PointF(0, y_offset));
+  background_layer_->SetBounds(gfx::Size(width, height));
+"""
+NATIVE_TAB_SCENE_POSITION_NEW = """  gfx::RectF content(0, y_offset, width, height);
+  // Helium: keep the root at the compositor origin; move only the tab layer.
+  layer()->SetPosition(gfx::PointF(0, 0));
+  background_layer_->SetPosition(gfx::PointF(0, y_offset));
+  background_layer_->SetBounds(gfx::Size(width, height));
+"""
+NATIVE_TAB_SCENE_CONTENT_OLD = """  if (content_tree_) {
+    content_tree_->layer()->SetPosition(gfx::PointF(0, -y_offset));
+  }
+"""
+NATIVE_TAB_SCENE_CONTENT_NEW = """  if (content_tree_) {
+    content_tree_->layer()->SetPosition(gfx::PointF(0, 0));
+  }
+"""
 SCENE_SCRIM_OLD = """            calculateScrimOpacityDuringHeightTransition(visibleHeightDp);
             mStatusBarColorController.setTabStripColorOverlay(
                     getStripTransitionScrimColor(), mStripTransitionScrimOpacity);
@@ -1680,8 +1698,19 @@ def patch_source(root: Path) -> bool:
             NATIVE_TAB_SCENE_DIAGNOSTIC + NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR,
             1,
         )
-        native_scene_path.write_text(native_scene_text, encoding="utf-8")
         changed = True
+    if native_scene_text is not None and NATIVE_TAB_SCENE_POSITION_OLD in native_scene_text:
+        native_scene_text = native_scene_text.replace(
+            NATIVE_TAB_SCENE_POSITION_OLD, NATIVE_TAB_SCENE_POSITION_NEW, 1
+        )
+        changed = True
+    if native_scene_text is not None and NATIVE_TAB_SCENE_CONTENT_OLD in native_scene_text:
+        native_scene_text = native_scene_text.replace(
+            NATIVE_TAB_SCENE_CONTENT_OLD, NATIVE_TAB_SCENE_CONTENT_NEW, 1
+        )
+        changed = True
+    if native_scene_text is not None and changed:
+        native_scene_path.write_text(native_scene_text, encoding="utf-8")
     changed |= patch_mini_origin_scene_suppression(root)
     changed |= patch_main_settings(root)
     fragment_path = root / ADDRESS_BAR_FRAGMENT
