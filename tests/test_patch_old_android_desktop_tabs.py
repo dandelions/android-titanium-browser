@@ -40,6 +40,16 @@ import org.chromium.base.DeviceInfo;
     }
 }
 """,
+            patch.LAYOUT_MANAGER: """                    StripLayoutHelperManager.class,
+                    // The Bookmark Bar will appear to move behind the toolbar during animation.
+                    BookmarkBarSceneLayer.class,
+                    ReadAloudMiniPlayerSceneLayer.class,
+                    TopToolbarOverlayCoordinator.class,
+                    // StripLayoutHelperManager should be updated before
+                    // ScrollingBottomViewSceneLayer Since ScrollingBottomViewSceneLayer change
+                    // the container size, it causes relocation tab strip scene layer.
+                    ScrollingBottomViewSceneLayer.class,
+""",
             patch.BOTTOM_CONTROLS_MEDIATOR: """class BottomControlsMediator {
     private void setYOffset(int yOffset) {
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
@@ -145,6 +155,16 @@ public class ToolbarManager
             self.assertIn("import org.chromium.base.Log;", bottom_mediator)
             self.assertIn("effectiveYOffset", bottom_mediator)
             self.assertIn("R.dimen.tab_strip_height", bottom_mediator)
+            overlay_order = (root / patch.LAYOUT_MANAGER).read_text()
+            self.assertIn(patch.OVERLAY_ORDER_MARKER, overlay_order)
+            self.assertLess(
+                overlay_order.index("ScrollingBottomViewSceneLayer.class"),
+                overlay_order.index("StripLayoutHelperManager.class"),
+            )
+            self.assertLess(
+                overlay_order.index("StripLayoutHelperManager.class"),
+                overlay_order.index("TopToolbarOverlayCoordinator.class"),
+            )
             self.assertIn(patch.MINI_ORIGIN_SUPPRESSION_MARKER, mini_origin)
             self.assertEqual(mini_origin.count("mSuppressToolbarSceneLayerSupplier.set(true);"), 2)
             self.assertNotIn(patch.MINI_ORIGIN_SUPPRESSION_STATE, mini_origin)

@@ -17,6 +17,9 @@ ADDRESS_BAR_PREFERENCE = Path(
     "AddressBarPreference.java"
 )
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
+LAYOUT_MANAGER = Path(
+    "chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java"
+)
 BOTTOM_CONTROLS_MEDIATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
     "BottomControlsMediator.java"
@@ -516,6 +519,25 @@ BOTTOM_CONTROLS_OFFSET_LEGACY = """    // Helium: reserve bottom tab strip above
         mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
 """
 BOTTOM_CONTROLS_OFFSET_IMPORT = "import org.chromium.base.Log;\n"
+OVERLAY_ORDER_MARKER = "Helium: place the bottom controls scene below the tab strip on old-android."
+OVERLAY_ORDER_OLD = """                    StripLayoutHelperManager.class,
+                    // The Bookmark Bar will appear to move behind the toolbar during animation.
+                    BookmarkBarSceneLayer.class,
+                    ReadAloudMiniPlayerSceneLayer.class,
+                    TopToolbarOverlayCoordinator.class,
+                    // StripLayoutHelperManager should be updated before
+                    // ScrollingBottomViewSceneLayer Since ScrollingBottomViewSceneLayer change
+                    // the container size, it causes relocation tab strip scene layer.
+                    ScrollingBottomViewSceneLayer.class,
+"""
+OVERLAY_ORDER_NEW = """                    // Helium: place the bottom controls scene below the tab strip on old-android.
+                    ScrollingBottomViewSceneLayer.class,
+                    StripLayoutHelperManager.class,
+                    // The Bookmark Bar will appear to move behind the toolbar during animation.
+                    BookmarkBarSceneLayer.class,
+                    ReadAloudMiniPlayerSceneLayer.class,
+                    TopToolbarOverlayCoordinator.class,
+"""
 BOTTOM_CONTROLS_OFFSET_OLD = """    private void setYOffset(int yOffset) {
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
@@ -1448,6 +1470,20 @@ def patch_main_settings(root: Path) -> bool:
     return True
 
 
+def patch_overlay_order(root: Path) -> bool:
+    path = root / LAYOUT_MANAGER
+    if not path.is_file():
+        raise SystemExit(f"Expected Chromium file not found: {path}")
+    text = path.read_text(encoding="utf-8")
+    if OVERLAY_ORDER_MARKER in text:
+        return False
+    if OVERLAY_ORDER_OLD not in text:
+        raise SystemExit(f"Scene overlay order anchor not found in {path}")
+    text = text.replace(OVERLAY_ORDER_OLD, OVERLAY_ORDER_NEW, 1)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 def patch_bottom_controls_scene_offset(root: Path) -> bool:
     path = root / BOTTOM_CONTROLS_MEDIATOR
     if not path.is_file():
@@ -1524,6 +1560,7 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
 
 def patch_source(root: Path) -> bool:
     changed = False
+    changed |= patch_overlay_order(root)
     changed |= patch_bottom_controls_scene_offset(root)
     changed |= patch_mini_origin_scene_suppression(root)
     changed |= patch_main_settings(root)
