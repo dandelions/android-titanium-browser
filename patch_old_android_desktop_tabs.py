@@ -1798,6 +1798,21 @@ def patch_source(root: Path) -> bool:
     scene_text = scene_path.read_text(encoding="utf-8")
     scene_marker = "Helium: log tab strip scene frame state."
     geometry_marker = "Helium: log bottom tab item geometry."
+    old_geometry_log = """            // Helium: log bottom tab item geometry.
+            if (i == 0 && yOffset > 0) {
+                org.chromium.base.Log.i("TabStripLayer",
+                        "bottom tab geometry id=" + st.getTabId()
+                                + " x=" + st.getDrawX()
+                                + " y=" + st.getDrawY()
+                                + " width=" + st.getWidth()
+                                + " height=" + st.getHeight()
+                                + " topPadding=" + topPaddingDp);
+            }
+"""
+    if old_geometry_log in scene_text:
+        scene_text = scene_text.replace(old_geometry_log, "", 1)
+        scene_path.write_text(scene_text, encoding="utf-8")
+        changed = True
     if geometry_marker not in scene_text:
         tabs_anchor = "            final StripLayoutTab st = stripTabs[i];\n"
         tabs_log = (
