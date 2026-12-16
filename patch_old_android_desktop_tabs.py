@@ -515,6 +515,7 @@ BOTTOM_CONTROLS_OFFSET_LEGACY = """    // Helium: reserve bottom tab strip above
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
 """
+BOTTOM_CONTROLS_OFFSET_IMPORT = "import org.chromium.base.Log;\n"
 BOTTOM_CONTROLS_OFFSET_OLD = """    private void setYOffset(int yOffset) {
         int oldYOffset = mModel.get(BottomControlsProperties.Y_OFFSET);
         mModel.set(BottomControlsProperties.Y_OFFSET, yOffset);
@@ -1452,6 +1453,15 @@ def patch_bottom_controls_scene_offset(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
+    if BOTTOM_CONTROLS_OFFSET_IMPORT not in text:
+        anchor = "import org.chromium.base.Callback;\n"
+        if anchor in text:
+            text = text.replace(anchor, anchor + BOTTOM_CONTROLS_OFFSET_IMPORT, 1)
+        else:
+            first_class = text.find("class ")
+            if first_class < 0:
+                raise SystemExit(f"Bottom controls import anchor not found in {path}")
+            text = text[:first_class] + BOTTOM_CONTROLS_OFFSET_IMPORT + text[first_class:]
     if BOTTOM_CONTROLS_OFFSET_LEGACY in text:
         text = text.replace(BOTTOM_CONTROLS_OFFSET_LEGACY, BOTTOM_CONTROLS_OFFSET_NEW, 1)
         path.write_text(text, encoding="utf-8")
