@@ -1797,6 +1797,27 @@ def patch_source(root: Path) -> bool:
     scene_path = root / TABSTRIP_SCENE_LAYER
     scene_text = scene_path.read_text(encoding="utf-8")
     scene_marker = "Helium: log tab strip scene frame state."
+    geometry_marker = "Helium: log bottom tab item geometry."
+    if geometry_marker not in scene_text:
+        tabs_anchor = "            final StripLayoutTab st = stripTabs[i];\n"
+        tabs_log = (
+            tabs_anchor
+            + "            // Helium: log bottom tab item geometry.\n"
+            + "            if (i == 0 && yOffset > 0) {\n"
+            + "                org.chromium.base.Log.i(\"TabStripLayer\",\n"
+            + "                        \"bottom tab geometry id=\" + st.getTabId()\n"
+            + "                                + \" x=\" + st.getDrawX()\n"
+            + "                                + \" y=\" + st.getDrawY()\n"
+            + "                                + \" width=\" + st.getWidth()\n"
+            + "                                + \" height=\" + st.getHeight()\n"
+            + "                                + \" topPadding=\" + topPaddingDp);\n"
+            + "            }\n"
+        )
+        if tabs_anchor not in scene_text:
+            raise SystemExit(f"Tab strip geometry logging anchor not found in {scene_path}")
+        scene_text = scene_text.replace(tabs_anchor, tabs_log, 1)
+        scene_path.write_text(scene_text, encoding="utf-8")
+        changed = True
     if scene_marker not in scene_text:
         scene_anchor = "        final boolean visible = yOffset > -layoutHelper.getHeight();\n"
         scene_log = (
@@ -1811,22 +1832,6 @@ def patch_source(root: Path) -> bool:
         if scene_anchor not in scene_text:
             raise SystemExit(f"Tab strip scene logging anchor not found in {scene_path}")
         scene_text = scene_text.replace(scene_anchor, scene_log, 1)
-        tabs_anchor = "            final StripLayoutTab st = stripTabs[i];\n"
-        tabs_log = (
-            tabs_anchor
-            + "            if (i == 0 && yOffset > 0) {\n"
-            + "                org.chromium.base.Log.i(\"TabStripLayer\",\n"
-            + "                        \"bottom tab geometry id=\" + st.getTabId()\n"
-            + "                                + \" x=\" + st.getDrawX()\n"
-            + "                                + \" y=\" + st.getDrawY()\n"
-            + "                                + \" width=\" + st.getWidth()\n"
-            + "                                + \" height=\" + st.getHeight()\n"
-            + "                                + \" topPadding=\" + topPaddingDp);\n"
-            + "            }\n"
-        )
-        if tabs_anchor not in scene_text:
-            raise SystemExit(f"Tab strip geometry logging anchor not found in {scene_path}")
-        scene_text = scene_text.replace(tabs_anchor, tabs_log, 1)
         scene_path.write_text(scene_text, encoding="utf-8")
         changed = True
     manager_path = root / STRIP_MANAGER
