@@ -1119,7 +1119,6 @@ STRIP_EVENT_DIAGNOSTIC_OLD = """                    protected boolean isMotionEv
 STRIP_EVENT_DIAGNOSTIC_CURRENT_OLD = """                    protected boolean isMotionEventInArea(MotionEvent e) {
                         boolean inArea = super.isMotionEventInArea(e);
 """
-STRIP_EVENT_TOUCH_OFFSET_MARKER = "Helium: dispatch bottom tab strip events in strip-local coordinates."
 STRIP_EVENT_DIAGNOSTIC_BODY = """                        boolean bottomToolbar =
                                 mBrowserControlsStateProvider.getControlsPosition()
                                         == BrowserControlsStateProvider.ControlsPosition.BOTTOM;

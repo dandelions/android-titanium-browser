@@ -47,6 +47,8 @@ def audit(root: Path) -> None:
         raise SystemExit(f"FINAL_AUDIT ERROR bottom scene is permanently disabled: {BOTTOM_SCENE}")
     require(strip, "getActiveStripLayoutHelper().getStripLayoutTabsToRender()", STRIP_MANAGER, "tab scene population")
     require(strip, "updateOffsetTag(null)", STRIP_MANAGER, "bottom offset tag clearing")
+    if layout.count("Helium: keep the tab strip in front of the toolbar scene on old-android.") != 1:
+        raise SystemExit("FINAL_AUDIT ERROR duplicate tab overlay marker in LayoutManagerImpl.java")
     if not (
         layout.index("ScrollingBottomViewSceneLayer.class")
         < layout.index("TopToolbarOverlayCoordinator.class")
