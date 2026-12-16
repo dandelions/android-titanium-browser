@@ -1931,6 +1931,9 @@ def patch_source(root: Path) -> bool:
             + "                                + \" y=\" + st.getDrawY()\n"
             + "                                + \" width=\" + st.getWidth()\n"
             + "                                + \" height=\" + st.getHeight()\n"
+            + "                                + \" opacity=\" + st.getContainerOpacity()\n"
+            + "                                + \" activated=\" + st.getIsActivated()\n"
+            + "                                + \" shouldVisible=\" + st.shouldBeVisible()\n"
             + "                                + \" layoutHeight=\" + layoutHelper.getHeight());\n"
             + "            }\n"
         )
