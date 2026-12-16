@@ -1525,10 +1525,14 @@ def patch_bottom_controls_scene_offset(root: Path) -> bool:
         if anchor in text:
             text = text.replace(anchor, anchor + BOTTOM_CONTROLS_OFFSET_IMPORT, 1)
         else:
-            first_class = text.find("class ")
-            if first_class < 0:
-                raise SystemExit(f"Bottom controls import anchor not found in {path}")
-            text = text[:first_class] + BOTTOM_CONTROLS_OFFSET_IMPORT + text[first_class:]
+            first_import = text.find("import ")
+            if first_import >= 0:
+                text = text[:first_import] + BOTTOM_CONTROLS_OFFSET_IMPORT + text[first_import:]
+            else:
+                first_class = text.find("class ")
+                if first_class < 0:
+                    raise SystemExit(f"BottomControlsMediator import anchor not found in {path}")
+                text = text[:first_class] + BOTTOM_CONTROLS_OFFSET_IMPORT + "\n" + text[first_class:]
     changed = False
     if BOTTOM_CONTROLS_OFFSET_LEGACY in text:
         text = text.replace(BOTTOM_CONTROLS_OFFSET_LEGACY, BOTTOM_CONTROLS_OFFSET_NEW, 1)
