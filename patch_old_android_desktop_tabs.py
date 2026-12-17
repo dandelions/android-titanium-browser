@@ -28,6 +28,10 @@ BOTTOM_CONTROLS_MEDIATOR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
     "BottomControlsMediator.java"
 )
+BOTTOM_CONTROLS_BINDER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "BottomControlsViewBinder.java"
+)
 MINI_ORIGIN_BAR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "MiniOriginBarController.java"
@@ -1220,6 +1224,18 @@ STRIP_POSITION_REFRESH_MARKER = "Helium: reset bottom tab strip coordinates when
 SCENE_PADDING_MARKER = "Helium: bottom tab scene uses zero top padding."
 SCENE_SCRIM_MARKER = "Helium: bottom tab scene clears transition scrim every frame."
 NATIVE_TAB_SCENE_DIAGNOSTIC_MARKER = "Helium: native tab scene layer geometry diagnostic."
+BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER = "Helium: bottom controls binder geometry diagnostic."
+BOTTOM_CONTROLS_BINDER_ANCHOR = """            view.sceneLayer.setContentHeight(height);
+"""
+BOTTOM_CONTROLS_BINDER_DIAGNOSTIC = """            // Helium: bottom controls binder geometry diagnostic.
+            Log.i(
+                    "HeliumTabLayout",
+                    "bottom binder height=" + height
+                            + " root=" + view.root.getHeight()
+                            + " slot=" + bottomControlsView.getHeight()
+                            + " rootTop=" + view.root.getTop()
+                            + " rootBottom=" + view.root.getBottom());
+"""
 NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR = "  gfx::RectF content(0, y_offset, width, height);\n"
 NATIVE_TAB_SCENE_DIAGNOSTIC = """  // Helium: native tab scene layer geometry diagnostic.
   LOG(WARNING) << "HeliumTabStripNative y=" << y_offset
@@ -1674,6 +1690,17 @@ def patch_source(root: Path) -> bool:
     changed |= patch_bottom_scene_visibility(root)
     changed |= patch_overlay_order(root)
     changed |= patch_bottom_controls_scene_offset(root)
+    binder_path = root / BOTTOM_CONTROLS_BINDER
+    if binder_path.is_file():
+        binder_text = binder_path.read_text(encoding="utf-8")
+        if BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER not in binder_text and BOTTOM_CONTROLS_BINDER_ANCHOR in binder_text:
+            binder_text = binder_text.replace(
+                BOTTOM_CONTROLS_BINDER_ANCHOR,
+                BOTTOM_CONTROLS_BINDER_DIAGNOSTIC + BOTTOM_CONTROLS_BINDER_ANCHOR,
+                1,
+            )
+            binder_path.write_text(binder_text, encoding="utf-8")
+            changed = True
     native_scene_path = root / Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
     if not native_scene_path.is_file():
         native_scene_text = None
