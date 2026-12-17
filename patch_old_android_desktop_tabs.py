@@ -18,6 +18,14 @@ ADDRESS_BAR_PREFERENCE = Path(
 )
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
 BOTTOM_APP_BAR_HEIGHT_MARKER = "Helium: old-android bottom app bar is always the one-row address bar."
+BOTTOM_APP_BAR_HEIGHT_LEGACY_MARKER = "Helium: old-android bottom app bar uses one-row toolbar height."
+BOTTOM_APP_BAR_HEIGHT_LEGACY = """                        // Helium: old-android bottom app bar uses one-row toolbar height.
+                        mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM
+                                ? mControlContainer.getToolbarHeight()
+                                : BottomBarUtils.getBottomBarHeight(
+                                        mActivity,
+                                        mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM),
+"""
 BOTTOM_APP_BAR_HEIGHT_OLD = """                        BottomBarUtils.getBottomBarHeight(
                                 mActivity,
                                 mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM),
@@ -1697,10 +1705,19 @@ def patch_source(root: Path) -> bool:
     changed = False
     manager_path = root / TOOLBAR_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
-    if BOTTOM_APP_BAR_HEIGHT_MARKER not in manager_text and BOTTOM_APP_BAR_HEIGHT_OLD in manager_text:
-        manager_text = manager_text.replace(BOTTOM_APP_BAR_HEIGHT_OLD, BOTTOM_APP_BAR_HEIGHT_NEW, 1)
-        manager_path.write_text(manager_text, encoding="utf-8")
-        changed = True
+    if BOTTOM_APP_BAR_HEIGHT_MARKER not in manager_text:
+        if BOTTOM_APP_BAR_HEIGHT_LEGACY in manager_text:
+            manager_text = manager_text.replace(
+                BOTTOM_APP_BAR_HEIGHT_LEGACY, BOTTOM_APP_BAR_HEIGHT_NEW, 1
+            )
+            manager_path.write_text(manager_text, encoding="utf-8")
+            changed = True
+        elif BOTTOM_APP_BAR_HEIGHT_OLD in manager_text:
+            manager_text = manager_text.replace(
+                BOTTOM_APP_BAR_HEIGHT_OLD, BOTTOM_APP_BAR_HEIGHT_NEW, 1
+            )
+            manager_path.write_text(manager_text, encoding="utf-8")
+            changed = True
     changed |= patch_bottom_scene_visibility(root)
     changed |= patch_overlay_order(root)
     changed |= patch_bottom_controls_scene_offset(root)
