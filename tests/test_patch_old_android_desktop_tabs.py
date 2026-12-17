@@ -106,6 +106,9 @@ public class ToolbarManager
                         applyIncognitoNtpAccessibilityOrder(currentTab);
                     }
         mTabStripTopControlLayer.destroy();
+        BottomBarUtils.getBottomBarHeight(
+                                mActivity,
+                                mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM),
     /** Call to tear down all of the toolbar dependencies. */
 """,
             patch.STRINGS: patch.STRING_ANCHOR,

@@ -17,17 +17,13 @@ ADDRESS_BAR_PREFERENCE = Path(
     "AddressBarPreference.java"
 )
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
-BOTTOM_APP_BAR_HEIGHT_MARKER = "Helium: old-android bottom app bar uses one-row toolbar height."
+BOTTOM_APP_BAR_HEIGHT_MARKER = "Helium: old-android bottom app bar is always the one-row address bar."
 BOTTOM_APP_BAR_HEIGHT_OLD = """                        BottomBarUtils.getBottomBarHeight(
                                 mActivity,
                                 mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM),
 """
-BOTTOM_APP_BAR_HEIGHT_NEW = """                        // Helium: old-android bottom app bar uses one-row toolbar height.
-                        mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM
-                                ? mControlContainer.getToolbarHeight()
-                                : BottomBarUtils.getBottomBarHeight(
-                                        mActivity,
-                                        mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM),
+BOTTOM_APP_BAR_HEIGHT_NEW = """                        // Helium: old-android bottom app bar is always the one-row address bar.
+                        mControlContainer.getToolbarHeight(),
 """
 LAYOUT_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java"
