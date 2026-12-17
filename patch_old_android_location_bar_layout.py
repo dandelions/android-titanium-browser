@@ -127,6 +127,8 @@ TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL = """        // Helium: keep the toolbar chil
         int toolbarAndTabStripHeight =
                 tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight();
 """
+TABLET_BOTTOM_STRIP_STALE_TAIL = """        int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();
+"""
 TABLET_BOTTOM_STRIP_LEGACY = """        // Helium: remove tablet tab-strip space for bottom toolbar.
         CoordinatorLayout.LayoutParams hairlineLayoutParams =
                 (CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams();
@@ -472,6 +474,13 @@ def patch_source(root: Path) -> bool:
         container_text = container_text.replace(
             TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL * 2,
             TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL,
+        )
+        container_tail_changed = True
+    if TABLET_BOTTOM_STRIP_STALE_TAIL in container_text:
+        container_text = container_text.replace(
+            TABLET_BOTTOM_STRIP_STALE_TAIL,
+            TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL,
+            1,
         )
         container_tail_changed = True
     if TABLET_BOTTOM_STRIP_LEGACY_MARKER in container_text:

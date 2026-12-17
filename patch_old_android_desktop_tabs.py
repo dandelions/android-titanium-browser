@@ -2091,13 +2091,17 @@ def patch_source(root: Path) -> bool:
             }
 """
     current_geometry_log = """            // Helium: log bottom tab item geometry.
-            if (i == 0) {
+            if (i == 0 || st.getTabId() == selectedTabId) {
                 org.chromium.base.Log.i("TabStripLayer",
                         "tab geometry id=" + st.getTabId()
+                                + " selected=" + (st.getTabId() == selectedTabId)
                                 + " x=" + st.getDrawX()
                                 + " y=" + st.getDrawY()
                                 + " width=" + st.getWidth()
                                 + " height=" + st.getHeight()
+                                + " opacity=" + st.getContainerOpacity()
+                                + " activated=" + st.shouldBeVisible()
+                                + " shouldVisible=" + st.shouldBeVisible()
                                 + " layoutHeight=" + layoutHelper.getHeight());
             }
 """

@@ -6,6 +6,10 @@ import sys
 
 
 TOOLBAR_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java")
+TOOLBAR_CONTAINER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/"
+    "ToolbarControlContainer.java"
+)
 LAYOUT_MANAGER = Path("chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java")
 BOTTOM_SCENE = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
@@ -33,6 +37,7 @@ def require(text: str, needle: str, path: Path, label: str) -> None:
 
 def audit(root: Path) -> None:
     manager = read(root, TOOLBAR_MANAGER)
+    container = read(root, TOOLBAR_CONTAINER)
     layout = read(root, LAYOUT_MANAGER)
     bottom = read(root, BOTTOM_SCENE)
     strip = read(root, STRIP_MANAGER)
@@ -40,6 +45,9 @@ def audit(root: Path) -> None:
 
     require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
+    require(container, "tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight()", TOOLBAR_CONTAINER, "bottom one-row height")
+    if "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();" in container:
+        raise SystemExit("FINAL_AUDIT ERROR stale bottom toolbar height formula")
     require(layout, "TopToolbarOverlayCoordinator.class", LAYOUT_MANAGER, "toolbar overlay order")
     require(layout, "StripLayoutHelperManager.class", LAYOUT_MANAGER, "tab overlay order")
     require(bottom, "public boolean isSceneOverlayTreeShowing()", BOTTOM_SCENE, "bottom scene visibility")
