@@ -118,6 +118,10 @@ OUT_DIR_ARM64="${BRANCH_OUT_DIR}/arm64"
 
 if [ "$FAST_LOCAL_BUILD" = "1" ]; then
     if is_old_android_build; then
+        # Remove stale APKs so artifact auditing cannot accept an older package.
+        rm -f "$SCRIPT_DIR/out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk" \
+              "$SCRIPT_DIR/out/release/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+        BUILD_START_EPOCH="$(date +%s)"
         # Downstream Java patches must invalidate the toolbar core target before incremental builds.
         toolbar_core_obj="$SCRIPT_DIR/chromium/src/$OUT_DIR_ARM64/obj/chrome/browser/ui/android/toolbar"
         if [ -d "$toolbar_core_obj" ]; then
@@ -828,6 +832,11 @@ if is_old_android_build; then
         exit 1
     fi
     echo "FINAL_ARTIFACT_AUDIT CHECK $final_apk"
+    final_apk_mtime="$(stat -c %Y "$final_apk")"
+    if [ -n "${BUILD_START_EPOCH:-}" ] && [ "$final_apk_mtime" -lt "$BUILD_START_EPOCH" ]; then
+        echo "FINAL_ARTIFACT_AUDIT ERROR: APK predates this build start." >&2
+        exit 1
+    fi
     stat -c 'FINAL_ARTIFACT_AUDIT FILE %y %s bytes' "$final_apk"
     artifact_marker_found=0
     while IFS= read -r dex_entry; do
