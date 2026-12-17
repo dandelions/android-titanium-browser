@@ -1241,6 +1241,8 @@ SCENE_PADDING_MARKER = "Helium: bottom tab scene uses zero top padding."
 SCENE_SCRIM_MARKER = "Helium: bottom tab scene clears transition scrim every frame."
 NATIVE_TAB_SCENE_DIAGNOSTIC_MARKER = "Helium: native tab scene layer geometry diagnostic."
 BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER = "Helium: bottom controls binder geometry diagnostic."
+BOTTOM_CONTROLS_BINDER_LOG_IMPORT = "import org.chromium.build.annotations.DoNotStripLogs;\n"
+BOTTOM_CONTROLS_BINDER_METHOD_MARKER = "@DoNotStripLogs\n    static void bind("
 BOTTOM_CONTROLS_BINDER_ANCHOR = """            view.sceneLayer.setContentHeight(height);
 """
 BOTTOM_CONTROLS_BINDER_DIAGNOSTIC = """            // Helium: bottom controls binder geometry diagnostic.
@@ -1743,6 +1745,27 @@ def patch_source(root: Path) -> bool:
                     + binder_text[first_import:]
                 )
                 changed = True
+        if BOTTOM_CONTROLS_BINDER_METHOD_MARKER not in binder_text:
+            import_anchor = "import org.chromium.build.annotations.NullMarked;\n"
+            if BOTTOM_CONTROLS_BINDER_LOG_IMPORT not in binder_text:
+                if import_anchor not in binder_text:
+                    raise SystemExit(
+                        f"BottomControlsViewBinder annotation import anchor not found in {binder_path}"
+                    )
+                binder_text = binder_text.replace(
+                    import_anchor,
+                    BOTTOM_CONTROLS_BINDER_LOG_IMPORT + import_anchor,
+                    1,
+                )
+            method_anchor = "    static void bind("
+            if method_anchor not in binder_text:
+                raise SystemExit(f"BottomControlsViewBinder bind method anchor not found in {binder_path}")
+            binder_text = binder_text.replace(
+                method_anchor,
+                "    @DoNotStripLogs\n" + method_anchor,
+                1,
+            )
+            changed = True
         if BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER not in binder_text and BOTTOM_CONTROLS_BINDER_ANCHOR in binder_text:
             binder_text = binder_text.replace(
                 BOTTOM_CONTROLS_BINDER_ANCHOR,
