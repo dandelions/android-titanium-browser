@@ -54,6 +54,11 @@ class OldAndroidFeatureConfigurationTest(unittest.TestCase):
         self.assertIn('TARGET_VERSION="$VERSION"', hotfix)
         self.assertIn('TARGET_VERSION="$(grep -m1 -o', hotfix)
 
+    def test_build_invalidates_old_android_toolbar_core_java_artifacts(self):
+        build = (ROOT / "build.sh").read_text()
+        self.assertIn("clearing old-android toolbar core Java artifacts", build)
+        self.assertIn("OUT_DIR_ARM64/obj/chrome/browser/ui/android/toolbar", build)
+
     def test_hotfix_has_single_ordered_old_android_toolbar_patch_chain(self):
         hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
         self.assertEqual(hotfix.count('patch_old_android_desktop_tabs.py" "$SRC_DIR"'), 1)

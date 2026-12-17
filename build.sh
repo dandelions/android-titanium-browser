@@ -117,6 +117,14 @@ OUT_DIR_ARM="${BRANCH_OUT_DIR}/arm"
 OUT_DIR_ARM64="${BRANCH_OUT_DIR}/arm64"
 
 if [ "$FAST_LOCAL_BUILD" = "1" ]; then
+    if is_old_android_build; then
+        # Downstream Java patches must invalidate the toolbar core target before incremental builds.
+        toolbar_core_obj="$SCRIPT_DIR/chromium/src/$OUT_DIR_ARM64/obj/chrome/browser/ui/android/toolbar"
+        if [ -d "$toolbar_core_obj" ]; then
+            echo "FAST_LOCAL_BUILD: clearing old-android toolbar core Java artifacts"
+            rm -f "$toolbar_core_obj"/core_java.* "$toolbar_core_obj"/core_java*.*
+        fi
+    fi
     SKIP_SOURCE_PREPARE=1
     SKIP_SYSTEM_DEPS=1
     if [ -z "$BUILD_VERSION_INCREMENT" ]; then
