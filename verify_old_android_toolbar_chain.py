@@ -50,7 +50,7 @@ def audit(root: Path) -> None:
 
     require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
-    require(container, "tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight()", TOOLBAR_CONTAINER, "bottom one-row height")
+    require(container, "int toolbarAndTabStripHeight = getToolbarHeight();", TOOLBAR_CONTAINER, "bottom one-row height")
     require(binder, "import org.chromium.base.Log;", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic import")
     require(binder, "Helium: bottom controls binder geometry diagnostic.", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic")
     if "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();" in container:

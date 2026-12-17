@@ -124,8 +124,8 @@ TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL = """        // Helium: keep the toolbar chil
         int toolbarViewTopMargin = 0;
         mutateToolbarLayoutParams().topMargin = toolbarViewTopMargin;
 
-        int toolbarAndTabStripHeight =
-                tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight();
+        // Old-android renders the tab strip in the compositor above this toolbar row.
+        int toolbarAndTabStripHeight = getToolbarHeight();
 """
 TABLET_BOTTOM_STRIP_STALE_TAIL = """        int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();
 """
