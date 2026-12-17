@@ -816,7 +816,10 @@ if [ "$BUILD_ARM64" = "1" ]; then
     fi
 fi
 if is_old_android_build; then
-    final_apk="$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+    final_apk="out/tmp/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+    if [ ! -f "$final_apk" ]; then
+        final_apk="$RELEASE_DIR/${OUTPUT_VERSION_PREFIX}-arm64-v8a.apk"
+    fi
     if [ ! -f "$final_apk" ]; then
         final_apk="$SCRIPT_DIR/$OUT_DIR_ARM64/apks/ChromePublic.apk"
     fi
