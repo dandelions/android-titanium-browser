@@ -4179,10 +4179,11 @@ PYCODE
         echo "Expected last_action_contents migration was not applied to $SRC_DIR/$TABS_API_CC" >&2
         exit 1
     fi
-    if LC_ALL=C grep -q $'\0' "$TABS_API_CC"; then
+    if ! python3 -c 'import pathlib, sys; sys.exit(1 if b"\0" in pathlib.Path(sys.argv[1]).read_bytes() else 0)' "$TABS_API_CC"; then
         echo "ERROR: NUL byte detected in $SRC_DIR/$TABS_API_CC after old-android tabs patches." >&2
         exit 1
     fi
+    echo "Verified no NUL bytes in $SRC_DIR/$TABS_API_CC"
     echo "Verified Android tabs action shadow fix in $SRC_DIR/$TABS_API_CC"
 fi
 
