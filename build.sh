@@ -801,6 +801,23 @@ if [ "$BUILD_ARM64" = "1" ]; then
         fi
     fi
 fi
+if is_old_android_build; then
+    final_apk="$SCRIPT_DIR/$OUT_DIR_ARM64/apks/ChromePublic.apk"
+    if [ -f "$final_apk" ]; then
+        artifact_marker_found=0
+        while IFS= read -r dex_entry; do
+            if unzip -p "$final_apk" "$dex_entry" | strings | grep -Fq "bottom binder height="; then
+                artifact_marker_found=1
+                break
+            fi
+        done < <(unzip -Z1 "$final_apk" | grep -E '^classes([0-9]+)?[.]dex$')
+        if [ "$artifact_marker_found" -ne 1 ]; then
+            echo "FINAL_ARTIFACT_AUDIT ERROR: APK does not contain the audited bottom-controls binder marker." >&2
+            exit 1
+        fi
+        echo "FINAL_ARTIFACT_AUDIT PASS: audited binder marker is present in APK."
+    fi
+fi
 echo "Build outputs:"
 ls -lh $release_outputs
 

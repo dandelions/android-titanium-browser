@@ -24,6 +24,7 @@ STRIP_MANAGER = Path(
     "StripLayoutHelperManager.java"
 )
 NATIVE_SCENE = Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
+BOTTOM_APP_BAR_MARKER = "Helium: old-android bottom app bar is always the one-row address bar."
 
 
 def read(root: Path, relative: Path) -> str:
@@ -50,7 +51,7 @@ def audit(root: Path) -> None:
 
     require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
-    require(manager, "Helium: old-android bottom app bar is always the one-row address bar.", TOOLBAR_MANAGER, "bottom app bar initialization height")
+    require(manager, BOTTOM_APP_BAR_MARKER, TOOLBAR_MANAGER, "bottom app bar initialization height")
     if (
         "BottomBarUtils.getBottomBarHeight(\n                                mActivity,\n                                mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM)" in manager
         or "mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM\n                                ? mControlContainer.getToolbarHeight()" in manager
