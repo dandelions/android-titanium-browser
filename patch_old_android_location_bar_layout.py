@@ -559,9 +559,7 @@ def patch_source(root: Path) -> bool:
         container_text = container_text.replace(TRANSITION_OLD, TRANSITION_NEW, 1)
         container_tail_changed = True
     # Final normalization for reused source trees: keep one bottom toolbar height block.
-    height_method_start = container_text.find(
-        "    public void onHeightChanged(int newH, int oldH, boolean applyScrimOverlay) {"
-    )
+    height_method_start = container_text.find("    public void onHeightChanged(")
     height_block_start = container_text.find(
         "        // Helium: keep the toolbar child directly below the independent tab strip layer.",
         height_method_start,
