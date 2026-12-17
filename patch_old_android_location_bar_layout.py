@@ -561,7 +561,7 @@ def patch_source(root: Path) -> bool:
     # Final normalization for reused source trees: keep one bottom toolbar height block.
     height_method_start = container_text.find("    public void onHeightChanged(")
     height_block_start = container_text.find(
-        "        // Helium: keep the toolbar child directly below the independent tab strip layer.",
+        "        // Helium: remove tablet tab-strip space for old-android tablet toolbar.",
         height_method_start,
     )
     height_block_end = container_text.find(
