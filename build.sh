@@ -123,6 +123,12 @@ if [ "$FAST_LOCAL_BUILD" = "1" ]; then
         if [ -d "$toolbar_core_obj" ]; then
             echo "FAST_LOCAL_BUILD: clearing old-android toolbar core Java artifacts"
             rm -f "$toolbar_core_obj"/core_java.* "$toolbar_core_obj"/core_java*.*
+            chrome_android_obj="$SCRIPT_DIR/chromium/src/$OUT_DIR_ARM64/obj/chrome/android"
+            if [ -d "$chrome_android_obj" ]; then
+                echo "FAST_LOCAL_BUILD: clearing old-android chrome Android Java artifacts"
+                rm -f "$chrome_android_obj"/chrome_java.* "$chrome_android_obj"/chrome_java*.*
+                rm -f "$chrome_android_obj"/chrome_public_apk.* "$chrome_android_obj"/chrome_public_apk*.*
+            fi
         fi
     fi
     SKIP_SOURCE_PREPARE=1
