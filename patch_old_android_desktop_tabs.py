@@ -1702,6 +1702,16 @@ def patch_source(root: Path) -> bool:
                     1,
                 )
                 changed = True
+            else:
+                first_import = binder_text.find("import ")
+                if first_import < 0:
+                    raise SystemExit(f"BottomControlsViewBinder import anchor not found in {binder_path}")
+                binder_text = (
+                    binder_text[:first_import]
+                    + "import org.chromium.base.Log;\n"
+                    + binder_text[first_import:]
+                )
+                changed = True
         if BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER not in binder_text and BOTTOM_CONTROLS_BINDER_ANCHOR in binder_text:
             binder_text = binder_text.replace(
                 BOTTOM_CONTROLS_BINDER_ANCHOR,
