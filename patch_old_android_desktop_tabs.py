@@ -1718,8 +1718,9 @@ def patch_source(root: Path) -> bool:
                 BOTTOM_CONTROLS_BINDER_DIAGNOSTIC + BOTTOM_CONTROLS_BINDER_ANCHOR,
                 1,
             )
-            binder_path.write_text(binder_text, encoding="utf-8")
             changed = True
+        if changed:
+            binder_path.write_text(binder_text, encoding="utf-8")
     native_scene_path = root / Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
     if not native_scene_path.is_file():
         native_scene_text = None

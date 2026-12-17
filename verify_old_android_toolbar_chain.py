@@ -15,6 +15,10 @@ BOTTOM_SCENE = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
     "ScrollingBottomViewSceneLayer.java"
 )
+BOTTOM_CONTROLS_BINDER = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "BottomControlsViewBinder.java"
+)
 STRIP_MANAGER = Path(
     "chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/"
     "StripLayoutHelperManager.java"
@@ -38,6 +42,7 @@ def require(text: str, needle: str, path: Path, label: str) -> None:
 def audit(root: Path) -> None:
     manager = read(root, TOOLBAR_MANAGER)
     container = read(root, TOOLBAR_CONTAINER)
+    binder = read(root, BOTTOM_CONTROLS_BINDER)
     layout = read(root, LAYOUT_MANAGER)
     bottom = read(root, BOTTOM_SCENE)
     strip = read(root, STRIP_MANAGER)
@@ -46,6 +51,8 @@ def audit(root: Path) -> None:
     require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
     require(container, "tabletToolbar ? getToolbarHeight() : effectiveTabStripHeight + getToolbarHeight()", TOOLBAR_CONTAINER, "bottom one-row height")
+    require(binder, "import org.chromium.base.Log;", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic import")
+    require(binder, "Helium: bottom controls binder geometry diagnostic.", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic")
     if "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();" in container:
         raise SystemExit("FINAL_AUDIT ERROR stale bottom toolbar height formula")
     require(layout, "TopToolbarOverlayCoordinator.class", LAYOUT_MANAGER, "toolbar overlay order")
