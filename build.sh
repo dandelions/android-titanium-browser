@@ -814,7 +814,7 @@ if is_old_android_build; then
     stat -c 'FINAL_ARTIFACT_AUDIT FILE %y %s bytes' "$final_apk"
     artifact_marker_found=0
     while IFS= read -r dex_entry; do
-        if unzip -p "$final_apk" "$dex_entry" | strings | grep -Fq "bottom binder height="; then
+        if unzip -p "$final_apk" "$dex_entry" | grep -aFq "bottom binder height="; then
             artifact_marker_found=1
             echo "FINAL_ARTIFACT_AUDIT MARKER_FOUND $dex_entry"
             break
