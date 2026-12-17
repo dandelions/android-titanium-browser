@@ -60,6 +60,16 @@ def audit(root: Path) -> None:
         raise SystemExit("FINAL_AUDIT ERROR bottom app bar initialization still has a conditional legacy height")
     require(container, "int toolbarAndTabStripHeight = getToolbarHeight();", TOOLBAR_CONTAINER, "bottom one-row height")
     require(binder, "import org.chromium.base.Log;", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic import")
+    coordinator = read(root, Path(
+        "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+        "BottomControlsCoordinator.java"
+    ))
+    require(
+        coordinator,
+        "Helium: bottom controls coordinator geometry diagnostic.",
+        Path("chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/BottomControlsCoordinator.java"),
+        "bottom coordinator diagnostic",
+    )
     require(binder, "Helium: bottom controls binder geometry diagnostic.", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic")
     if "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();" in container:
         raise SystemExit("FINAL_AUDIT ERROR stale bottom toolbar height formula")

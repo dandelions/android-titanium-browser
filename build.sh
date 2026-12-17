@@ -840,17 +840,17 @@ if is_old_android_build; then
     stat -c 'FINAL_ARTIFACT_AUDIT FILE %y %s bytes' "$final_apk"
     artifact_marker_found=0
     while IFS= read -r dex_entry; do
-        if unzip -p "$final_apk" "$dex_entry" | grep -aFq "bottom binder height="; then
+        if unzip -p "$final_apk" "$dex_entry" | grep -aFq "bottom coordinator height="; then
             artifact_marker_found=1
             echo "FINAL_ARTIFACT_AUDIT MARKER_FOUND $dex_entry"
             break
         fi
     done < <(unzip -Z1 "$final_apk" | grep -E '^classes([0-9]+)?[.]dex$')
     if [ "$artifact_marker_found" -ne 1 ]; then
-        echo "FINAL_ARTIFACT_AUDIT ERROR: current ARM64 APK does not contain the audited bottom-controls binder marker." >&2
+        echo "FINAL_ARTIFACT_AUDIT ERROR: current ARM64 APK does not contain the audited bottom-controls coordinator marker." >&2
         exit 1
     fi
-    echo "FINAL_ARTIFACT_AUDIT PASS: current ARM64 APK contains the audited binder marker."
+    echo "FINAL_ARTIFACT_AUDIT PASS: current ARM64 APK contains the audited coordinator marker."
 fi
 echo "Build outputs:"
 ls -lh $release_outputs

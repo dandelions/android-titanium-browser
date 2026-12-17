@@ -48,6 +48,10 @@ BOTTOM_CONTROLS_BINDER = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
     "BottomControlsViewBinder.java"
 )
+BOTTOM_CONTROLS_COORDINATOR = Path(
+    "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
+    "BottomControlsCoordinator.java"
+)
 MINI_ORIGIN_BAR = Path(
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "MiniOriginBarController.java"
@@ -1254,6 +1258,16 @@ BOTTOM_CONTROLS_BINDER_DIAGNOSTIC = """            // Helium: bottom controls bi
                             + " rootTop=" + view.root.getTop()
                             + " rootBottom=" + view.root.getBottom());
 """
+BOTTOM_CONTROLS_COORDINATOR_DIAGNOSTIC_MARKER = "Helium: bottom controls coordinator geometry diagnostic."
+BOTTOM_CONTROLS_COORDINATOR_LOG_IMPORT = "import android.util.Log;\n"
+BOTTOM_CONTROLS_COORDINATOR_CONSTRUCTOR_MARKER = "            Log.i(\n                    \"HeliumBottomControls\",\n                    \"bottom coordinator height=\" + height);\n"
+BOTTOM_CONTROLS_COORDINATOR_CONSTRUCTOR_ANCHOR = """        mRootFrameLayout = root;
+"""
+BOTTOM_CONTROLS_COORDINATOR_DIAGNOSTIC = """        // Helium: bottom controls coordinator geometry diagnostic.
+        Log.i(
+                "HeliumBottomControls",
+                "bottom coordinator height=" + height);
+"""
 NATIVE_TAB_SCENE_DIAGNOSTIC_ANCHOR = "  gfx::RectF content(0, y_offset, width, height);\n"
 NATIVE_TAB_SCENE_DIAGNOSTIC = """  // Helium: native tab scene layer geometry diagnostic.
   LOG(WARNING) << "HeliumTabStripNative y=" << y_offset
@@ -1775,6 +1789,34 @@ def patch_source(root: Path) -> bool:
             changed = True
         if changed:
             binder_path.write_text(binder_text, encoding="utf-8")
+    coordinator_path = root / BOTTOM_CONTROLS_COORDINATOR
+    if coordinator_path.is_file():
+        coordinator_text = coordinator_path.read_text(encoding="utf-8")
+        if BOTTOM_CONTROLS_COORDINATOR_LOG_IMPORT not in coordinator_text:
+            import_anchor = "import android.view.View;\n"
+            if import_anchor not in coordinator_text:
+                raise SystemExit(
+                    f"BottomControlsCoordinator import anchor not found in {coordinator_path}"
+                )
+            coordinator_text = coordinator_text.replace(
+                import_anchor,
+                import_anchor + BOTTOM_CONTROLS_COORDINATOR_LOG_IMPORT,
+                1,
+            )
+            changed = True
+        if (
+            BOTTOM_CONTROLS_COORDINATOR_DIAGNOSTIC_MARKER not in coordinator_text
+            and BOTTOM_CONTROLS_COORDINATOR_CONSTRUCTOR_ANCHOR in coordinator_text
+        ):
+            coordinator_text = coordinator_text.replace(
+                BOTTOM_CONTROLS_COORDINATOR_CONSTRUCTOR_ANCHOR,
+                BOTTOM_CONTROLS_COORDINATOR_DIAGNOSTIC
+                + BOTTOM_CONTROLS_COORDINATOR_CONSTRUCTOR_ANCHOR,
+                1,
+            )
+            changed = True
+        if changed:
+            coordinator_path.write_text(coordinator_text, encoding="utf-8")
     native_scene_path = root / Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
     if not native_scene_path.is_file():
         native_scene_text = None
