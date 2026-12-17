@@ -1693,6 +1693,15 @@ def patch_source(root: Path) -> bool:
     binder_path = root / BOTTOM_CONTROLS_BINDER
     if binder_path.is_file():
         binder_text = binder_path.read_text(encoding="utf-8")
+        if "import org.chromium.base.Log;\n" not in binder_text:
+            import_anchor = "import org.chromium.ui.modelutil.PropertyKey;\n"
+            if import_anchor in binder_text:
+                binder_text = binder_text.replace(
+                    import_anchor,
+                    "import org.chromium.base.Log;\n" + import_anchor,
+                    1,
+                )
+                changed = True
         if BOTTOM_CONTROLS_BINDER_DIAGNOSTIC_MARKER not in binder_text and BOTTOM_CONTROLS_BINDER_ANCHOR in binder_text:
             binder_text = binder_text.replace(
                 BOTTOM_CONTROLS_BINDER_ANCHOR,
