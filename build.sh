@@ -727,6 +727,13 @@ fi
 verify_titanium_source_patch "$PWD"
 restore_build_state
 
+# Chromium 159 updates AndroidX AAR files without refreshing all committed
+# extraction metadata. Regenerate those files after source patches are applied.
+if [ -x "$PWD/buildtools/linux64/gn" ] && [ -f "$PWD/third_party/androidx/BUILD.gn" ]; then
+    echo "Refreshing AndroidX AAR metadata for Chromium $VERSION."
+    gn gen --args='target_os="android" update_android_aar_prebuilts=true' out/tmp
+fi
+
 if [ "$SKIP_SYSTEM_DEPS" != "1" ]; then
     sudo dpkg --add-architecture i386
     sudo apt-get update
