@@ -74,6 +74,7 @@ FRAGMENT_IMPORT_NEW = """import androidx.annotation.VisibleForTesting;
 
 import androidx.preference.Preference;
 
+import org.chromium.base.ContextUtils;
 import org.chromium.base.DeviceInfo;
 """
 FRAGMENT_METHOD_OLD = """        overrideDescriptionIfFoldable();
@@ -96,12 +97,36 @@ FRAGMENT_METHOD_NEW = """        overrideDescriptionIfFoldable();
 """
 FRAGMENT_UPDATE_ANCHOR = """    private void overrideDescriptionIfFoldable() {
 """
+FRAGMENT_UPDATE_METHOD_STORAGE_OLD = """    private void updateHideDesktopTabsPreference() {
+        Preference preference = findPreference("hide_desktop_tab_strip");
+        if (preference != null) {
+            preference.setVisible(
+                    DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
+                            || DeviceFormFactor.isNonMultiDisplayContextOnTablet(getContext()));
+        }
+    }
+
+"""
 FRAGMENT_UPDATE_METHOD = """    private void updateHideDesktopTabsPreference() {
         Preference preference = findPreference("hide_desktop_tab_strip");
         if (preference != null) {
             preference.setVisible(
                     DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
                             || DeviceFormFactor.isNonMultiDisplayContextOnTablet(getContext()));
+            boolean hideTabStrip =
+                    ContextUtils.getAppSharedPreferences()
+                            .getBoolean("hide_desktop_tab_strip", false);
+            preference.setPersistent(false);
+            preference.setOnPreferenceChangeListener(
+                    (changedPreference, newValue) -> {
+                        boolean shouldHide = (Boolean) newValue;
+                        ContextUtils.getAppSharedPreferences()
+                                .edit()
+                                .putBoolean("hide_desktop_tab_strip", shouldHide)
+                                .apply();
+                        return true;
+                    });
+            ((androidx.preference.TwoStatePreference) preference).setChecked(hideTabStrip);
         }
     }
 
@@ -1991,6 +2016,14 @@ def patch_source(root: Path) -> bool:
     fragment_path = root / ADDRESS_BAR_FRAGMENT
     fragment_text = fragment_path.read_text(encoding="utf-8")
     fragment_changed = False
+    if "import org.chromium.base.ContextUtils;" not in fragment_text:
+        base_import = "import org.chromium.base.DeviceInfo;\n"
+        if base_import not in fragment_text:
+            raise SystemExit(f"Expected address bar settings import anchor in {fragment_path}")
+        fragment_text = fragment_text.replace(
+            base_import, "import org.chromium.base.ContextUtils;\n" + base_import, 1
+        )
+        fragment_changed = True
     if "import androidx.preference.Preference;" not in fragment_text:
         if FRAGMENT_IMPORT_OLD in fragment_text:
             fragment_text = fragment_text.replace(FRAGMENT_IMPORT_OLD, FRAGMENT_IMPORT_NEW, 1)
@@ -2006,6 +2039,17 @@ def patch_source(root: Path) -> bool:
                 1,
             )
         fragment_changed = True
+    if FRAGMENT_UPDATE_METHOD not in fragment_text:
+        if FRAGMENT_UPDATE_METHOD_STORAGE_OLD in fragment_text:
+            fragment_text = fragment_text.replace(
+                FRAGMENT_UPDATE_METHOD_STORAGE_OLD, FRAGMENT_UPDATE_METHOD, 1
+            )
+            fragment_changed = True
+        elif FRAGMENT_UPDATE_METHOD_LEGACY in fragment_text:
+            fragment_text = fragment_text.replace(
+                FRAGMENT_UPDATE_METHOD_LEGACY, FRAGMENT_UPDATE_METHOD, 1
+            )
+            fragment_changed = True
     if FRAGMENT_MARKER not in fragment_text:
         if FRAGMENT_METHOD_OLD in fragment_text:
             fragment_text = fragment_text.replace(FRAGMENT_METHOD_OLD, FRAGMENT_METHOD_NEW, 1)
