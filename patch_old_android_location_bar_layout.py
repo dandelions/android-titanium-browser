@@ -153,6 +153,7 @@ TABLET_BOTTOM_STRIP_NEW = """        // Helium: remove tablet tab-strip space fo
         int effectiveTabStripHeight = tabletToolbar ? 0 : tabStripHeight;
 """ + TABLET_BOTTOM_STRIP_EFFECTIVE_TAIL
 TABLET_BOTTOM_MEASURE_MARKER = "Helium: remeasure tablet bottom toolbar without tab-strip space."
+TABLET_BOTTOM_MEASURE_OLD_ANDROID_MARKER = "Helium: remeasure old-android bottom toolbar as one row."
 TABLET_BOTTOM_MEASURE_OLD = """        updateToolbarContainerTopMargin();
 
         // Run the measure pass once with the correct params already in place.
@@ -517,7 +518,10 @@ def patch_source(root: Path) -> bool:
             TABLET_BOTTOM_MEASURE_LEGACY, TABLET_BOTTOM_MEASURE_NEW, 1
         )
         container_tail_changed = True
-    elif TABLET_BOTTOM_MEASURE_MARKER not in container_text:
+    elif (
+        TABLET_BOTTOM_MEASURE_MARKER not in container_text
+        and TABLET_BOTTOM_MEASURE_OLD_ANDROID_MARKER not in container_text
+    ):
         if TABLET_BOTTOM_MEASURE_OLD not in container_text:
             raise SystemExit(
                 f"Expected tablet bottom-toolbar measure anchor in {toolbar_control_container_path}"
