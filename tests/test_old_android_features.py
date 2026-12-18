@@ -59,6 +59,17 @@ class OldAndroidFeatureConfigurationTest(unittest.TestCase):
         self.assertIn("clearing old-android toolbar core Java artifacts", build)
         self.assertIn("OUT_DIR_ARM64/obj/chrome/browser/ui/android/toolbar", build)
 
+    def test_hotfix_includes_old_android_ntp_bottom_inset(self):
+        hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
+        self.assertIn(
+            'patch_old_android_ntp_bottom_inset.py" "$SRC_DIR"',
+            hotfix,
+        )
+        self.assertLess(
+            hotfix.index('patch_old_android_desktop_tabs.py" "$SRC_DIR"'),
+            hotfix.index('patch_old_android_ntp_bottom_inset.py" "$SRC_DIR"'),
+        )
+
     def test_hotfix_has_single_ordered_old_android_toolbar_patch_chain(self):
         hotfix = (ROOT / "hotfix_existing_src.sh").read_text()
         self.assertEqual(hotfix.count('patch_old_android_desktop_tabs.py" "$SRC_DIR"'), 1)

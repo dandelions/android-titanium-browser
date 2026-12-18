@@ -25,6 +25,7 @@ STRIP_MANAGER = Path(
 )
 NATIVE_SCENE = Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
 BOTTOM_APP_BAR_MARKER = "Helium: old-android bottom app bar is always the one-row address bar."
+NTP_BOTTOM_INSET_MARKER = "Helium: reserve bottom tab strip space on old-android NTP."
 
 
 def read(root: Path, relative: Path) -> str:
@@ -42,6 +43,7 @@ def require(text: str, needle: str, path: Path, label: str) -> None:
 
 def audit(root: Path) -> None:
     manager = read(root, TOOLBAR_MANAGER)
+    ntp = read(root, Path("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java"))
     container = read(root, TOOLBAR_CONTAINER)
     binder = read(root, BOTTOM_CONTROLS_BINDER)
     layout = read(root, LAYOUT_MANAGER)
@@ -52,6 +54,12 @@ def audit(root: Path) -> None:
     require(manager, "private boolean shouldHideDesktopTabStrip()", TOOLBAR_MANAGER, "desktop tab setting")
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
     require(manager, BOTTOM_APP_BAR_MARKER, TOOLBAR_MANAGER, "bottom app bar initialization height")
+    require(
+        ntp,
+        NTP_BOTTOM_INSET_MARKER,
+        Path("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java"),
+        "NTP bottom tab inset",
+    )
     if (
         "BottomBarUtils.getBottomBarHeight(\n                                mActivity,\n                                mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM)" in manager
         or "mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM\n                                ? mControlContainer.getToolbarHeight()" in manager

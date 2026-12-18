@@ -4389,6 +4389,7 @@ if is_old_version_branch; then
     run_old_android_patch "zeroomega_toolbar" "$SCRIPT_DIR/patch_old_android_zeroomega_toolbar.py" "$SRC_DIR"
     run_old_android_patch "extension_context_menu" "$SCRIPT_DIR/patch_old_android_extension_context_menu.py" "$SRC_DIR"
     run_old_android_patch "desktop_tabs" "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" "$SRC_DIR"
+    run_old_android_patch "ntp_bottom_inset" "$SCRIPT_DIR/patch_old_android_ntp_bottom_inset.py" "$SRC_DIR"
     run_old_android_patch "mini_origin" "$SCRIPT_DIR/patch_old_android_mini_origin.py" "$SRC_DIR"
     run_old_android_patch "extension_popup" "$SCRIPT_DIR/patch_old_android_extension_popup.py" "$SRC_DIR"
     run_old_android_patch "extension_popup_context" "$SCRIPT_DIR/patch_old_android_extension_popup_context.py" "$SRC_DIR"
