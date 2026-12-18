@@ -192,7 +192,16 @@ public class ToolbarManager
             height = (root / patch.TAB_STRIP_HEIGHT_PATH).read_text()
             self.assertIn('getBoolean("hide_desktop_tab_strip", false)', manager)
             self.assertNotIn('getBoolean("helium_hide_desktop_tab_strip", true)', manager)
-            self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
+            self.assertNotIn("isNonMultiDisplayContextOnTablet(mActivity)", manager)
+            self.assertIn('getBoolean("hide_desktop_tab_strip", false)', manager)
+            fragment = (root / patch.ADDRESS_BAR_FRAGMENT).read_text()
+            self.assertIn(
+                '.putBoolean("hide_desktop_tab_strip", shouldHide)\n'
+                '                                .commit();',
+                fragment,
+            )
+            self.assertNotIn('.putBoolean("hide_desktop_tab_strip", shouldHide)\n'
+                             '                                .apply();', fragment)
             self.assertIn("shouldHideDesktopTabStrip());", manager)
             strip_visibility = (root / patch.STRIP_MANAGER).read_text()
             self.assertIn("keep the bottom tab strip visible across page layouts", strip_visibility)
@@ -210,8 +219,8 @@ public class ToolbarManager
             self.assertIn("mToolbarPositionSupplier.get() == ControlsPosition.BOTTOM", manager)
             self.assertIn("|| mIsTablet);", manager)
             self.assertIn("boolean suppressTabStrip = hideTabStrip;", manager)
-            self.assertIn("if (!suppressTabStrip)", manager)
-            self.assertIn("forceOldAndroidVisibilityRefresh();", manager)
+            self.assertNotIn("if (!suppressTabStrip)", manager)
+            self.assertEqual(manager.count("forceOldAndroidVisibilityRefresh();"), 2)
             self.assertEqual(manager.count("mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);"), 2)
             self.assertIn("onLayoutWidthChanged(controlContainerView().getWidth(), Callsite.LAYOUT_CHANGE);", coordinator)
             self.assertIn("maybeUpdateTabStripVisibility(/* isVerticalTabToggle= */ true);", height)
@@ -372,7 +381,7 @@ public class ToolbarManager
 
             self.assertTrue(patch.patch_source(root))
             upgraded = manager_path.read_text(encoding="utf-8")
-            self.assertIn("isNonMultiDisplayContextOnTablet(mActivity)", upgraded)
+            self.assertNotIn("isNonMultiDisplayContextOnTablet(mActivity)", upgraded)
             self.assertIn("suppressTabStrip(suppressTabStrip);", upgraded)
             self.assertFalse(patch.patch_source(root))
 

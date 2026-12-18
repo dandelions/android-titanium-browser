@@ -120,11 +120,10 @@ FRAGMENT_UPDATE_METHOD = """    private void updateHideDesktopTabsPreference() {
             preference.setOnPreferenceChangeListener(
                     (changedPreference, newValue) -> {
                         boolean shouldHide = (Boolean) newValue;
-                        ContextUtils.getAppSharedPreferences()
+                        return ContextUtils.getAppSharedPreferences()
                                 .edit()
                                 .putBoolean("hide_desktop_tab_strip", shouldHide)
-                                .apply();
-                        return true;
+                                .commit();
                     });
             ((androidx.preference.TwoStatePreference) preference).setChecked(hideTabStrip);
         }
@@ -371,10 +370,8 @@ MANAGER_SCENE_SUPPRESSION_NEW = """    private void updateToolbarSceneLayerSuppr
 MANAGER_METHOD_ANCHOR = """    /** Call to tear down all of the toolbar dependencies. */
 """
 MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
-        return (DeviceFormFactor.getUiMode() == DeviceFormFactor.UI_MODE_DESKTOP
-                        || DeviceFormFactor.isNonMultiDisplayContextOnTablet(mActivity))
-                && ContextUtils.getAppSharedPreferences()
-                        .getBoolean("{MANAGER_PREF_KEY}", false);
+        return ContextUtils.getAppSharedPreferences()
+                .getBoolean("{MANAGER_PREF_KEY}", false);
     }}
 
     private void syncOldAndroidTabStripState() {{
@@ -393,18 +390,14 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
         {MANAGER_LAYOUT_DIAGNOSTIC}
         if (mToolbar.getTabStripTransitionCoordinator() != null) {{
             mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
-            if (!suppressTabStrip) {{
-                mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
-            }}
+            mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
         }}
         mTabStripTopControlLayer.set(targetHeight);
         mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);
         mControlContainer.getView().post(() -> {{
             if (mToolbar.getTabStripTransitionCoordinator() != null) {{
                 mToolbar.getTabStripTransitionCoordinator().suppressTabStrip(suppressTabStrip);
-                if (!suppressTabStrip) {{
-                    mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
-                }}
+                mToolbar.getTabStripTransitionCoordinator().forceOldAndroidVisibilityRefresh();
             }}
             mTabStripTopControlLayer.set(targetHeight);
             mTopControlsStacker.requestLayerUpdateSync(/* requireAnimate= */ false);
