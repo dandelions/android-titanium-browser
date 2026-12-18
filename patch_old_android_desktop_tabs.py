@@ -1712,6 +1712,130 @@ def patch_mini_origin_scene_suppression(root: Path) -> bool:
     return changed
 
 
+def _replace_java_block(text: str, anchor: str, replacement: str, path: Path) -> str:
+    start = text.find(anchor)
+    if start < 0:
+        raise SystemExit(f"Expected Java block anchor not found in {path}: {anchor}")
+    opening = text.find("{", start)
+    if opening < 0:
+        raise SystemExit(f"Expected Java block body not found in {path}: {anchor}")
+    depth = 0
+    for index in range(opening, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[:start] + replacement + text[index + 1 :]
+    raise SystemExit(f"Unclosed Java block in {path}: {anchor}")
+
+
+def patch_toolbar_container_height(text: str, path: Path) -> str:
+    measure_start = text.find("    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {")
+    if measure_start < 0:
+        measure_replacements = (
+            (TOOLBAR_HEIGHT_ON_MEASURE_OLD, TOOLBAR_HEIGHT_ON_MEASURE_NEW),
+            (TOOLBAR_HEIGHT_ON_MEASURE_CURRENT, TOOLBAR_HEIGHT_ON_MEASURE_NEW),
+            (TOOLBAR_HEIGHT_ON_MEASURE_STALE, TOOLBAR_HEIGHT_ON_MEASURE_NEW),
+        )
+        for old, new in measure_replacements:
+            if old in text:
+                text = text.replace(old, new, 1)
+                break
+        if TOOLBAR_HEIGHT_ON_SIZE_OLD in text:
+            text = text.replace(TOOLBAR_HEIGHT_ON_SIZE_OLD, TOOLBAR_HEIGHT_ON_SIZE_NEW, 1)
+        return text
+    measure_marker = "        // Helium: remeasure tablet bottom toolbar without tab-strip space.\n"
+    measure_marker_new = "        // Helium: remeasure old-android bottom toolbar as one row.\n"
+    measure_end_anchor = "        updateToolbarContainerTopMargin();"
+    measure_marker_start = text.find(measure_marker, measure_start)
+    if measure_marker_start < 0:
+        measure_marker = measure_marker_new
+        measure_marker_start = text.find(measure_marker, measure_start)
+    measure_end = text.find(measure_end_anchor, measure_marker_start)
+    if measure_marker_start < 0 or measure_end < 0:
+        raise SystemExit(f"ToolbarControlContainer measure height anchor not found in {path}")
+    measure_replacement = """        // Helium: remeasure old-android bottom toolbar as one row.
+        if (mToolbarHairline != null
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
+            mutateToolbarLayoutParams().topMargin = 0;
+            setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight());
+        }
+"""
+    text = text[:measure_marker_start] + measure_replacement + text[measure_end:]
+
+    measure_start = text.find("    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {")
+    super_call = "        super.onMeasure(widthMeasureSpec, heightMeasureSpec);\n"
+    super_start = text.find(super_call, measure_start)
+    debug_anchor = "        if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"
+    debug_start = text.find(debug_anchor, super_start + len(super_call))
+    if super_start < 0 or debug_start < 0:
+        raise SystemExit(f"ToolbarControlContainer post-measure anchor not found in {path}")
+    post_measure = """        // Helium: constrain old-android bottom toolbar to one row.
+        if (mToolbarHairline != null
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
+            int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+            setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
+            setMinimumHeight(oneRowHeight);
+        }
+
+"""
+    post_marker = "        // Helium: constrain old-android bottom toolbar to one row.\n"
+    prior_marker = text.rfind(post_marker, super_start, debug_start)
+    if prior_marker >= 0:
+        text = text[:prior_marker] + post_measure + text[debug_start:]
+    else:
+        insert_at = super_start + len(super_call)
+        text = text[:insert_at] + post_measure + text[insert_at:]
+
+    size_anchor = "        if (newH != oldH && mHeightChangedSupplier != null) {"
+    size_replacement = """        if (newH != oldH && mHeightChangedSupplier != null) {
+            boolean bottomToolbar =
+                    mToolbarHairline != null
+                            && ((CoordinatorLayout.LayoutParams)
+                                                    mToolbarHairline.getLayoutParams())
+                                            .anchorGravity
+                                    == Gravity.TOP;
+            int reportedHeight =
+                    bottomToolbar
+                            ? mToolbarLayoutHeight + getToolbarHairlineHeight()
+                            : newH;
+            mHeightChangedSupplier.set(reportedHeight);
+        }"""
+    text = _replace_java_block(text, size_anchor, size_replacement, path)
+
+    transition_start = text.find("    public void onHeightTransitionFinished(boolean success) {")
+    if transition_start < 0:
+        raise SystemExit(f"ToolbarControlContainer height transition method not found in {path}")
+    transition_end = text.find("\n    private @Nullable AppHeaderState", transition_start)
+    if transition_end < 0:
+        raise SystemExit(f"ToolbarControlContainer height transition end not found in {path}")
+    transition = text[transition_start:transition_end]
+    variable = "boolean oldAndroidTabletToolbar ="
+    expression_start = transition.find(variable)
+    if expression_start < 0:
+        raise SystemExit(f"ToolbarControlContainer transition height state not found in {path}")
+    expression_end = transition.find(";", expression_start)
+    if expression_end < 0:
+        raise SystemExit(f"ToolbarControlContainer transition height state is incomplete in {path}")
+    normalized_expression = """boolean oldAndroidTabletToolbar =
+                                    mToolbarHairline != null
+                                            && ((CoordinatorLayout.LayoutParams)
+                                                                    mToolbarHairline
+                                                                            .getLayoutParams())
+                                                            .anchorGravity
+                                                    == Gravity.TOP"""
+    transition = (
+        transition[:expression_start]
+        + normalized_expression
+        + transition[expression_end:]
+    )
+    text = text[:transition_start] + transition + text[transition_end:]
+    return text
+
+
 def patch_source(root: Path) -> bool:
     changed = False
     manager_path = root / TOOLBAR_MANAGER
@@ -2474,75 +2598,11 @@ def patch_source(root: Path) -> bool:
         toolbar_container_path = root / TOOLBAR_CONTAINER
         toolbar_container_text = toolbar_container_path.read_text(encoding="utf-8")
         toolbar_container_original = toolbar_container_text
-        if "mToolbar.getTabStripHeight() == 0" in toolbar_container_text:
-            toolbar_container_text = toolbar_container_text.replace(
-                "mToolbar.getTabStripHeight() == 0",
-                "mTabStripHeight == 0",
-            )
-        if (TOOLBAR_HEIGHT_MARKER not in toolbar_container_text
-                or TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text
-                or TOOLBAR_HEIGHT_ON_MEASURE_STALE in toolbar_container_text
-                or "mTabStripHeight == 0" not in toolbar_container_text):
-            if (TOOLBAR_HEIGHT_ON_MEASURE_OLD not in toolbar_container_text
-                    and TOOLBAR_HEIGHT_ON_MEASURE_CURRENT not in toolbar_container_text
-                    and TOOLBAR_HEIGHT_ON_MEASURE_STALE not in toolbar_container_text
-                    and "mTabStripHeight == 0" not in toolbar_container_text):
-                raise SystemExit(
-                    f"Expected ToolbarControlContainer measure anchor in {toolbar_container_path}"
-                )
-            if "mToolbar.getTabStripHeight() == 0" in toolbar_container_text:
-                toolbar_container_text = re.sub(
-                    r"mToolbar\.getTabStripHeight\(\) == 0",
-                    "mTabStripHeight == 0",
-                    toolbar_container_text,
-                    count=1,
-                )
-            elif "mTabStripHeight == 0" in toolbar_container_text:
-                pass
-            elif TOOLBAR_HEIGHT_ON_MEASURE_CURRENT in toolbar_container_text:
-                toolbar_container_text = toolbar_container_text.replace(
-                    TOOLBAR_HEIGHT_ON_MEASURE_CURRENT,
-                    TOOLBAR_HEIGHT_ON_MEASURE_NEW,
-                    1,
-                )
-            elif TOOLBAR_HEIGHT_ON_MEASURE_STALE in toolbar_container_text:
-                toolbar_container_text = toolbar_container_text.replace(
-                    TOOLBAR_HEIGHT_ON_MEASURE_STALE,
-                    TOOLBAR_HEIGHT_ON_MEASURE_NEW,
-                    1,
-                )
-            else:
-                toolbar_container_text = toolbar_container_text.replace(
-                    TOOLBAR_HEIGHT_ON_MEASURE_OLD,
-                    TOOLBAR_HEIGHT_ON_MEASURE_NEW,
-                    1,
-                )
-            if TOOLBAR_HEIGHT_ON_SIZE_OLD in toolbar_container_text:
-                toolbar_container_text = toolbar_container_text.replace(
-                    TOOLBAR_HEIGHT_ON_SIZE_OLD,
-                    TOOLBAR_HEIGHT_ON_SIZE_NEW,
-                    1,
-                )
-            else:
-                current_size_callback = """        if (newH != oldH && mHeightChangedSupplier != null) {
-            int reportedHeight = newH;
-            if (mToolbarHairline != null
-                    && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
-                            == Gravity.TOP) {
-                reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
-            }
-            mHeightChangedSupplier.set(reportedHeight);
-        }
-"""
-                if current_size_callback not in toolbar_container_text:
-                    raise SystemExit(
-                        f"Expected ToolbarControlContainer size callback anchor in {toolbar_container_path}"
-                    )
-                toolbar_container_text = toolbar_container_text.replace(
-                    current_size_callback,
-                    TOOLBAR_HEIGHT_ON_SIZE_NEW,
-                    1,
-                )
+        patched_toolbar_container_text = patch_toolbar_container_height(
+            toolbar_container_text, toolbar_container_path
+        )
+        if patched_toolbar_container_text != toolbar_container_text:
+            toolbar_container_text = patched_toolbar_container_text
         if TOOLBAR_BUTTON_GESTURE_MARKER not in toolbar_container_text:
             toolbar_container_text, _ = replace_once(
                 toolbar_container_text,
