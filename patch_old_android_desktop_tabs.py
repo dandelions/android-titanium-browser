@@ -1745,22 +1745,33 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
         if TOOLBAR_HEIGHT_ON_SIZE_OLD in text:
             text = text.replace(TOOLBAR_HEIGHT_ON_SIZE_OLD, TOOLBAR_HEIGHT_ON_SIZE_NEW, 1)
         return text
-    measure_marker = "        // Helium: remeasure tablet bottom toolbar without tab-strip space.\n"
-    measure_marker_new = "        // Helium: remeasure old-android bottom toolbar as one row.\n"
+    measure_markers = (
+        "        // Helium: remeasure tablet bottom toolbar without tab-strip space.\n",
+        "        // Helium: remeasure old-android bottom toolbar as one row.\n",
+        "        // Helium: keep the Android container aligned with the compositor tab strip.\n",
+    )
+    measure_marker_start = -1
+    measure_marker = measure_markers[0]
+    for candidate in measure_markers:
+        candidate_start = text.find(candidate, measure_start)
+        if candidate_start >= 0:
+            measure_marker = candidate
+            measure_marker_start = candidate_start
+            break
     measure_end_anchor = "        updateToolbarContainerTopMargin();"
-    measure_marker_start = text.find(measure_marker, measure_start)
-    if measure_marker_start < 0:
-        measure_marker = measure_marker_new
-        measure_marker_start = text.find(measure_marker, measure_start)
     measure_end = text.find(measure_end_anchor, measure_marker_start)
     if measure_marker_start < 0 or measure_end < 0:
         raise SystemExit(f"ToolbarControlContainer measure height anchor not found in {path}")
-    measure_replacement = """        // Helium: remeasure old-android bottom toolbar as one row.
-        if (mToolbarHairline != null
-                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
-                        == Gravity.TOP) {
-            mutateToolbarLayoutParams().topMargin = 0;
-            setMinimumHeight(mToolbarLayoutHeight + getToolbarHairlineHeight());
+    measure_replacement = """        // Helium: keep the Android container aligned with the compositor tab strip.
+        if (mToolbarHairline != null) {
+            boolean bottomToolbar =
+                    ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                            == Gravity.TOP;
+            mutateToolbarLayoutParams().topMargin = bottomToolbar ? 0 : mTabStripHeight;
+            setMinimumHeight(
+                    mToolbarLayoutHeight
+                            + (bottomToolbar ? 0 : mTabStripHeight)
+                            + getToolbarHairlineHeight());
         }
 """
     text = text[:measure_marker_start] + measure_replacement + text[measure_end:]
@@ -1772,20 +1783,33 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
     debug_start = text.find(debug_anchor, super_start + len(super_call))
     if super_start < 0 or debug_start < 0:
         raise SystemExit(f"ToolbarControlContainer post-measure anchor not found in {path}")
-    post_measure = """        // Helium: constrain old-android bottom toolbar to one row.
-        if (mToolbarHairline != null
-                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
-                        == Gravity.TOP) {
-            int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
-            setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
-            setMinimumHeight(oneRowHeight);
+    post_measure = """        // Helium: constrain old-android toolbar measurement to its visible rows.
+        if (mToolbarHairline != null) {
+            boolean bottomToolbar =
+                    ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                            == Gravity.TOP;
+            int targetHeight =
+                    mToolbarLayoutHeight
+                            + (bottomToolbar ? 0 : mTabStripHeight)
+                            + getToolbarHairlineHeight();
+            setMeasuredDimension(getMeasuredWidth(), targetHeight);
+            setMinimumHeight(targetHeight);
         }
 
 """
-    post_marker = "        // Helium: constrain old-android bottom toolbar to one row.\n"
-    prior_marker = text.rfind(post_marker, super_start, debug_start)
+    post_markers = (
+        "        // Helium: constrain old-android bottom toolbar to one row.\n",
+        "        // Helium: constrain old-android toolbar measurement to its visible rows.\n",
+    )
+    prior_marker = max(
+        (text.rfind(marker, super_start, debug_start) for marker in post_markers),
+        default=-1,
+    )
     if prior_marker >= 0:
-        text = text[:prior_marker] + post_measure + text[debug_start:]
+        post_end = text.find("\n\n", prior_marker)
+        if post_end < 0 or post_end > debug_start:
+            raise SystemExit(f"ToolbarControlContainer post-measure block end not found in {path}")
+        text = text[:prior_marker] + post_measure.rstrip() + text[post_end:]
     else:
         insert_at = super_start + len(super_call)
         text = text[:insert_at] + post_measure + text[insert_at:]
