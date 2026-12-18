@@ -2736,6 +2736,9 @@ def patch_source(root: Path) -> bool:
                 "    }\n\n    private boolean isOnTabStripInputView",
                 1,
             )
+        toolbar_container_text = patch_toolbar_container_height(
+            toolbar_container_text, toolbar_container_path
+        )
         if toolbar_container_text != toolbar_container_original:
             toolbar_container_path.write_text(toolbar_container_text, encoding="utf-8")
             changed = True

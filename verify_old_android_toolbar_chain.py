@@ -80,7 +80,30 @@ def audit(root: Path) -> None:
         or "Helium: old-android bottom app bar uses one-row toolbar height." in manager
     ):
         raise SystemExit("FINAL_AUDIT ERROR bottom app bar initialization still has a conditional legacy height")
-    require(container, "int toolbarAndTabStripHeight = getToolbarHeight();", TOOLBAR_CONTAINER, "bottom one-row height")
+    require(
+        container,
+        "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();",
+        TOOLBAR_CONTAINER,
+        "position-aware toolbar row height",
+    )
+    require(
+        container,
+        "int effectiveTabStripHeight = tabletToolbar ? 0 : tabStripHeight;",
+        TOOLBAR_CONTAINER,
+        "top keeps tab-strip height and bottom suppresses it",
+    )
+    require(
+        container,
+        "mToolbarLayoutHeight\n                            + (bottomToolbar ? 0 : mTabStripHeight)",
+        TOOLBAR_CONTAINER,
+        "measurement supports top and bottom toolbar positions",
+    )
+    require(
+        container,
+        "mutateToolbarLayoutParams().topMargin = bottomToolbar ? 0 : mTabStripHeight;",
+        TOOLBAR_CONTAINER,
+        "toolbar child margin follows the active position",
+    )
     require(binder, "import org.chromium.base.Log;", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic import")
     coordinator = read(root, Path(
         "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/"
@@ -93,8 +116,8 @@ def audit(root: Path) -> None:
         "bottom coordinator diagnostic",
     )
     require(binder, "Helium: bottom controls binder geometry diagnostic.", BOTTOM_CONTROLS_BINDER, "bottom binder diagnostic")
-    if "int toolbarAndTabStripHeight = effectiveTabStripHeight + getToolbarHeight();" in container:
-        raise SystemExit("FINAL_AUDIT ERROR stale bottom toolbar height formula")
+    if "int toolbarAndTabStripHeight = getToolbarHeight();" in container:
+        raise SystemExit("FINAL_AUDIT ERROR toolbar row height drops the top tab-strip space")
     require(layout, "TopToolbarOverlayCoordinator.class", LAYOUT_MANAGER, "toolbar overlay order")
     require(layout, "StripLayoutHelperManager.class", LAYOUT_MANAGER, "tab overlay order")
     require(bottom, "public boolean isSceneOverlayTreeShowing()", BOTTOM_SCENE, "bottom scene visibility")
