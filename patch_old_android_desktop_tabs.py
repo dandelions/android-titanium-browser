@@ -474,11 +474,9 @@ TOOLBAR_HEIGHT_ON_MEASURE_OLD = """        super.onMeasure(widthMeasureSpec, hei
         if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
 TOOLBAR_HEIGHT_ON_MEASURE_NEW = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         // Helium: constrain old-android bottom toolbar to one row.
-        if (mToolbar instanceof ToolbarTablet
-                && (mTabStripHeight == 0
-                        || ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams())
-                                        .anchorGravity
-                                == Gravity.TOP)) {
+        if (mToolbarHairline != null
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
             int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
             setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
             setMinimumHeight(oneRowHeight);
@@ -487,7 +485,7 @@ TOOLBAR_HEIGHT_ON_MEASURE_NEW = """        super.onMeasure(widthMeasureSpec, hei
         if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
 TOOLBAR_HEIGHT_ON_MEASURE_CURRENT = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         // Helium: constrain old-android bottom toolbar to one row.
-        if (mToolbar instanceof ToolbarTablet
+        if (mToolbarHairline != null
                 && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
                         == Gravity.TOP) {
             int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
@@ -498,11 +496,9 @@ TOOLBAR_HEIGHT_ON_MEASURE_CURRENT = """        super.onMeasure(widthMeasureSpec,
         if (ChromeFeatureList.sDebugToolbarPositioning.isEnabled()) {"""
 TOOLBAR_HEIGHT_ON_MEASURE_STALE = """        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         // Helium: constrain old-android bottom toolbar to one row.
-        if (mToolbar instanceof ToolbarTablet
-                && (mTabStripHeight == 0
-                        || ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams())
-                                        .anchorGravity
-                                == Gravity.TOP)) {
+        if (mToolbarHairline != null
+                && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
+                        == Gravity.TOP) {
             int oneRowHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
             setMeasuredDimension(getMeasuredWidth(), oneRowHeight);
             setMinimumHeight(oneRowHeight);
@@ -515,8 +511,7 @@ TOOLBAR_HEIGHT_ON_SIZE_OLD = """        if (newH != oldH && mHeightChangedSuppli
 """
 TOOLBAR_HEIGHT_ON_SIZE_NEW = """        if (newH != oldH && mHeightChangedSupplier != null) {
             int reportedHeight = newH;
-            if (mToolbar instanceof ToolbarTablet
-                    && mToolbarHairline != null
+            if (mToolbarHairline != null
                     && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
                             == Gravity.TOP) {
                 reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
@@ -2531,8 +2526,7 @@ def patch_source(root: Path) -> bool:
             else:
                 current_size_callback = """        if (newH != oldH && mHeightChangedSupplier != null) {
             int reportedHeight = newH;
-            if (mToolbar instanceof ToolbarTablet
-                    && mToolbarHairline != null
+            if (mToolbarHairline != null
                     && ((CoordinatorLayout.LayoutParams) mToolbarHairline.getLayoutParams()).anchorGravity
                             == Gravity.TOP) {
                 reportedHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
