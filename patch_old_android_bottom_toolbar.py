@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from pathlib import Path
 """Keep the address bar as the only bottom toolbar on old-android.
 
 The AndroidBottomBar feature is a separate action bar. Enabling it together with
@@ -167,6 +168,19 @@ POSITION_DIAGNOSTIC_AFTER_OLD = """        toolbarLayoutParams.bottomMargin =
 """
 POSITION_DIAGNOSTIC_AFTER_NEW = """        toolbarLayoutParams.bottomMargin =
                 newControlsPosition == ControlsPosition.BOTTOM ? 0 : mHairlineHeight;
+
+        org.chromium.chrome.browser.toolbar.ToolbarLayoutFileLogger.append(
+                "position result target=" + newControlsPosition
+                        + " controlHeight=" + controlContainerHeight
+                        + " newTopHeight=" + newTopHeight
+                        + " heightAboveToolbar=" + heightAboveToolbar
+                        + " containerTop=" + positionView.getTop()
+                        + " containerBottom=" + positionView.getBottom()
+                        + " containerTopMargin=" + positionLayoutParams.topMargin
+                        + " toolbarTopMargin=" + toolbarLayoutParams.topMargin
+                        + " toolbarBottomMargin=" + toolbarLayoutParams.bottomMargin
+                        + " hairlineTopMargin=" + positionHairlineParams.topMargin
+                        + " hairlineBottomMargin=" + positionHairlineParams.bottomMargin);
 
         Log.i(
                 TAG,
@@ -555,6 +569,15 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if POSITION_REQUEST_LAYOUT_OLD in content:
         content = content.replace(POSITION_REQUEST_LAYOUT_OLD, POSITION_REQUEST_LAYOUT_NEW, 1)
         changed = True
+    duplicate_top_margin = """        layoutParams.topMargin =
+                newControlsPosition == ControlsPosition.TOP ? heightAboveToolbar : 0;"""
+    fixed_top_margin = """        // Old-android renders the tab strip as a separate layer; do not add its height again.
+        layoutParams.topMargin = 0;"""
+    if duplicate_top_margin in content:
+        content = content.replace(duplicate_top_margin, fixed_top_margin, 1)
+        changed = True
+    elif fixed_top_margin not in content:
+        raise RuntimeError(f"toolbar top-margin anchor not found in {path}")
     if POSITION_DIAGNOSTIC_MARKER not in content:
         if POSITION_DIAGNOSTIC_OLD not in content:
             raise RuntimeError(f"toolbar position diagnostic anchor not found in {path}")
@@ -583,7 +606,61 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     return True
 
 
+def ensure_toolbar_layout_file_logger(src_dir: str) -> bool:
+    logger_path = os.path.join(
+        src_dir,
+        "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/ToolbarLayoutFileLogger.java",
+    )
+    logger_source = """package org.chromium.chrome.browser.toolbar;
+
+import android.content.Context;
+import org.chromium.base.ContextUtils;
+import java.io.File;
+import java.io.FileWriter;
+import java.util.Date;
+
+/** Writes old-android toolbar layout diagnostics outside logcat. */
+public final class ToolbarLayoutFileLogger {
+    // Set true only while collecting a targeted layout trace.
+    private static final boolean ENABLE_FILE_LOGGING = false;
+    private static File sLogFile;
+    private ToolbarLayoutFileLogger() {}
+    public static synchronized void append(String message) {
+        if (!ENABLE_FILE_LOGGING) return;
+        try {
+            Context context = ContextUtils.getApplicationContext();
+            File externalRoot = context.getExternalFilesDir(null);
+            if (externalRoot == null) return;
+            File directory = new File(externalRoot, "old-android-debug");
+            if (!directory.isDirectory() && !directory.mkdirs()) return;
+            if (sLogFile == null) sLogFile = new File(directory, "toolbar-layout.log");
+            FileWriter writer = new FileWriter(sLogFile, true);
+            writer.write(new Date() + " " + message + "\\n");
+            writer.close();
+        } catch (Throwable ignored) {
+            // Diagnostics must never affect browser behavior.
+        }
+    }
+}
+"""
+    changed = False
+    if not os.path.isfile(logger_path) or open(logger_path, encoding="utf-8").read() != logger_source:
+        os.makedirs(os.path.dirname(logger_path), exist_ok=True)
+        Path(logger_path).write_text(logger_source, encoding="utf-8")
+        changed = True
+    build_path = os.path.join(src_dir, "chrome/browser/ui/android/toolbar/BUILD.gn")
+    build_text = Path(build_path).read_text(encoding="utf-8")
+    source_line = '    "java/src/org/chromium/chrome/browser/toolbar/ToolbarLayoutFileLogger.java",\n'
+    anchor_line = '    "java/src/org/chromium/chrome/browser/toolbar/ToolbarLongPressMenuHandler.java",\n'
+    if source_line not in build_text:
+        if anchor_line not in build_text:
+            raise SystemExit(f"Toolbar core BUILD anchor missing: {build_path}")
+        Path(build_path).write_text(build_text.replace(anchor_line, anchor_line + source_line, 1), encoding="utf-8")
+        changed = True
+    return changed
+
 def patch_source_tree(src_dir: str) -> bool:
+    logger_changed = ensure_toolbar_layout_file_logger(src_dir)
     feature_changed = patch_feature_list(src_dir)
     position_changed = patch_toolbar_position_controller(src_dir)
     java_flag_changed = patch_java_feature_flag(src_dir)

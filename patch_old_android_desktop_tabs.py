@@ -1270,6 +1270,16 @@ BOTTOM_CONTROLS_BINDER_DIAGNOSTIC = """            // Helium: bottom controls bi
                             + " slot=" + bottomControlsView.getHeight()
                             + " rootTop=" + view.root.getTop()
                             + " rootBottom=" + view.root.getBottom());
+            org.chromium.chrome.browser.toolbar.ToolbarLayoutFileLogger.append(
+                    "bottom binder height=" + height
+                            + " root=" + view.root.getHeight()
+                            + " slot=" + bottomControlsView.getHeight()
+                            + " rootTop=" + view.root.getTop()
+                            + " rootBottom=" + view.root.getBottom()
+                            + " slotTop=" + bottomControlsView.getTop()
+                            + " slotBottom=" + bottomControlsView.getBottom()
+                            + " rootTranslationY=" + view.root.getTranslationY()
+                            + " rootVisibility=" + view.root.getVisibility());
 """
 BOTTOM_CONTROLS_COORDINATOR_DIAGNOSTIC_MARKER = "Helium: bottom controls coordinator geometry diagnostic."
 BOTTOM_CONTROLS_COORDINATOR_LOG_IMPORT = "import android.util.Log;\n"

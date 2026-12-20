@@ -972,9 +972,11 @@ replace_if_present(
                         : 0;
         mModel.set(NewTabPageLayoutProperties.TOP_INSET_PX, toolbarTopPadding + mTopInset);""",
     """        int toolbarTopPadding =
-                mActivity
-                        .getResources()
-                        .getDimensionPixelSize(R.dimen.toolbar_height_no_shadow);
+                showFakeSearchBox
+                        ? mActivity
+                                .getResources()
+                                .getDimensionPixelSize(R.dimen.toolbar_height_no_shadow)
+                        : 0;
         mModel.set(NewTabPageLayoutProperties.TOP_INSET_PX, toolbarTopPadding + mTopInset);""",
 )
 coordinator_text = coordinator.read_text()
@@ -4395,6 +4397,7 @@ if is_old_version_branch; then
     run_old_android_patch "extension_popup" "$SCRIPT_DIR/patch_old_android_extension_popup.py" "$SRC_DIR"
     run_old_android_patch "extension_popup_context" "$SCRIPT_DIR/patch_old_android_extension_popup_context.py" "$SRC_DIR"
     run_old_android_patch "four_square_titanium" "$SCRIPT_DIR/patch_old_android_four_square_titanium.py" "$SRC_DIR"
+    run_old_android_patch "four_square_status" "$SCRIPT_DIR/patch_old_android_four_square_status.py" "$SRC_DIR"
     run_old_android_patch "v158_extension_jni" "$SCRIPT_DIR/patch_old_android_v158_extension_jni.py" "$SRC_DIR"
     run_old_android_patch "v158_devtools_jni" "$SCRIPT_DIR/patch_old_android_v158_devtools_jni.py" "$SRC_DIR"
 if grep -q 'kNewForegroundTab' "$SRC_DIR/ui/base/mojom/window_open_disposition.mojom" 2>/dev/null; then
