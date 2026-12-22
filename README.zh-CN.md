@@ -37,7 +37,7 @@ Android 版 Helium Browser 是一个基于 [Vanadium](https://github.com/Graphen
 - **桌面式扩展操作**：支持固定扩展按钮、打开扩展弹出窗口和选项页面，以及配置隐身模式权限。
 - **隐私控制**：可以调整 WebRTC IP 处理策略，并使用 Chromium 的隐私和安全设置。
 - **开发者工具**：提供 `chrome://flags`、`chrome://chrome-urls`、`chrome://extensions` 等内部页面，支持在浏览器窗口中使用开发者工具。
-- **Android 9（API 28）兼容**：`old-android` 分支包含针对 Android 9（API 28）以及部分旧车机环境的分支专用适配。
+- **Android 9（API 28）兼容**：`old-android` 分支包含针对 Android 9（API 28）的分支专用兼容适配。
 - **启动诊断**：兼容版本可以记录启动过程、应用日志、告警、Java 异常和 native 崩溃信息。
 
 ## 下载与安装
@@ -46,7 +46,7 @@ Android 版 Helium Browser 是一个基于 [Vanadium](https://github.com/Graphen
 
 | 文件名中的 ABI | 适用设备 |
 | --- | --- |
-| `arm64-v8a` | 大多数 64 位 Android 手机、平板和车机 |
+| `arm64-v8a` | 大多数 64 位 Android 手机和平板 |
 | `armeabi-v7a` | 仍使用 32 位 ARM 的旧设备（仅在发布该构建时提供） |
 | `aab` | Android App Bundle，适合应用商店或进一步分发 |
 
@@ -134,7 +134,7 @@ adb install -r path/to/157.0.8103.38-old-android-arm64-v8a.apk
 | --- | --- | --- |
 | `main` | 现代 Android 基线 | `VERSION-arm64-v8a.apk` |
 | `lemur-style-app-menu` | 现代基线，使用 Lemur 风格应用菜单 | `VERSION-lemur-style-app-menu-arm64-v8a.apk` |
-| `old-android` | Android 9（API 28）兼容分支，当前车机适配主要在此进行 | `VERSION-old-android-arm64-v8a.apk` |
+| `old-android` | Android 9（API 28）兼容分支 | `VERSION-old-android-arm64-v8a.apk` |
 | `old-version` | Android 9（API 28）兼容的旧分支线 | `VERSION-old-version-arm64-v8a.apk` |
 
 `main` 和 `lemur-style-app-menu` 使用现代基线；`old-android` 和 `old-version` 使用 Android 9（API 28）兼容路径。不要把一个分支的补丁直接复制到另一组分支，除非已经确认两边的 Chromium、Android SDK、构建参数和运行环境兼容。
@@ -311,7 +311,7 @@ flowchart LR
 
 ## 诊断日志
 
-Android 9（API 28）兼容构建会优先把日志写入应用专属外部目录；如果车机文件管理器无法访问 `Android/data`，会回退到 `Download/HeliumLogs`。常见文件包括：
+Android 9（API 28）兼容构建会优先把日志写入应用专属外部目录，也会在无法使用该目录时回退到 `Download/HeliumLogs`。常见文件包括：
 
 - `helium_boot.log`：启动上下文和日志采集器状态
 - `startup-logcat.txt`：启动阶段 logcat
