@@ -21,11 +21,11 @@ FEATURE_MARKER = "Helium: keep the separate Android bottom bar disabled"
 LEGACY_FEATURE_MARKER = "Helium: the bottom toolbar must be available"
 APPLICATION_VIEWPORT_INSET_MARKER = "Helium: reserve bottom toolbar space for web contents."
 APPLICATION_VIEWPORT_INSET_FIELD = """    // Helium: reserve bottom toolbar space for web contents.
-    private final ObservableSupplierImpl<Integer> mBottomToolbarApplicationInsetSupplier =
-            new ObservableSupplierImpl<>(0);
+    private final SettableMonotonicObservableSupplier<Integer>
+            mBottomToolbarApplicationInsetSupplier = ObservableSuppliers.createMonotonic();
 """
 APPLICATION_VIEWPORT_INSET_INIT = """        mWindowAndroid
-                .getApplicationBottomInsetSupplier()
+                .getApplicationBottomInsetTracker()
                 .setBottomSheetInsetSupplier(mBottomToolbarApplicationInsetSupplier);
         updateBottomToolbarApplicationInset();
 """
