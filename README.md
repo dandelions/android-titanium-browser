@@ -13,6 +13,46 @@ An experimental Chromium-based web browser for Android with extensions support, 
 
 <img alt="Helium Browser for Android" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
 
+
+## 项目概览 / Project Overview
+
+**中文**：Helium Browser for Android 是一个基于 Chromium 和 Vanadium 的 Android 浏览器，支持 Chrome 扩展、CRX/ZIP 安装、未打包扩展调试、隐私设置和开发者工具。项目提供现代 Android 版本，也维护 Android 9（API 28）车机适配版本。
+
+**English**: Helium Browser for Android is a Chromium- and Vanadium-based Android browser with support for Chrome extensions, CRX/ZIP installation, unpacked extension debugging, privacy settings, and developer tools. The project provides modern Android builds and an Android 9 (API 28) car head-unit adaptation.
+
+### 主要功能 / Key Features
+
+- **扩展支持 / Extension support**：支持 Chrome Web Store、Opera Add-ons、Microsoft Edge Add-ons，以及本地 CRX/ZIP 和未打包扩展。
+- **扩展管理 / Extension management**：支持扩展固定、弹出窗口、扩展选项页面、隐身模式和内置 Helium Extension for Android。
+- **隐私与调试 / Privacy and debugging**：提供 WebRTC IP 处理策略、`chrome://flags`、`chrome://extensions`、`chrome://chrome-urls` 和停靠式开发者工具。
+- **车机适配 / Car head-unit support**：`old-version` 分支针对 Android 9（API 28）车机环境维护工具栏、标签栏和地址栏布局。
+- **底部地址栏 / Bottom address bar**：车机版本为网页内容预留底部工具栏空间，避免页面被底部地址栏遮挡，并保持顶部/底部地址栏切换行为一致。
+
+### 分支说明 / Branches
+
+| 分支 / Branch | 用途 / Purpose |
+| --- | --- |
+| `main` | **中文**：现代 Android 基线版本。**English**: Modern Android baseline with the standard Helium interface. |
+| `lemur-style-app-menu` | **中文**：现代 Android 基线和 Lemur 风格应用菜单。**English**: Modern Android baseline with the Lemur-style application menu. |
+| `old-version` | **中文**：Android 9（API 28）车机适配版本，包含 old-android 工具栏、标签栏和底部地址栏修复。**English**: Android 9 (API 28) car head-unit adaptation with old-android toolbar, tab-strip, and bottom address-bar fixes. |
+
+三个分支使用独立的补丁链。`old-version` 的车机适配改动保持在该分支，不会自动合并到现代 `main` 或 `lemur-style-app-menu`。
+
+The three branches use separate patch chains. Car head-unit changes in `old-version` remain on that branch and are not automatically merged into the modern `main` or `lemur-style-app-menu` branches.
+
+### 当前版本与发布 / Current Version and Releases
+
+- **当前 Chromium/Vanadium 基线 / Current Chromium/Vanadium baseline**：`159.0.8154.107`
+- **车机 ARM64 发布包 / Car head-unit ARM64 release**：`159.0.8154.107-old-android-arm64-v8a.apk`
+- **发布页面 / Release page**：[v159.0.8154.107](https://github.com/dandelions/android-titanium-browser/releases/tag/v159.0.8154.107)
+- **下载入口 / Downloads**：[GitHub Releases](https://github.com/dandelions/android-titanium-browser/releases)
+
+### 构建 / Building
+
+**中文**：完整构建使用 `./build.sh`，ARM64 构建可使用 `BUILD_ARM=0 BUILD_ARM64=1 BUILD_AAB=0`。增量构建必须先确认 Chromium 版本与 `vanadium/args.gn` 一致，并先运行 `./hotfix_existing_src.sh chromium/src` 应用补丁。详细步骤见 [BUILDING.zh-CN.md](BUILDING.zh-CN.md)。
+
+**English**: Full builds use `./build.sh`. For ARM64, use `BUILD_ARM=0 BUILD_ARM64=1 BUILD_AAB=0`. Before an incremental build, verify that the Chromium version matches `vanadium/args.gn`, then run `./hotfix_existing_src.sh chromium/src` to apply downstream patches. See [BUILDING.zh-CN.md](BUILDING.zh-CN.md) for detailed instructions.
+
 ## Usage
 
 ### Installing Extensions
