@@ -34,7 +34,7 @@ Helium Browser for Android is an experimental Chromium-based browser built on [V
 - **Desktop-style workflow**: pin extension actions, open extension popups and options pages, and manage extension permissions from the browser UI.
 - **Privacy controls**: configure WebRTC IP handling and use Chromium's privacy and security settings.
 - **Developer tools**: access `chrome://flags`, `chrome://chrome-urls`, and `chrome://extensions`; developer tools can be used from the browser window.
-- **Android 9 compatibility branch**: the `old-android` branch contains branch-specific compatibility work for Android 9 (API 28), including older car head-unit environments.
+- **Android 9 compatibility branch**: the `old-android` branch contains branch-specific compatibility work for Android 9 (API 28).
 - **Diagnostics**: compatible builds collect startup, application, warning/error, Java crash, and native crash information in the app's external files directory.
 
 ## Use the browser
@@ -96,7 +96,7 @@ The repository keeps the modern browser and Android 9 compatibility work in sepa
 | --- | --- | --- |
 | `main` | Modern Android baseline | `VERSION-ABI.apk` |
 | `lemur-style-app-menu` | Modern baseline with the Lemur-style app menu | `VERSION-lemur-style-app-menu-ABI.apk` |
-| `old-android` | Android 9 (API 28) compatibility branch; active car head-unit work | `VERSION-old-android-ABI.apk` |
+| `old-android` | Android 9 (API 28) compatibility branch | `VERSION-old-android-ABI.apk` |
 | `old-version` | Android 9 (API 28) compatibility branch kept for the older branch line | `VERSION-old-version-ABI.apk` |
 
 The current Chromium baseline is `157.0.8103.38`. Always check the target branch and the version in `vanadium/args.gn` before building. The branch-specific patch scripts decide whether an Android 9 compatibility patch is allowed to run.
