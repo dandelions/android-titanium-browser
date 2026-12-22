@@ -1,20 +1,34 @@
 # Helium Browser for Android
 
-[![GitHub](https://img.shields.io/github/downloads/jqssun/android-helium-browser/total?label=GitHub&logo=GitHub)](https://github.com/jqssun/android-helium-browser/releases)
-[![license](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://github.com/jqssun/android-helium-browser/blob/main/LICENSE)
-[![build](https://img.shields.io/github/actions/workflow/status/jqssun/android-helium-browser/build.yml)](https://github.com/jqssun/android-helium-browser/actions/workflows/build.yml)
-[![release](https://img.shields.io/github/v/release/jqssun/android-helium-browser)](https://github.com/jqssun/android-helium-browser/releases)
+[![GitHub](https://img.shields.io/github/downloads/jqssun/android-helium-browser/total?label=GitHub&logo=GitHub)](https://github.com/dandelions/android-helium-browser/releases)
+[![license](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://github.com/dandelions/android-helium-browser/blob/main/LICENSE)
+[![build](https://img.shields.io/github/actions/workflow/status/jqssun/android-helium-browser/build.yml)](https://github.com/dandelions/android-helium-browser/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/jqssun/android-helium-browser)](https://github.com/dandelions/android-helium-browser/releases)
 
-An experimental Chromium-based web browser for Android with extensions support, based on
-- [Vanadium](https://github.com/GrapheneOS/Vanadium) by [GrapheneOS](https://github.com/GrapheneOS)
-- [Helium](https://github.com/imputnet/helium) by [imput](https://github.com/imputnet) (future patches pending GPLv2 compatibility)
+A privacy-focused Chromium-based web browser for Android with powerful extension support and a familiar desktop-style browsing experience.
 
-[<img height="48" alt="Get it on GitHub" src="https://jqssun.github.io/images/badges/github.svg">](https://github.com/jqssun/android-helium-browser/releases/latest)
+Built on:
 
-<img alt="Helium Browser for Android" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
-
+- [Vanadium](https://github.com/GrapheneOS/Vanadium), the hardened Chromium browser from [GrapheneOS](https://grapheneos.org)
+- [Helium](https://github.com/imputnet/helium), with additional browser integration and usability improvements
 
 [中文说明 / Chinese documentation](README.zh-CN.md)
+
+## Highlights
+
+- **Full extension support**: Install extensions from the Chrome Web Store, Opera Add-ons, Microsoft Edge Add-ons, or local CRX and ZIP files.
+- **Flexible extension management**: Pin extensions to the toolbar, open extension popups and options pages, load unpacked extensions for development, and use extensions in Incognito mode.
+- **Desktop-style extension workflow**: Manage extension actions and settings from a unified interface, including support for the built-in [Helium Extension for Android](https://github.com/jqssun/android-titanium-extension).
+- **Privacy controls**: Configure WebRTC IP handling and access Chromium privacy and security settings from the browser settings.
+- **Developer tools**: Use `chrome://extensions`, `chrome://flags`, and `chrome://chrome-urls`, with developer tools available directly in the browser window.
+- **Modern Chromium foundation**: Benefit from current Chromium features and the security hardening provided by Vanadium.
+- **Open source and transparent**: Build the browser yourself, review the source, and use published releases from GitHub.
+
+## Downloads
+
+Download the latest builds from [GitHub Releases](https://github.com/dandelions/android-titanium-browser/releases).
+
+<img alt="Helium Browser for Android" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
 
 ## Usage
 
@@ -45,52 +59,6 @@ To view and access the debug URLs, use [`chrome://chrome-urls`](chrome://chrome-
 
 Consistent with both Helium and Vanadium, the option is available by selecting the menu button <kbd>⋮</kbd> in the top right corner, then **Settings**, **Privacy and security**, then under **Privacy**, **WebRTC IP handling policy**. If you experience issues with WebRTC due to the IPs being shielded by default (e.g. [Discord Voice](https://discord.com/blog/how-discord-handles-two-and-half-million-concurrent-voice-users-using-webrtc)), you may try to change it to **Default public interface only**, or **Default**.
 
-## Implementation
-
-> [!WARNING]
-> All builds are experimental, so unexpected issues may occur. [Helium Browser for Android](#helium-browser-for-android) only attempts to improve security and privacy where possible. For better protection on Android, you should instead use [GrapheneOS](https://grapheneos.org) with [Vanadium](https://vanadium.app), which additionally integrates patches into Android System WebView and provides significant kernel and memory management hardening on the OS level.
-
-```mermaid
----
-config:
-  layout: dagre
----
-flowchart TD
- subgraph s1["Helium"]
-        n5["Generic Patches<small><br>patches/series</small>"]
-        n6["Name Substitution<small><br>utils/name_substitution.py</small>"]
-        n7["Version Patch<small><br>{*version,revision}.txt</small>"]
-        n8["Resource Patch<small><br>resources/*resources.txt</small>"]
-  end
- subgraph s2["Vanadium"]
-        n9["Generic Patches<small><br>patches/*.patch</small>"]
-  end
- subgraph s3["Helium Browser for Android"]
-        n11["GN Build Configuration<small><br>args.gn</small>"]
-        n12["Signed Release"]
-  end
-    n1["Chromium"] --> s1 & s2
-    n5 --> n6
-    n6 --> n7
-    n7 --> n8
-    s1 --> s3
-    s2 --> s3
-    n11 --> n12
-    n5@{ shape: subproc}
-    n6@{ shape: subproc}
-    n7@{ shape: subproc}
-    n8@{ shape: subproc}
-    n9@{ shape: subproc}
-    n11@{ shape: subproc}
-    n12@{ shape: subproc}
-    n1@{ shape: rounded}
-    classDef Aqua stroke-width:1px, stroke-dasharray:none, stroke:#46EDC8, fill:#DEFFF8, color:#378E7A
-    style n5 stroke:#FF6D00
-    style n8 stroke:#FF6D00
-```
-
-All [Vanadium](https://github.com/GrapheneOS/Vanadium) patches are applied by default. While the full build aims to be consistent with [Helium](https://github.com/imputnet/helium-linux), downstream implementation of Helium patches is currently paused to ensure strict compliance with upstream licensing requirements. The diagram reflects the architecture of initial ported releases and serves as the target framework if resolution is achieved.
-
 ## Building
 
 This repository provides the build script to compile on the latest Ubuntu, and may also work with other Linux distributions.
@@ -102,16 +70,3 @@ To build these releases yourself via CI (e.g. GitHub Actions), fork this reposit
 ## Credits
 
 This project would not have been possible without the huge community contributions from [Vanadium](https://github.com/GrapheneOS/Vanadium), [Helium](https://github.com/imputnet/helium), as well as [ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) and various other upstream projects. All credit goes to the original authors and contributors. This project started around the same time as [Helium Browser for Linux](https://github.com/imputnet/helium-linux) but it is not officially affiliated with the upstream [Helium](https://github.com/imputnet/helium) project.
-
-## diffent things
-Here are the changes/updates I've made:
-
-Extension Support: Enhanced the project to support CRX/ZIP archives, whereas it previously only supported loading unpacked extensions.
-
-Extension UI/UX: Improved the interaction flow. Previously, extension options could only be accessed if the extension was pinned to the address bar. I have updated it so that clicking the Extension Icon and then selecting the specific extension will expand its options.
-
-Dark Mode: Implemented tweaks/fixes for Dark Mode.
-
-Developer Tools Integration: Docked the Developer Tools into the main window. It previously opened in a separate window, which made it impossible to inspect elements within the monitored window.
-
-Special thanks to linux.do (https://linux.do/) for providing the platform and the related community-contributed sites.
