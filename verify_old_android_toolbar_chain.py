@@ -25,7 +25,10 @@ STRIP_MANAGER = Path(
 )
 NATIVE_SCENE = Path("chrome/browser/android/compositor/scene_layer/tab_strip_scene_layer.cc")
 BOTTOM_APP_BAR_MARKER = "Helium: old-android bottom app bar is always the one-row address bar."
-NTP_BOTTOM_INSET_MARKER = "Helium: reserve bottom tab strip space on old-android NTP."
+NTP_BOTTOM_INSET_MARKERS = (
+    "Helium: use actual bottom controls additional height on old-android NTP.",
+    "Helium: reserve bottom tab strip space on old-android NTP.",
+)
 CONTROL_CONTAINER_HEIGHT_MARKER = "Helium: old-android control container uses one toolbar row."
 
 
@@ -57,10 +60,26 @@ def audit(root: Path) -> None:
     require(manager, "syncOldAndroidTabStripState(controlsPosition);", TOOLBAR_MANAGER, "position callback resync")
     require(manager, BOTTOM_APP_BAR_MARKER, TOOLBAR_MANAGER, "bottom app bar initialization height")
     require(
-        ntp,
-        NTP_BOTTOM_INSET_MARKER,
-        Path("chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java"),
-        "NTP bottom tab inset",
+        manager,
+        "Helium: reserve bottom toolbar space for web contents.",
+        TOOLBAR_MANAGER,
+        "web contents bottom inset",
+    )
+    require(
+        manager,
+        "getApplicationBottomInsetSupplier()",
+        TOOLBAR_MANAGER,
+        "application viewport inset supplier",
+    )
+    if not any(marker in ntp for marker in NTP_BOTTOM_INSET_MARKERS):
+        raise SystemExit(
+            "FINAL_AUDIT ERROR NTP bottom tab inset: missing "
+            f"{Path('chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java')}: "
+            f"{NTP_BOTTOM_INSET_MARKERS}"
+        )
+    print(
+        "FINAL_AUDIT FOUND NTP bottom tab inset: "
+        f"{Path('chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPage.java')}"
     )
     require(
         responsive_dimens,

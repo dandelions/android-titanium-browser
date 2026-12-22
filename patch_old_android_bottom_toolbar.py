@@ -19,6 +19,36 @@ FEATURE_NEW = """// Helium: keep the separate Android bottom bar disabled; the a
 BASE_FEATURE(kAndroidBottomBar, base::FEATURE_DISABLED_BY_DEFAULT);"""
 FEATURE_MARKER = "Helium: keep the separate Android bottom bar disabled"
 LEGACY_FEATURE_MARKER = "Helium: the bottom toolbar must be available"
+APPLICATION_VIEWPORT_INSET_MARKER = "Helium: reserve bottom toolbar space for web contents."
+APPLICATION_VIEWPORT_INSET_FIELD = """    // Helium: reserve bottom toolbar space for web contents.
+    private final ObservableSupplierImpl<Integer> mBottomToolbarApplicationInsetSupplier =
+            new ObservableSupplierImpl<>(0);
+"""
+APPLICATION_VIEWPORT_INSET_INIT = """        mWindowAndroid
+                .getApplicationBottomInsetSupplier()
+                .setBottomSheetInsetSupplier(mBottomToolbarApplicationInsetSupplier);
+        updateBottomToolbarApplicationInset();
+"""
+APPLICATION_VIEWPORT_INSET_METHOD = """    private void updateBottomToolbarApplicationInset() {
+        int inset =
+                mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
+                        ? mBrowserControlsSizer.getBottomControlsHeight()
+                        : 0;
+        mBottomToolbarApplicationInsetSupplier.set(inset);
+    }
+
+"""
+APPLICATION_VIEWPORT_INSET_INIT_ANCHOR = "        mBrowserControlsSizer = controlsSizer;\n"
+APPLICATION_VIEWPORT_INSET_POSITION_METHOD = (
+    "                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {\n"
+)
+APPLICATION_VIEWPORT_INSET_HEIGHT_CALLBACK = """                    @Override
+                    public void onBottomControlsHeightChanged(
+                            int bottomControlsHeight, int bottomControlsMinHeight) {
+                        updateBottomToolbarApplicationInset();
+                    }
+
+"""
 
 JAVA_FEATURE_LIST = (
     "chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/"
@@ -535,7 +565,8 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     path = os.path.join(src_dir, TOOLBAR_POSITION_CONTROLLER)
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
-    content = open(path, encoding="utf-8").read()
+    with open(path, encoding="utf-8") as handle:
+        content = handle.read()
     changed = False
     if BOTTOM_LAYER_HEIGHT_MARKER not in content and BOTTOM_LAYER_HEIGHT_OLD in content:
         content = content.replace(BOTTOM_LAYER_HEIGHT_OLD, BOTTOM_LAYER_HEIGHT_NEW, 1)
@@ -576,8 +607,6 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
     if duplicate_top_margin in content:
         content = content.replace(duplicate_top_margin, fixed_top_margin, 1)
         changed = True
-    elif fixed_top_margin not in content:
-        raise RuntimeError(f"toolbar top-margin anchor not found in {path}")
     if POSITION_DIAGNOSTIC_MARKER not in content:
         if POSITION_DIAGNOSTIC_OLD not in content:
             raise RuntimeError(f"toolbar position diagnostic anchor not found in {path}")
@@ -644,11 +673,17 @@ public final class ToolbarLayoutFileLogger {
 }
 """
     changed = False
-    if not os.path.isfile(logger_path) or open(logger_path, encoding="utf-8").read() != logger_source:
+    logger_matches = False
+    if os.path.isfile(logger_path):
+        with open(logger_path, encoding="utf-8") as handle:
+            logger_matches = handle.read() == logger_source
+    if not logger_matches:
         os.makedirs(os.path.dirname(logger_path), exist_ok=True)
         Path(logger_path).write_text(logger_source, encoding="utf-8")
         changed = True
     build_path = os.path.join(src_dir, "chrome/browser/ui/android/toolbar/BUILD.gn")
+    if not os.path.isfile(build_path):
+        return changed
     build_text = Path(build_path).read_text(encoding="utf-8")
     source_line = '    "java/src/org/chromium/chrome/browser/toolbar/ToolbarLayoutFileLogger.java",\n'
     anchor_line = '    "java/src/org/chromium/chrome/browser/toolbar/ToolbarLongPressMenuHandler.java",\n'
@@ -670,6 +705,57 @@ def patch_source_tree(src_dir: str) -> bool:
     toolbar_manager_path = os.path.join(src_dir, TOOLBAR_MANAGER)
     with open(toolbar_manager_path, "r", encoding="utf-8") as handle:
         toolbar_manager_content = handle.read()
+    viewport_inset_changed = False
+    field_anchor = (
+        "    private final ObservableSupplierImpl<Integer> mBottomToolbarControlsOffsetSupplier =\n"
+        "            new ObservableSupplierImpl<>(0);\n"
+    )
+    if APPLICATION_VIEWPORT_INSET_MARKER not in toolbar_manager_content and field_anchor in toolbar_manager_content:
+        toolbar_manager_content = toolbar_manager_content.replace(
+            field_anchor, field_anchor + APPLICATION_VIEWPORT_INSET_FIELD, 1
+        )
+
+        if APPLICATION_VIEWPORT_INSET_INIT_ANCHOR not in toolbar_manager_content:
+            raise RuntimeError(f"bottom toolbar viewport inset init anchor not found in {toolbar_manager_path}")
+        toolbar_manager_content = toolbar_manager_content.replace(
+            APPLICATION_VIEWPORT_INSET_INIT_ANCHOR,
+            APPLICATION_VIEWPORT_INSET_INIT_ANCHOR + APPLICATION_VIEWPORT_INSET_INIT,
+            1,
+        )
+
+        observer_tail = """                    }
+                };
+        mBrowserControlsSizer.addObserver(mBrowserControlsObserver);
+"""
+        observer_replacement = """                    }
+
+                    @Override
+                    public void onBottomControlsHeightChanged(
+                            int bottomControlsHeight, int bottomControlsMinHeight) {
+                        updateBottomToolbarApplicationInset();
+                    }
+
+                    @Override
+                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
+                        updateBottomToolbarApplicationInset();
+                    }
+                };
+        mBrowserControlsSizer.addObserver(mBrowserControlsObserver);
+"""
+        if observer_tail not in toolbar_manager_content:
+            raise RuntimeError(f"bottom toolbar viewport inset observer anchor not found in {toolbar_manager_path}")
+        toolbar_manager_content = toolbar_manager_content.replace(
+            observer_tail, observer_replacement, 1
+        )
+
+        method_anchor = "    /** Enable the bottom controls. */\n"
+        if method_anchor not in toolbar_manager_content:
+            raise RuntimeError(f"bottom toolbar viewport inset method anchor not found in {toolbar_manager_path}")
+        toolbar_manager_content = toolbar_manager_content.replace(
+            method_anchor, APPLICATION_VIEWPORT_INSET_METHOD + method_anchor, 1
+        )
+        viewport_inset_changed = True
+
     controls_changed = False
     if ENABLE_BOTTOM_CONTROLS_MARKER not in toolbar_manager_content:
         method_start = toolbar_manager_content.find(ENABLE_BOTTOM_CONTROLS_START)
@@ -714,7 +800,7 @@ def patch_source_tree(src_dir: str) -> bool:
             + toolbar_manager_content[method_end:]
         )
         controls_changed = True
-    if controls_changed:
+    if controls_changed or viewport_inset_changed:
         with open(toolbar_manager_path, "w", encoding="utf-8") as handle:
             handle.write(toolbar_manager_content)
 
@@ -752,6 +838,7 @@ def patch_source_tree(src_dir: str) -> bool:
         or observer_changed
         or host_changed
         or controls_changed
+        or viewport_inset_changed
     )
 
 
