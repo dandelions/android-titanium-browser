@@ -4,15 +4,13 @@
 
 ## 项目概览
 
-Helium Browser for Android 是一个基于 Chromium 和 Vanadium 的 Android 浏览器，支持 Chrome 扩展、CRX/ZIP 安装、未打包扩展调试、隐私设置和开发者工具。项目同时提供现代 Android 版本，以及面向 Android 9（API 28）车机环境的适配版本。
+Helium Browser for Android 是一个基于 Chromium 和 Vanadium 的 Android 浏览器，支持 Chrome 扩展、CRX/ZIP 安装、未打包扩展调试、隐私设置和开发者工具。项目同时提供现代 Android 版本，以及面向 Android 9（API 28）的兼容版本。
 
 ## 主要功能
 
 - **扩展支持**：支持 Chrome Web Store、Opera Add-ons、Microsoft Edge Add-ons，以及本地 CRX/ZIP 和未打包扩展。
 - **扩展管理**：支持扩展固定、弹出窗口、扩展选项页面、隐身模式和内置 Helium Extension for Android。
 - **隐私与调试**：提供 WebRTC IP 处理策略、`chrome://flags`、`chrome://extensions`、`chrome://chrome-urls` 和停靠式开发者工具。
-- **车机适配**：`old-version` 分支针对 Android 9（API 28）车机环境维护工具栏、标签栏和地址栏布局。
-- **底部地址栏**：车机版本为网页内容预留底部工具栏空间，避免页面被底部地址栏遮挡，并保持顶部/底部地址栏切换行为一致。
 
 ## 三个分支
 
@@ -20,14 +18,12 @@ Helium Browser for Android 是一个基于 Chromium 和 Vanadium 的 Android 浏
 | --- | --- |
 | `main` | 现代 Android 基线版本，使用标准 Helium 界面。 |
 | `lemur-style-app-menu` | 现代 Android 基线版本，使用 Lemur 风格应用菜单。 |
-| `old-version` | Android 9（API 28）车机适配版本，包含 old-android 工具栏、标签栏和底部地址栏修复。 |
-
-三个分支使用独立的补丁链。`old-version` 的车机适配改动保持在该分支，不会自动合并到现代 `main` 或 `lemur-style-app-menu`。
+| `old-version` | Android 9（API 28）兼容版本。 |
 
 ## 当前版本与发布
 
 - **当前 Chromium/Vanadium 基线**：`159.0.8154.107`
-- **车机 ARM64 发布包**：`159.0.8154.107-old-android-arm64-v8a.apk`
+- **ARM64 发布包**：`159.0.8154.107-old-android-arm64-v8a.apk`
 - **发布页面**：[v159.0.8154.107](https://github.com/dandelions/android-titanium-browser/releases/tag/v159.0.8154.107)
 - **下载入口**：[GitHub Releases](https://github.com/dandelions/android-titanium-browser/releases)
 
