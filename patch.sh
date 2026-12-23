@@ -4164,6 +4164,8 @@ if is_old_version_branch; then
     python3 "$SCRIPT_DIR/patch_old_android_zeroomega_toolbar.py" .
     python3 "$SCRIPT_DIR/patch_old_android_extension_context_menu.py" .
     python3 "$SCRIPT_DIR/patch_old_android_desktop_tabs.py" .
+    python3 "$SCRIPT_DIR/patch_old_android_ntp_bottom_inset.py" .
+    python3 "$SCRIPT_DIR/patch_old_android_control_container_height.py" .
     python3 "$SCRIPT_DIR/patch_old_android_mini_origin.py" .
     python3 "$SCRIPT_DIR/patch_old_android_extension_popup.py" .
     python3 "$SCRIPT_DIR/patch_old_android_extension_popup_context.py" .

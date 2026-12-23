@@ -252,6 +252,7 @@ MANAGER_POSITION_REFRESH_CALL = """                        if (mStripLayoutHelpe
                         }
 """
 MANAGER_LAYOUT_DIAGNOSTIC_MARKER = "Helium: diagnose old-android tab strip layout state."
+MANAGER_INSET_REFRESH_MARKER = "Helium: restore the web content viewport when the tab strip is hidden."
 MANAGER_LAYOUT_DIAGNOSTIC = """Log.i(
                 "HeliumTabLayout",
                 "Helium: diagnose old-android tab strip layout state. hide="
@@ -408,6 +409,8 @@ MANAGER_METHODS = f"""    private boolean shouldHideDesktopTabStrip() {{
     @Override
     public void onSharedPreferenceChanged(SharedPreferences preferences, @Nullable String key) {{
         if ("{MANAGER_PREF_KEY}".equals(key)) {{
+            // Helium: restore the web content viewport when the tab strip is hidden.
+            updateBottomToolbarApplicationInset();
             syncOldAndroidTabStripState(null);
         }}
     }}
@@ -560,6 +563,7 @@ BOTTOM_CONTROLS_OFFSET_LEGACY = """    // Helium: reserve bottom tab strip above
         mModel.set(BottomControlsProperties.Y_OFFSET, effectiveYOffset);
 """
 BOTTOM_CONTROLS_OFFSET_IMPORT = "import org.chromium.base.Log;\n"
+BOTTOM_CONTROLS_OFFSET_CONTEXT_IMPORT = "import org.chromium.base.ContextUtils;\n"
 OVERLAY_ORDER_MARKER = "Helium: keep the tab strip in front of the toolbar scene on old-android."
 OVERLAY_ORDER_LEGACY_MARKER = "Helium: place the bottom controls scene below the tab strip on old-android."
 OVERLAY_ORDER_OLD = """                    StripLayoutHelperManager.class,
@@ -616,7 +620,9 @@ BOTTOM_CONTROLS_OFFSET_NEW = """    // Helium: reserve bottom tab strip above th
                         ? 0
                         : context.getResources().getDimensionPixelSize(
                                 org.chromium.chrome.browser.toolbar.R.dimen.tab_strip_height);
-        int effectiveYOffset = bottomToolbar ? yOffset + tabStripHeight : yOffset;
+        boolean hideTabStrip =
+                ContextUtils.getAppSharedPreferences().getBoolean("hide_desktop_tab_strip", false);
+        int effectiveYOffset = bottomToolbar && !hideTabStrip ? yOffset + tabStripHeight : yOffset;
         Log.i(
                 "TabStripLayer",
                 "bottom controls scene offset raw=" + yOffset
@@ -1667,19 +1673,21 @@ def patch_bottom_controls_scene_offset(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if BOTTOM_CONTROLS_OFFSET_IMPORT not in text:
+    for import_line in (BOTTOM_CONTROLS_OFFSET_IMPORT, BOTTOM_CONTROLS_OFFSET_CONTEXT_IMPORT):
+        if import_line in text:
+            continue
         anchor = "import org.chromium.base.Callback;\n"
         if anchor in text:
-            text = text.replace(anchor, anchor + BOTTOM_CONTROLS_OFFSET_IMPORT, 1)
+            text = text.replace(anchor, anchor + import_line, 1)
         else:
             first_import = text.find("import ")
             if first_import >= 0:
-                text = text[:first_import] + BOTTOM_CONTROLS_OFFSET_IMPORT + text[first_import:]
+                text = text[:first_import] + import_line + text[first_import:]
             else:
                 first_class = text.find("class ")
                 if first_class < 0:
                     raise SystemExit(f"BottomControlsMediator import anchor not found in {path}")
-                text = text[:first_class] + BOTTOM_CONTROLS_OFFSET_IMPORT + "\n" + text[first_class:]
+                text = text[:first_class] + import_line + "\n" + text[first_class:]
     changed = False
     if BOTTOM_CONTROLS_OFFSET_LEGACY in text:
         text = text.replace(BOTTOM_CONTROLS_OFFSET_LEGACY, BOTTOM_CONTROLS_OFFSET_NEW, 1)
@@ -1892,6 +1900,19 @@ def patch_source(root: Path) -> bool:
     changed = False
     manager_path = root / TOOLBAR_MANAGER
     manager_text = manager_path.read_text(encoding="utf-8")
+    if MANAGER_INSET_REFRESH_MARKER not in manager_text:
+        manager_text = manager_text.replace(
+            '        if ("hide_desktop_tab_strip".equals(key)) {\n            syncOldAndroidTabStripState(null);\n        }',
+            '        if ("hide_desktop_tab_strip".equals(key)) {\n'
+            '            // Helium: restore the web content viewport when the tab strip is hidden.\n'
+            '            updateBottomToolbarApplicationInset();\n'
+            '            syncOldAndroidTabStripState(null);\n'
+            '        }',
+            1,
+        )
+        if MANAGER_INSET_REFRESH_MARKER in manager_text:
+            manager_path.write_text(manager_text, encoding="utf-8")
+            changed = True
     if BOTTOM_APP_BAR_HEIGHT_MARKER not in manager_text:
         if BOTTOM_APP_BAR_HEIGHT_LEGACY in manager_text:
             manager_text = manager_text.replace(
@@ -2483,13 +2504,27 @@ def patch_source(root: Path) -> bool:
         scene_text = scene_text.replace(tabs_anchor, tabs_log, 1)
         scene_path.write_text(scene_text, encoding="utf-8")
         changed = True
-    if scene_marker not in scene_text:
+    scene_visibility_marker = "Helium: hide the native tab strip scene with the desktop tab setting."
+    if scene_visibility_marker not in scene_text:
         scene_anchor = "        final boolean visible = yOffset > -layoutHelper.getHeight();\n"
+        scene_replacement = (
+            "        // Helium: hide the native tab strip scene with the desktop tab setting.\n"
+            "        boolean hideTabStrip = org.chromium.base.ContextUtils.getAppSharedPreferences()\n"
+            "                .getBoolean(\"hide_desktop_tab_strip\", false);\n"
+            "        final boolean visible = !hideTabStrip && yOffset > -layoutHelper.getHeight();\n"
+        )
+        if scene_anchor not in scene_text:
+            raise SystemExit(f"Tab strip scene visibility anchor not found in {scene_path}")
+        scene_text = scene_text.replace(scene_anchor, scene_replacement, 1)
+        scene_path.write_text(scene_text, encoding="utf-8")
+        changed = True
+    if scene_marker not in scene_text:
+        scene_anchor = "        final boolean visible = !hideTabStrip && yOffset > -layoutHelper.getHeight();\n"
         scene_log = (
             scene_anchor
             + "        // Helium: log tab strip scene frame state.\n"
             + "        org.chromium.base.Log.i(\"TabStripLayer\",\n"
-            + "                \"scene visible=\" + visible + \" yOffset=\" + yOffset\n"
+            + "                \"scene visible=\" + visible + \" hide=\" + hideTabStrip + \" yOffset=\" + yOffset\n"
             + "                        + \" layoutHeight=\" + layoutHelper.getHeight()\n"
             + "                        + \" tabs=\" + stripLayoutTabsToRender.length\n"
             + "                        + \" selected=\" + selectedTabId);\n"

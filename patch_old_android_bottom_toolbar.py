@@ -21,8 +21,8 @@ FEATURE_MARKER = "Helium: keep the separate Android bottom bar disabled"
 LEGACY_FEATURE_MARKER = "Helium: the bottom toolbar must be available"
 APPLICATION_VIEWPORT_INSET_MARKER = "Helium: reserve bottom toolbar space for web contents."
 APPLICATION_VIEWPORT_INSET_FIELD = """    // Helium: reserve bottom toolbar space for web contents.
-    private final SettableMonotonicObservableSupplier<Integer>
-            mBottomToolbarApplicationInsetSupplier = ObservableSuppliers.createMonotonic();
+    private final SettableNonNullObservableSupplier<Integer>
+            mBottomToolbarApplicationInsetSupplier = ObservableSuppliers.createNonNull(0);
 """
 APPLICATION_VIEWPORT_INSET_INIT = """        mWindowAndroid
                 .getApplicationBottomInsetTracker()
@@ -30,8 +30,11 @@ APPLICATION_VIEWPORT_INSET_INIT = """        mWindowAndroid
         updateBottomToolbarApplicationInset();
 """
 APPLICATION_VIEWPORT_INSET_METHOD = """    private void updateBottomToolbarApplicationInset() {
+        boolean hideTabStrip =
+                ContextUtils.getAppSharedPreferences().getBoolean("hide_desktop_tab_strip", false);
         int inset =
                 mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
+                                && !hideTabStrip
                         ? mBrowserControlsSizer.getBottomControlsHeight()
                         : 0;
         mBottomToolbarApplicationInsetSupplier.set(inset);
@@ -83,6 +86,7 @@ CONFIG_UTILS = (
 )
 CHROME_TABBED_ACTIVITY = "chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java"
 TOOLBAR_MANAGER = "chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java"
+TOOLBAR_MANAGER_CONTEXT_IMPORT = "import org.chromium.base.ContextUtils;\n"
 TOOLBAR_POSITION_CONTROLLER = (
     "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/"
     "ToolbarPositionController.java"
@@ -707,9 +711,43 @@ def patch_source_tree(src_dir: str) -> bool:
         toolbar_manager_content = handle.read()
     viewport_inset_changed = False
     field_anchor = (
-        "    private final ObservableSupplierImpl<Integer> mBottomToolbarControlsOffsetSupplier =\n"
-        "            new ObservableSupplierImpl<>(0);\n"
+        "    private final SettableNonNullObservableSupplier<Integer> mBottomToolbarControlsOffsetSupplier =\n"
+        "            ObservableSuppliers.createNonNull(0);\n"
     )
+    old_inset_field = """    // Helium: reserve bottom toolbar space for web contents.
+    private final SettableMonotonicObservableSupplier<Integer>
+            mBottomToolbarApplicationInsetSupplier = ObservableSuppliers.createMonotonic();
+"""
+    if old_inset_field in toolbar_manager_content:
+        toolbar_manager_content = toolbar_manager_content.replace(
+            old_inset_field, APPLICATION_VIEWPORT_INSET_FIELD, 1
+        )
+        viewport_inset_changed = True
+    if viewport_inset_changed or field_anchor in toolbar_manager_content:
+        if TOOLBAR_MANAGER_CONTEXT_IMPORT not in toolbar_manager_content:
+            first_import = toolbar_manager_content.find("import ")
+            if first_import < 0:
+                raise RuntimeError(f"ToolbarManager import anchor not found in {toolbar_manager_path}")
+            toolbar_manager_content = (
+                toolbar_manager_content[:first_import]
+                + TOOLBAR_MANAGER_CONTEXT_IMPORT
+                + toolbar_manager_content[first_import:]
+            )
+            viewport_inset_changed = True
+    old_inset_method = """    private void updateBottomToolbarApplicationInset() {
+        int inset =
+                mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
+                        ? mBrowserControlsSizer.getBottomControlsHeight()
+                        : 0;
+        mBottomToolbarApplicationInsetSupplier.set(inset);
+    }
+
+"""
+    if old_inset_method in toolbar_manager_content:
+        toolbar_manager_content = toolbar_manager_content.replace(
+            old_inset_method, APPLICATION_VIEWPORT_INSET_METHOD, 1
+        )
+        viewport_inset_changed = True
     if APPLICATION_VIEWPORT_INSET_MARKER not in toolbar_manager_content and field_anchor in toolbar_manager_content:
         toolbar_manager_content = toolbar_manager_content.replace(
             field_anchor, field_anchor + APPLICATION_VIEWPORT_INSET_FIELD, 1
