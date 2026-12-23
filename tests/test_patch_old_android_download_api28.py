@@ -20,6 +20,17 @@ public class DownloadCollectionBridge {
     private static boolean fileNameExists(@JniType("std::string") String fileName) {
         return getDownloadUriForFileName(fileName) != null;
     }
+
+    private static Uri pendingUri() {
+        return Downloads.EXTERNAL_CONTENT_URI;
+    }
+
+    private static Uri finalUri() {
+        return Downloads.EXTERNAL_CONTENT_URI;
+    }
+
+    @NativeMethods
+    interface Natives {}
 }
 '''
 
@@ -38,6 +49,25 @@ class DownloadApi28PatchTest(unittest.TestCase):
             self.assertIn("SDK_INT < android.os.Build.VERSION_CODES.Q) {", patched)
             self.assertIn('MediaStore.Files.getContentUri("external")', patched)
             self.assertIn("return getDownloadUriForFileName(fileName) != null;", patched)
+            self.assertIn("class Api29Downloads", patched)
+            self.assertEqual(
+                [line.strip() for line in patched.splitlines() if "android.provider.MediaStore.Downloads" in line],
+                ["return android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;"],
+            )
+            self.assertNotIn("import android.provider.MediaStore.Downloads;", patched)
+            self.assertFalse(patcher.patch(root))
+
+    def test_patch_migrates_first_version_without_touching_api29_nested_reference(self):
+        legacy_source = SOURCE.replace(
+            patcher.SHOULD_PUBLISH_OLD, patcher.SHOULD_PUBLISH_NEW, 1
+        ).replace(patcher.FILE_NAME_OLD, patcher.FILE_NAME_NEW, 1)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            path = root / patcher.BRIDGE
+            path.parent.mkdir(parents=True)
+            path.write_text(legacy_source, encoding="utf-8")
+            patcher.patch(root)
+            self.assertIn("class Api29Downloads", path.read_text(encoding="utf-8"))
             self.assertFalse(patcher.patch(root))
 
 

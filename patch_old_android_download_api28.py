@@ -9,7 +9,18 @@ BRIDGE = Path(
     "components/download/internal/common/android/java/src/org/chromium/components/download/"
     "DownloadCollectionBridge.java"
 )
-MARKER = "Helium: avoid the API 29 download collection on Android 9."
+MARKER = "Helium: isolate API 29 download collection references."
+LEGACY_MARKER = "Helium: avoid the API 29 download collection on Android 9."
+OLD_DOWNLOADS_URI = "Downloads.EXTERNAL_CONTENT_URI"
+NEW_DOWNLOADS_URI = "Api29Downloads.getExternalContentUri()"
+NESTED_API_CLASS = """    private static final class Api29Downloads {
+        // Keep the API 29 type reference in a class that Android 9 loads only when called.
+        private static Uri getExternalContentUri() {
+            return android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        }
+    }
+
+"""
 SHOULD_PUBLISH_OLD = """    public static boolean shouldPublishDownload(@JniType(\"std::string\") String filePath) {
         if (filePath == null) return false;
         // Only need to publish downloads that are on primary storage.
@@ -70,18 +81,68 @@ def patch(root: Path) -> bool:
     if not path.is_file():
         raise SystemExit(f"Expected Chromium file not found: {path}")
     text = path.read_text(encoding="utf-8")
-    if MARKER in text:
-        print(f"DOWNLOAD_API28_ALREADY_PATCHED {path}")
-        return False
-    if SHOULD_PUBLISH_OLD not in text:
-        raise SystemExit(f"shouldPublishDownload anchor not found in {path}")
-    if FILE_NAME_OLD not in text:
-        raise SystemExit(f"fileNameExists anchor not found in {path}")
-    text = text.replace(SHOULD_PUBLISH_OLD, SHOULD_PUBLISH_NEW, 1)
-    text = text.replace(FILE_NAME_OLD, FILE_NAME_NEW, 1)
-    path.write_text(text, encoding="utf-8")
-    print(f"DOWNLOAD_API28_PATCHED {path}")
-    return True
+    changed = False
+
+    if "import android.provider.MediaStore.Downloads;\n" in text:
+        text = text.replace("import android.provider.MediaStore.Downloads;\n", "", 1)
+        changed = True
+
+    if MARKER not in text:
+        if SHOULD_PUBLISH_OLD in text:
+            text = text.replace(SHOULD_PUBLISH_OLD, SHOULD_PUBLISH_NEW, 1)
+            changed = True
+        if FILE_NAME_OLD in text:
+            text = text.replace(FILE_NAME_OLD, FILE_NAME_NEW, 1)
+            changed = True
+    if LEGACY_MARKER in text:
+        text = text.replace(LEGACY_MARKER, MARKER)
+        changed = True
+
+    class_marker = "    private static final class Api29Downloads {"
+    if class_marker in text:
+        api29_start = text.index(class_marker)
+        main_class = text[:api29_start].replace(OLD_DOWNLOADS_URI, NEW_DOWNLOADS_URI)
+        if main_class != text[:api29_start]:
+            changed = True
+        text = main_class + text[api29_start:]
+    else:
+        if OLD_DOWNLOADS_URI in text:
+            text = text.replace(OLD_DOWNLOADS_URI, NEW_DOWNLOADS_URI)
+            changed = True
+        nested_anchor = "    @NativeMethods\n    interface Natives {"
+        if nested_anchor not in text:
+            raise SystemExit(f"API 29 nested-class anchor not found in {path}")
+        text = text.replace(nested_anchor, NESTED_API_CLASS + nested_anchor, 1)
+        changed = True
+
+    class_marker = "    private static final class Api29Downloads {"
+    api29_start = text.index(class_marker)
+    outer_class_references = [
+        line.strip()
+        for line in text[:api29_start].splitlines()
+        if "android.provider.MediaStore.Downloads" in line
+    ]
+    isolated_references = [
+        line.strip()
+        for line in text[api29_start:].splitlines()
+        if "android.provider.MediaStore.Downloads" in line
+    ]
+    if outer_class_references or isolated_references != [
+        "return android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;"
+    ]:
+        raise SystemExit(
+            f"MediaStore.Downloads references are not isolated in {path}: "
+            f"outer={outer_class_references}, isolated={isolated_references}"
+        )
+    if "if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false;" not in text:
+        raise SystemExit(f"Android 9 publish guard missing in {path}")
+    if "return getFileUriForFileName(fileName) != null;" not in text:
+        raise SystemExit(f"Android 9 file-name query missing in {path}")
+
+    if changed:
+        path.write_text(text, encoding="utf-8")
+    print(f"DOWNLOAD_API28_{'PATCHED' if changed else 'ALREADY_PATCHED'} {path}")
+    return changed
 
 
 if __name__ == "__main__":
