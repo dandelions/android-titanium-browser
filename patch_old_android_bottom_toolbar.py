@@ -35,7 +35,7 @@ APPLICATION_VIEWPORT_INSET_METHOD = """    private void updateBottomToolbarAppli
         int inset =
                 mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
                                 && !hideTabStrip
-                        ? mBrowserControlsSizer.getBottomControlsHeight()
+                        ? mToolbarLayout.getTabStripHeightFromResource()
                         : 0;
         mBottomToolbarApplicationInsetSupplier.set(inset);
     }
@@ -735,6 +735,18 @@ def patch_source_tree(src_dir: str) -> bool:
             )
             viewport_inset_changed = True
     old_inset_method = """    private void updateBottomToolbarApplicationInset() {
+        boolean hideTabStrip =
+                ContextUtils.getAppSharedPreferences().getBoolean("hide_desktop_tab_strip", false);
+        int inset =
+                mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
+                                && !hideTabStrip
+                        ? mBrowserControlsSizer.getBottomControlsHeight()
+                        : 0;
+        mBottomToolbarApplicationInsetSupplier.set(inset);
+    }
+
+"""
+    previous_inset_method = """    private void updateBottomToolbarApplicationInset() {
         int inset =
                 mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
                         ? mBrowserControlsSizer.getBottomControlsHeight()
@@ -743,9 +755,11 @@ def patch_source_tree(src_dir: str) -> bool:
     }
 
 """
-    if old_inset_method in toolbar_manager_content:
+    if old_inset_method in toolbar_manager_content or previous_inset_method in toolbar_manager_content:
         toolbar_manager_content = toolbar_manager_content.replace(
-            old_inset_method, APPLICATION_VIEWPORT_INSET_METHOD, 1
+            old_inset_method if old_inset_method in toolbar_manager_content else previous_inset_method,
+            APPLICATION_VIEWPORT_INSET_METHOD,
+            1,
         )
         viewport_inset_changed = True
     if APPLICATION_VIEWPORT_INSET_MARKER not in toolbar_manager_content and field_anchor in toolbar_manager_content:
