@@ -315,6 +315,9 @@ if [ "${DISABLE_V3_SIGNING:-0}" != "1" ] && [ "${CAR_COMPAT:-0}" != "1" ] && [ "
 fi
 sed -i '/com.google.ar.core.min_apk_version/d' "$ARCORE_MANIFEST"
 # Chromium 152 moves desktop-Android feature enablement into field trials.
+if ! grep -q 'components/download/public/common/download_features.h' "$FIELD_TRIALS"; then
+    sed -i '/#include "components\/feed\/feed_feature_list.h"/i\#include "components/download/public/common/download_features.h"' "$FIELD_TRIALS"
+fi
 sed -i '/#if BUILDFLAG(IS_DESKTOP_ANDROID)/{
 a\
 feature_overrides.EnableFeature(chrome::android::kSubmenusInAppMenu);\
