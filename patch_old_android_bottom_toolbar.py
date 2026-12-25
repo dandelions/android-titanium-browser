@@ -624,6 +624,21 @@ def patch_toolbar_position_controller(src_dir: str) -> bool:
             replacement = POSITION_DIAGNOSTIC_NEW.rstrip() + "\n"
             content = content[:start] + replacement + content[end:]
             changed = True
+    # Normalize M159 declaration placement after all legacy anchor rewrites.
+    # Several patch generations insert these declarations at different points;
+    # the variables must be declared before the first top-height calculation.
+    declaration_block = (
+        "        int controlContainerHeight = mControlContainer.getToolbarHeight();\n"
+        "        int newTopHeight;\n"
+    )
+    content = content.replace("        int controlContainerHeight = mControlContainer.getToolbarHeight();\n", "")
+    content = content.replace("        int newTopHeight;\n", "")
+    height_anchor = "        int oldAndroidTabStripHeight ="
+    if height_anchor not in content:
+        raise RuntimeError(f"toolbar height declaration anchor not found in {path}")
+    content = content.replace(height_anchor, declaration_block + height_anchor, 1)
+    changed = True
+
     if not changed:
         if (
             POSITION_LAYOUT_MARKER in content
