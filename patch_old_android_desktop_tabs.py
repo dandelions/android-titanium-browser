@@ -1940,19 +1940,6 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
             break
         transition = transition[:duplicate] + transition[duplicate + len(duplicate_block):]
 
-    # Remove repeated M159 bottomToolbar blocks left by older hotfix revisions.
-    duplicate_block = re.compile(
-        r"(?ms)^[ \t]+boolean bottomToolbar =\n"
-        r"(?:^[ \t]+.*\n){1,10}?"
-        r"^[ \t]+if \(bottomToolbar\) \{\n"
-        r"^[ \t]+minHeight = mToolbarLayoutHeight \+ getToolbarHairlineHeight\(\);\n"
-        r"^[ \t]+\}\n"
-    )
-    blocks = list(duplicate_block.finditer(transition))
-    if len(blocks) > 1:
-        for block in reversed(blocks[1:]):
-            transition = transition[:block.start()] + transition[block.end():]
-
     text = text[:transition_start] + transition + text[transition_end:]
     return text
 
