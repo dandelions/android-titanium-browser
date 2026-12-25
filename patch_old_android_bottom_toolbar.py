@@ -124,6 +124,7 @@ POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout
                 && browserControlsPositionMatches
                 && browserControlsHeightMatches) return;
 
+        int controlContainerHeight = mControlContainer.getToolbarHeight();
         int newTopHeight;
 """
 POSITION_REQUEST_LAYOUT_OLD = """        mBottomControlsStacker.updateLayerVisibilitiesAndSizes();
@@ -154,8 +155,7 @@ BOTTOM_LAYER_HEIGHT_NEW = """                    @Override
 """
 POSITION_DIAGNOSTIC_OLD = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
 """
-POSITION_DIAGNOSTIC_NEW = """        int controlContainerHeight = mControlContainer.getToolbarHeight();
-        // Helium: diagnose old-android toolbar position layout.
+POSITION_DIAGNOSTIC_NEW = """        // Helium: diagnose old-android toolbar position layout.
         View positionView = mControlContainer.getView();
         LayoutParams positionLayoutParams = mControlContainer.mutateLayoutParams();
         CoordinatorLayout.LayoutParams positionHairlineParams =

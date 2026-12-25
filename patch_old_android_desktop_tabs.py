@@ -1918,6 +1918,18 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
             + normalized_expression
             + transition[expression_end:]
         )
+    duplicate_bottom_toolbar = re.compile(
+        r"(?ms)^[ \t]+boolean bottomToolbar =\n"
+        r"[ \t]+mToolbarHairline != null.*?"
+        r"^[ \t]+if \(bottomToolbar\) \{\n"
+        r"[ \t]+minHeight = mToolbarLayoutHeight \+ getToolbarHairlineHeight\(\);\n"
+        r"[ \t]+\}\n"
+    )
+    matches = list(duplicate_bottom_toolbar.finditer(transition))
+    if len(matches) > 1:
+        for match in reversed(matches[1:]):
+            transition = transition[:match.start()] + transition[match.end():]
+
     text = text[:transition_start] + transition + text[transition_end:]
     return text
 
