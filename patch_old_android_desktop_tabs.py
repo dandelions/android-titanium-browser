@@ -854,8 +854,11 @@ TABSTRIP_TOP_HEIGHT_OLD = """    public int getTopControlHeight() {
     }
 """
 TABSTRIP_TOP_HEIGHT_NEW = """    public int getTopControlHeight() {
-        // Keep the tab strip's real layer height even when its scene is moved to the bottom.
-        return mSupplier.get();
+        // The tab strip is rendered at the bottom in bottom-toolbar mode and must not reserve
+        // top content space through TopControlsStacker.
+        return mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM
+                ? 0
+                : mSupplier.get();
     }
 """
 TABSTRIP_VISIBILITY_MARKER = "Helium: bottom tab strip is not a top control."
@@ -867,7 +870,9 @@ TABSTRIP_VISIBILITY_NEW = """    public int getTopControlVisibility() {
             return mTransitionState.visibility;
         }
 
-        // Position changes move the scene layer; only an explicit height transition hides it.
+        if (mBrowserControls.getControlsPosition() == ControlsPosition.BOTTOM) {
+            return TopControlVisibility.HIDDEN;
+        }
         return getTopControlHeight() > 0
                 ? TopControlVisibility.VISIBLE
                 : TopControlVisibility.HIDDEN;
@@ -1918,17 +1923,22 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
             + normalized_expression
             + transition[expression_end:]
         )
-    duplicate_bottom_toolbar = re.compile(
-        r"(?ms)^[ \t]+boolean bottomToolbar =\n"
-        r"[ \t]+mToolbarHairline != null.*?"
-        r"^[ \t]+if \(bottomToolbar\) \{\n"
-        r"[ \t]+minHeight = mToolbarLayoutHeight \+ getToolbarHairlineHeight\(\);\n"
-        r"[ \t]+\}\n"
-    )
-    matches = list(duplicate_bottom_toolbar.finditer(transition))
-    if len(matches) > 1:
-        for match in reversed(matches[1:]):
-            transition = transition[:match.start()] + transition[match.end():]
+    duplicate_block = """                            boolean bottomToolbar =
+                                    mToolbarHairline != null
+                                            && ((CoordinatorLayout.LayoutParams)
+                                                                    mToolbarHairline.getLayoutParams())
+                                                            .anchorGravity
+                                                    == Gravity.TOP;
+                            if (bottomToolbar) {
+                                minHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+                            }
+"""
+    first = transition.find(duplicate_block)
+    while first >= 0:
+        duplicate = transition.find(duplicate_block, first + len(duplicate_block))
+        if duplicate < 0:
+            break
+        transition = transition[:duplicate] + transition[duplicate + len(duplicate_block):]
 
     text = text[:transition_start] + transition + text[transition_end:]
     return text

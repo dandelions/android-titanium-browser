@@ -97,14 +97,6 @@ POSITION_LAYOUT_OLD = """        if (newControlsPosition == mCurrentPosition.get
         int newTopHeight;
 """
 POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout.
-        if (mCurrentPosition.get() == ControlsPosition.BOTTOM
-                && mBrowserControlsSizer.getControlsPosition() == ControlsPosition.BOTTOM
-                && mBrowserControlsSizer.getBottomControlsHeight()
-                        != mBottomControlsStacker.getTotalHeight()) {
-            mBrowserControlsSizer.setBottomControlsHeight(
-                    mBottomControlsStacker.getTotalHeight(),
-                    mBottomControlsStacker.getTotalMinHeight());
-        }
         boolean layoutMatchesPosition =
                 (mControlContainer.mutateLayoutParams().gravity & Gravity.VERTICAL_GRAVITY_MASK)
                                 == (newControlsPosition == ControlsPosition.TOP
@@ -126,6 +118,13 @@ POSITION_LAYOUT_NEW = """        // Helium: repair stale toolbar position layout
 
         int controlContainerHeight = mControlContainer.getToolbarHeight();
         int newTopHeight;
+        int oldAndroidTabStripHeight =
+                mTopControlsStacker.getHeightFromLayerToTop(TopControlType.TOOLBAR);
+        if (newControlsPosition == ControlsPosition.TOP) {
+            newTopHeight = oldAndroidTabStripHeight + controlContainerHeight;
+        } else {
+            newTopHeight = 0;
+        }
 """
 POSITION_REQUEST_LAYOUT_OLD = """        mBottomControlsStacker.updateLayerVisibilitiesAndSizes();
         mControlContainer.getView().requestLayout();
@@ -655,7 +654,7 @@ import java.util.Date;
 /** Writes old-android toolbar layout diagnostics outside logcat. */
 public final class ToolbarLayoutFileLogger {
     // Set true only while collecting a targeted layout trace.
-    private static final boolean ENABLE_FILE_LOGGING = false;
+    private static final boolean ENABLE_FILE_LOGGING = true;
     private static File sLogFile;
     private ToolbarLayoutFileLogger() {}
     public static synchronized void append(String message) {
@@ -663,9 +662,13 @@ public final class ToolbarLayoutFileLogger {
         try {
             Context context = ContextUtils.getApplicationContext();
             File externalRoot = context.getExternalFilesDir(null);
-            if (externalRoot == null) return;
-            File directory = new File(externalRoot, "old-android-debug");
-            if (!directory.isDirectory() && !directory.mkdirs()) return;
+            File directory = externalRoot == null
+                    ? new File(context.getFilesDir(), "old-android-debug")
+                    : new File(externalRoot, "old-android-debug");
+            if (!directory.isDirectory() && !directory.mkdirs()) {
+                directory = new File(context.getFilesDir(), "old-android-debug");
+                if (!directory.isDirectory() && !directory.mkdirs()) return;
+            }
             if (sLogFile == null) sLogFile = new File(directory, "toolbar-layout.log");
             FileWriter writer = new FileWriter(sLogFile, true);
             writer.write(new Date() + " " + message + "\\n");
@@ -698,8 +701,32 @@ public final class ToolbarLayoutFileLogger {
         changed = True
     return changed
 
+def patch_bottom_controls_browser_height(src_dir: str) -> bool:
+    path = os.path.join(src_dir, "chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/bottom/BottomControlsMediator.java")
+    text = open(path, encoding="utf-8").read()
+    if '"bottom mediator height="' in text:
+        return False
+    old = """        mBottomControlsHeight = height;
+        mModel.set(BottomControlsProperties.ANDROID_VIEW_HEIGHT_NO_PADDING, height);
+        mBottomControlsStacker.requestLayerUpdate(false);"""
+    new = """        mBottomControlsHeight = height;
+        mModel.set(BottomControlsProperties.ANDROID_VIEW_HEIGHT_NO_PADDING, height);
+        mBottomControlsStacker.requestLayerUpdate(false);
+        org.chromium.chrome.browser.toolbar.ToolbarLayoutFileLogger.append(
+                "bottom mediator height=" + height
+                        + " layerHeight=" + getHeight()
+                        + " layerVisibility=" + getLayerVisibility()
+                        + " stackerTotal=" + mBottomControlsStacker.getTotalHeight()
+                        + " stackerMin=" + mBottomControlsStacker.getTotalMinHeight()
+                        + " browserBottom=" + getBrowserControls().getBottomControlsHeight()
+                        + " controlsPosition=" + getBrowserControls().getControlsPosition());"""
+    if old not in text: raise RuntimeError(f"bottom controls height anchor missing: {path}")
+    open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+    return True
+
 def patch_source_tree(src_dir: str) -> bool:
     logger_changed = ensure_toolbar_layout_file_logger(src_dir)
+    bottom_height_changed = patch_bottom_controls_browser_height(src_dir)
     feature_changed = patch_feature_list(src_dir)
     position_changed = patch_toolbar_position_controller(src_dir)
     java_flag_changed = patch_java_feature_flag(src_dir)
