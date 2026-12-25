@@ -829,10 +829,6 @@ def patch_source_tree(src_dir: str) -> bool:
                         updateBottomToolbarApplicationInset();
                     }
 
-                    @Override
-                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
-                        updateBottomToolbarApplicationInset();
-                    }
                 };
         mBrowserControlsSizer.addObserver(mBrowserControlsObserver);
 """

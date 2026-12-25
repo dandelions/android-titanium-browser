@@ -2199,11 +2199,27 @@ def patch_source(root: Path) -> bool:
         manager_path.write_text(manager_text, encoding="utf-8")
         changed = True
     if MANAGER_POSITION_OBSERVER_NEW not in manager_text and MANAGER_POSITION_OBSERVER_OLD in manager_text:
-        manager_path.write_text(
-            manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1),
-            encoding="utf-8",
-        )
+        manager_text = manager_text.replace(MANAGER_POSITION_OBSERVER_OLD, MANAGER_POSITION_OBSERVER_NEW, 1)
         changed = True
+    if MANAGER_POSITION_OBSERVER_NEW in manager_text:
+        duplicate_inset_callback = """
+                    @Override
+                    public void onControlsPositionChanged(@ControlsPosition int controlsPosition) {
+                        updateBottomToolbarApplicationInset();
+                    }
+"""
+        if duplicate_inset_callback in manager_text:
+            manager_text = manager_text.replace(duplicate_inset_callback, "", 1)
+            manager_text = manager_text.replace(
+                "                        syncOldAndroidTabStripState(controlsPosition);
+",
+                "                        syncOldAndroidTabStripState(controlsPosition);
+                        updateBottomToolbarApplicationInset();
+",
+                1,
+            )
+            changed = True
+        manager_path.write_text(manager_text, encoding="utf-8")
     coordinator_path = root / TAB_STRIP_COORDINATOR
     coordinator_text = coordinator_path.read_text(encoding="utf-8")
     if TAB_STRIP_FORCE_MARKER not in coordinator_text:
