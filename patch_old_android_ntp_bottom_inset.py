@@ -110,23 +110,25 @@ def patch(root: Path) -> bool:
         | patch_manager(root / BROWSER_CONTROLS_MANAGER)
         | patch_ntp(root / NEW_TAB_PAGE)
     )
-    headless_path = root / Path("chrome/android/java/src/org/chromium/chrome/browser/app/tabmodel/HeadlessBrowserControlsStateProvider.java")
+    headless_path = root / Path(
+        "chrome/android/java/src/org/chromium/chrome/browser/app/tabmodel/HeadlessBrowserControlsStateProvider.java"
+    )
     headless_text = headless_path.read_text(encoding="utf-8")
     if "getBottomControlsAdditionalHeight()" not in headless_text:
-        anchor = "    public int getBottomControlsHeight() {
+        anchor = """    public int getBottomControlsHeight() {
         return 0;
     }
-"
+"""
         if anchor not in headless_text:
             raise RuntimeError(f"Headless bottom controls height anchor not found in {headless_path}")
         headless_text = headless_text.replace(
             anchor,
-            anchor + "
+            anchor + """
     @Override
     public int getBottomControlsAdditionalHeight() {
         return 0;
     }
-",
+""",
             1,
         )
         headless_path.write_text(headless_text, encoding="utf-8")
