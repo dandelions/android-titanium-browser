@@ -75,9 +75,28 @@ def patch_ntp(path: Path) -> bool:
             bottomMargin += additionalHeight > 0 ? additionalHeight : mTabStripHeightSupplier.get();
         }
 """
-    if old not in text:
+    if old in text:
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+        return True
+    current = """        final int bottomMargin =
+                mBrowserControlsStateProvider.getBottomControlsHeight()
+                        - mBrowserControlsStateProvider.getBottomControlOffset();
+"""
+    if current not in text:
         raise RuntimeError(f"Existing NTP bottom inset anchor not found in {path}")
-    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+    current_replacement = """        int bottomMargin =
+                mBrowserControlsStateProvider.getBottomControlsHeight()
+                        - mBrowserControlsStateProvider.getBottomControlOffset();
+        // Helium: use actual bottom controls additional height on old-android NTP.
+        if (mBrowserControlsStateProvider.getControlsPosition()
+                == BrowserControlsStateProvider.ControlsPosition.BOTTOM) {
+            int additionalHeight =
+                    mBrowserControlsStateProvider.getBottomControlsAdditionalHeight();
+            bottomMargin += additionalHeight > 0 ? additionalHeight : mTabStripHeightSupplier.get();
+        }
+"""
+    path.write_text(text.replace(current, current_replacement, 1), encoding="utf-8")
+    return True
     return True
 
 
