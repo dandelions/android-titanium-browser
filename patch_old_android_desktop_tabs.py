@@ -1795,8 +1795,14 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
             measure_marker_start = candidate_start
             break
     measure_end_anchor = "        updateToolbarContainerTopMargin();"
-    measure_end = text.find(measure_end_anchor, measure_marker_start)
-    if measure_marker_start < 0 or measure_end < 0:
+    measure_end = text.find(measure_end_anchor, measure_start)
+    if measure_marker_start < 0:
+        # Chromium M159 moved the top-margin update into the unmodified upstream
+        # onMeasure() body. Replace its body prefix after the method signature.
+        measure_marker_start = measure_start + len(
+            "    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {\n"
+        )
+    if measure_end < 0:
         raise SystemExit(f"ToolbarControlContainer measure height anchor not found in {path}")
     measure_replacement = """        // Helium: keep the Android container aligned with the compositor tab strip.
         if (mToolbarHairline != null) {
