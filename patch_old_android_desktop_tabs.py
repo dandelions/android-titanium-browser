@@ -1882,22 +1882,42 @@ def patch_toolbar_container_height(text: str, path: Path) -> str:
     variable = "boolean oldAndroidTabletToolbar ="
     expression_start = transition.find(variable)
     if expression_start < 0:
-        raise SystemExit(f"ToolbarControlContainer transition height state not found in {path}")
-    expression_end = transition.find(";", expression_start)
-    if expression_end < 0:
-        raise SystemExit(f"ToolbarControlContainer transition height state is incomplete in {path}")
-    normalized_expression = """boolean oldAndroidTabletToolbar =
+        # Chromium M159 computes the transition minimum height directly instead of
+        # keeping the legacy oldAndroidTabletToolbar state variable.
+        min_height = """                            int minHeight =
+                                    mToolbar.getTabStripHeight()
+                                            + getToolbarHeight()
+                                            + getToolbarHairlineHeight();
+"""
+        replacement = min_height + """                            boolean bottomToolbar =
                                     mToolbarHairline != null
                                             && ((CoordinatorLayout.LayoutParams)
-                                                                    mToolbarHairline
-                                                                            .getLayoutParams())
+                                                                    mToolbarHairline.getLayoutParams())
                                                             .anchorGravity
-                                                    == Gravity.TOP"""
-    transition = (
-        transition[:expression_start]
-        + normalized_expression
-        + transition[expression_end:]
-    )
+                                                    == Gravity.TOP;
+                            if (bottomToolbar) {
+                                minHeight = mToolbarLayoutHeight + getToolbarHairlineHeight();
+                            }
+"""
+        if min_height not in transition:
+            raise SystemExit(f"ToolbarControlContainer transition height state not found in {path}")
+        transition = transition.replace(min_height, replacement, 1)
+    else:
+        expression_end = transition.find(";", expression_start)
+        if expression_end < 0:
+            raise SystemExit(f"ToolbarControlContainer transition height state is incomplete in {path}")
+        normalized_expression = """boolean oldAndroidTabletToolbar =
+                                        mToolbarHairline != null
+                                                && ((CoordinatorLayout.LayoutParams)
+                                                                        mToolbarHairline
+                                                                                .getLayoutParams())
+                                                                .anchorGravity
+                                                        == Gravity.TOP"""
+        transition = (
+            transition[:expression_start]
+            + normalized_expression
+            + transition[expression_end:]
+        )
     text = text[:transition_start] + transition + text[transition_end:]
     return text
 
