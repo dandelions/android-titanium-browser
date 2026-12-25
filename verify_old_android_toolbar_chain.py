@@ -65,12 +65,15 @@ def audit(root: Path) -> None:
         TOOLBAR_MANAGER,
         "web contents bottom inset",
     )
-    require(
-        manager,
-        "getApplicationBottomInsetSupplier()",
-        TOOLBAR_MANAGER,
-        "application viewport inset supplier",
-    )
+    if not any(
+        marker in manager
+        for marker in ("getApplicationBottomInsetSupplier()", "getApplicationBottomInsetTracker()")
+    ):
+        raise SystemExit(
+            "FINAL_AUDIT ERROR application viewport inset supplier/tracker: "
+            f"missing {TOOLBAR_MANAGER}"
+        )
+    print(f"FINAL_AUDIT FOUND application viewport inset supplier/tracker: {TOOLBAR_MANAGER}")
     if not any(marker in ntp for marker in NTP_BOTTOM_INSET_MARKERS):
         raise SystemExit(
             "FINAL_AUDIT ERROR NTP bottom tab inset: missing "
