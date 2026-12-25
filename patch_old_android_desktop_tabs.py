@@ -2211,11 +2211,9 @@ def patch_source(root: Path) -> bool:
         if duplicate_inset_callback in manager_text:
             manager_text = manager_text.replace(duplicate_inset_callback, "", 1)
             manager_text = manager_text.replace(
-                "                        syncOldAndroidTabStripState(controlsPosition);
-",
-                "                        syncOldAndroidTabStripState(controlsPosition);
-                        updateBottomToolbarApplicationInset();
-",
+                "                        syncOldAndroidTabStripState(controlsPosition);\n",
+                "                        syncOldAndroidTabStripState(controlsPosition);\n"
+                "                        updateBottomToolbarApplicationInset();\n",
                 1,
             )
             changed = True
